@@ -1,0 +1,56 @@
+/* Kino v2 mockup: design tokens. One place for colour, type, radius, depth and motion (docs/DESIGN.md). */
+
+/* The ambient colour is a registered property so it can glide from one title to the next. */
+@property --amb { syntax: '<color>'; inherits: true; initial-value: #2a1408; }
+@property --amb2 { syntax: '<color>'; inherits: true; initial-value: #d9651e; }
+
+:root {
+  color-scheme: dark;
+
+  /* Colour: ink on a deep room, tinted by the title in focus (--amb, --amb2 set by app.js). */
+  --room: #07080b;
+  --ink: #f5f3ef;
+  --ink-2: rgb(245 243 239 / .8);
+  --ink-3: rgb(245 243 239 / .62);
+  --line: rgb(255 255 255 / .12);
+  --focus: #fff;
+
+  /* Glass (glass.css). Tier « léger » by default; « intense » and « opaque » in [data-glass]. */
+  --glass-blur: 26px;
+  --glass-sat: 170%;
+  --glass-fill: color-mix(in oklab, var(--amb) 22%, rgb(255 255 255 / .07));
+  --glass-rim: rgb(255 255 255 / .22);
+  --glass-shadow: 0 1px 0 rgb(255 255 255 / .18) inset, 0 -1px 0 rgb(0 0 0 / .25) inset, 0 18px 50px -12px rgb(0 0 0 / .55);
+
+  /* Type: the system's best variable sans; one family, weight and size do the work. */
+  --font: "Segoe UI Variable Display", "SF Pro Display", "Inter", system-ui, sans-serif;
+  --font-text: "Segoe UI Variable Text", "SF Pro Text", "Inter", system-ui, sans-serif;
+  --t-hero: clamp(44px, 6.4vw, 104px);
+  --t-title: clamp(32px, 4vw, 64px);
+  --t-h: 20px;
+  --t-body: 16px;
+  --t-small: 13px;
+
+  /* Shape and space. */
+  --r-panel: 28px;
+  --r-card: 18px;
+  --r-pill: 999px;
+  --gap: 18px;
+  --pad: clamp(20px, 4vw, 64px);
+  --card-w: clamp(132px, 13vw, 210px);
+
+  /* Motion: durations, an expressive ease-out, and springs as linear() curves set by spring.js. */
+  --d-instant: 90ms;
+  --d-fast: 180ms;
+  --d-normal: 360ms;
+  --d-slow: 640ms;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-io: cubic-bezier(.65, 0, .35, 1);
+  --spring-snappy: var(--ease-out);
+  --spring-gentle: var(--ease-out);
+  --spring-bouncy: var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --d-fast: 1ms; --d-normal: 120ms; --d-slow: 160ms; }
+}

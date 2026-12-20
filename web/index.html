@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr" data-glass="leger">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07080b">
+  <title>Kino v2 · maquette</title>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/glass.css">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/pages.css">
+  <link rel="stylesheet" href="css/player.css">
+</head>
+<body>
+  <!-- Refraction for the « intense » glass tier: the picture behind bends at the edges of the bars. -->
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <filter id="kino-refract" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.008 0.02" numOctaves="2" seed="7" result="noise"/>
+      <feGaussianBlur in="noise" stdDeviation="2" result="soft"/>
+      <feDisplacementMap in="SourceGraphic" in2="soft" scale="38" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </svg>
+
+  <!-- The room: the title in focus, blurred and tinted, behind everything. -->
+  <div class="ambient" aria-hidden="true">
+    <div class="ambient-art" data-layer="a"></div>
+    <div class="ambient-art" data-layer="b"></div>
+    <div class="ambient-glow"></div>
+  </div>
+
+  <a class="skip" href="#view">Aller au contenu</a>
+
+  <header class="dock">
+    <a class="brand" href="#/" aria-label="Kino, accueil">kino</a>
+    <nav class="tabs glass glass--refract" aria-label="Sections">
+      <span class="tabs-lens" aria-hidden="true"></span>
+      <a class="tab" href="#/" data-tab="home" data-focus>Accueil</a>
+      <a class="tab" href="#/films" data-tab="films" data-focus>Films</a>
+      <a class="tab" href="#/series" data-tab="series" data-focus>Séries</a>
+      <a class="tab" href="#/liste" data-tab="liste" data-focus>Ma liste</a>
+    </nav>
+    <div class="dock-actions">
+      <button class="round glass" type="button" data-action="search" data-focus aria-label="Rechercher (Ctrl K)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+      </button>
+      <button class="round glass" type="button" data-action="ambiance" data-focus aria-label="Réglages d’ambiance" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>
+      </button>
+      <span class="avatar" role="img" aria-label="Profil">T</span>
+    </div>
+  </header>
+
+  <div class="ambiance glass" id="ambiance" role="dialog" aria-label="Réglages d’ambiance" hidden>
+    <p class="ambiance-title">Verre</p>
+    <div class="segmented" data-setting="glass">
+      <span class="segmented-lens" aria-hidden="true"></span>
+      <button type="button" data-value="intense" data-focus>Intense</button>
+      <button type="button" data-value="leger" data-focus>Léger</button>
+      <button type="button" data-value="opaque" data-focus>Opaque</button>
+    </div>
+    <p class="ambiance-title">Mouvement</p>
+    <div class="segmented" data-setting="motion">
+      <span class="segmented-lens" aria-hidden="true"></span>
+      <button type="button" data-value="on" data-focus>Fluide</button>
+      <button type="button" data-value="off" data-focus>Réduit</button>
+    </div>
+    <p class="ambiance-note">« Opaque » et « Réduit » sont choisis tout seuls sur une box TV peu puissante.</p>
+  </div>
+
+  <main id="view" tabindex="-1"></main>
+
+  <div class="player" id="player" role="dialog" aria-modal="true" aria-label="Lecteur" hidden></div>
+
+  <dialog class="search glass" id="search" aria-label="Recherche">
+    <label class="search-field">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+      <input type="search" placeholder="Un film, une série, un réalisateur…" autocomplete="off" spellcheck="false">
+      <kbd>Échap</kbd>
+    </label>
+    <ul class="search-results" aria-live="polite"></ul>
+  </dialog>
+
+  <div class="grain" aria-hidden="true"></div>
+
+  <script src="js/spring.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/art.js"></script>
+  <script src="js/focus.js"></script>
+  <script src="js/views.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
