@@ -103,6 +103,17 @@
     if (!t) return { html: '<p class="empty">Ce titre n’existe pas.</p>' };
     const inList = myList.has(t.id);
     const related = titles.filter((o) => o.id !== t.id && o.genres.some((g) => t.genres.includes(g))).slice(0, 10);
+    const serie = t.kind === 'serie';
+    const S = window.KinoSeries;
+    const [cs, ce] = serie ? S.current(t) : [];
+    const playAttrs = serie ? ` data-season="${cs}" data-ep="${ce}"` : '';
+    const playText = serie ? S.playLabel(t) : t.progress ? 'Reprendre' : 'Lecture';
+    const version = serie ? '' : `<div class="panel-row"><span class="panel-label">Version</span>
+                <div class="segmented" data-setting="version">
+                  <span class="segmented-lens" aria-hidden="true"></span>
+                  <button type="button" data-value="cine" data-focus aria-pressed="true">Cinéma</button>
+                  <button type="button" data-value="real" data-focus aria-pressed="false">Version longue</button>
+                </div></div>`;
     const html = `<article class="detail">
         <div class="detail-art" aria-hidden="true"><div style="background-image:url('${backdrop(t)}')"></div></div>
         <div class="detail-grid">
@@ -113,23 +124,19 @@
             <p class="detail-by">${t.kind === 'serie' ? 'Créée par' : 'Un film de'} <b>${esc(t.by)}</b></p>
             <p class="detail-line">${esc(t.line)}</p>
             <div class="actions">
-              <button class="btn glass glass--prime" type="button" data-play="${t.id}">${ICON.play}${t.progress ? 'Reprendre' : 'Lecture'}</button>
+              <button class="btn glass glass--prime" type="button" data-play="${t.id}"${playAttrs}>${ICON.play}${playText}</button>
               <button class="btn btn--icon glass" type="button" data-list="${t.id}" aria-pressed="${inList}" aria-label="${inList ? 'Retirer de ma liste' : 'Ajouter à ma liste'}">${inList ? ICON.check : ICON.plus}</button>
             </div>
-            <div class="panel glass">
-              <div class="panel-row"><span class="panel-label">Version</span>
-                <div class="segmented" data-setting="version">
-                  <span class="segmented-lens" aria-hidden="true"></span>
-                  <button type="button" data-value="cine" data-focus aria-pressed="true">Cinéma</button>
-                  <button type="button" data-value="real" data-focus aria-pressed="false">Version longue</button>
-                </div></div>
+            <div class="${serie ? 'tech-line' : 'panel glass'}">
+              ${version}
               <div class="panel-row"><span class="panel-label">Image et son</span>${t.tech.map((x) => `<span class="chip">${esc(x)}</span>`).join('')}</div>
             </div>
           </div>
         </div>
       </article>
+      ${serie ? S.section(t) : ''}
       ${related.length ? shelf({ id: 'related', title: 'Dans le même esprit', items: related }) : ''}`;
-    return { html, ambient: t, mount: (view, _set, signal) => { enableDrag(view, signal); mountList(view); } };
+    return { html, ambient: t, mount: (view, _set, signal) => { enableDrag(view, signal); mountList(view); if (serie) S.mount(view, t, signal); } };
   }
 
   function mountList(view) {

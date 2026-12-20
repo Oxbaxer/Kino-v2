@@ -5,7 +5,8 @@
   'use strict';
 
   const { byId } = window.KinoData;
-  const { backdrop, esc } = window.KinoArt;
+  const { backdrop, still, esc } = window.KinoArt;
+  const UP_NEXT_S = 20;   // the next episode is offered this many seconds before the end
   const root = document.getElementById('player');
   const IDLE_MS = 2600;
   let state = null;
@@ -22,15 +23,24 @@
     pause: '<svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7 4h3.5v16H7zM13.5 4H17v16h-3.5z"/></svg>',
     rw: '<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/><text x="12" y="15.5" font-size="7" text-anchor="middle" fill="currentColor" stroke="none" font-family="system-ui">10</text></svg>',
     ff: '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v4h-4"/><text x="12" y="15.5" font-size="7" text-anchor="middle" fill="currentColor" stroke="none" font-family="system-ui">10</text></svg>',
+    next: '<svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 5.5v13l9.5-6.5z"/><path d="M18.5 5v14" stroke-width="2.2"/></svg>',
     subs: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 13h4M13 13h4M7 16h7"/></svg>',
   };
 
-  function html(t) {
-    return `<div class="film" style="background-image:url('${backdrop(t)}')"></div>
+  function html(t, ep, after) {
+    const art = ep ? still(t, ep.season, ep.ep) : backdrop(t);
+    const nextBtn = after ? `<button class="round" type="button" data-p="next" data-focus aria-label="Épisode suivant">${ICON.next}</button>` : '';
+    const upNext = after ? `<div class="upnext glass" hidden>
+        <img src="${still(t, after[0], after[1])}" alt="" width="640" height="360">
+        <div><p class="upnext-label">Épisode suivant</p><p class="upnext-title">Saison ${after[0]} · Épisode ${after[1]}</p>
+        <p class="upnext-count" aria-live="polite"></p></div>
+        <button class="btn glass glass--prime" type="button" data-p="next" data-focus>Lire maintenant</button>
+      </div>` : '';
+    return `<div class="film" style="background-image:url('${art}')"></div>
       <div class="film-shade"></div>
       <div class="player-top">
         <button class="round glass" type="button" data-p="close" data-focus aria-label="Retour">${ICON.back}</button>
-        <div class="player-title"><p>${t.kind === 'serie' ? 'Saison 1 · Épisode 1' : esc(t.by)}</p><h2>${esc(t.title)}</h2></div>
+        <div class="player-title"><p>${ep ? `Saison ${ep.season} · Épisode ${ep.ep}` : esc(t.by)}</p><h2>${esc(t.title)}</h2></div>
       </div>
       <p class="subtitle" aria-live="off"></p>
       <div class="player-dock glass glass--refract">
@@ -47,10 +57,12 @@
           </div>
           <div class="dock-end">
             <span class="time" data-el="end"></span>
+            ${nextBtn}
             <button class="round" type="button" data-p="sheet" data-focus aria-label="Audio et sous-titres" aria-expanded="false">${ICON.subs}</button>
           </div>
         </div>
       </div>
+      ${upNext}
       <div class="sheet glass" hidden>
         <div><p class="ambiance-title">Audio</p>
           <div class="sheet-list" data-group="audio"><button type="button" data-focus aria-pressed="true">Français · 5.1</button><button type="button" data-focus aria-pressed="false">Version originale · Atmos</button></div></div>
@@ -87,7 +99,9 @@
     if (!state) return;
     if (state.playing) state.pos = Math.min(state.dur, state.pos + (now - state.last) / 1000);
     state.last = now;
+    if (state.after && state.pos >= state.dur) return playNext();
     render();
+    paintUpNext();
     state.raf = requestAnimationFrame(tick);
   }
 
@@ -108,9 +122,18 @@
     tip.classList.remove('is-on'); void tip.offsetWidth; tip.classList.add('is-on');
   }
 
+  let rootBound = false;
+  /** Listeners on the player itself are added once; those on its inner parts with each film or episode. */
   function bind() {
+    if (!rootBound) bindRoot();
+    bindParts();
+  }
+
+  function bindRoot() {
+    rootBound = true;
     root.addEventListener('pointermove', wake);
     root.addEventListener('click', (e) => {
+      if (!state) return;
       const b = e.target.closest('[data-p]');
       wake();
       if (!b) { if (e.target.closest('.film, .film-shade')) toggle(); return; }
@@ -120,7 +143,11 @@
       if (act === 'rw') seekBy(-10);
       if (act === 'ff') seekBy(10);
       if (act === 'sheet') toggleSheet();
+      if (act === 'next') playNext();
     });
+  }
+
+  function bindParts() {
     root.querySelectorAll('.sheet-list').forEach((g) => g.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -164,20 +191,59 @@
     } else if (e.key === ' ' || e.key === 'k') { e.preventDefault(); toggle(); }
   }
 
-  function open(id) {
+  /** The countdown card for the next episode, in the last seconds of an episode (hidden while paused). */
+  function paintUpNext() {
+    const card = root.querySelector('.upnext');
+    if (!card) return;
+    const left = Math.ceil(state.dur - state.pos);
+    const show = left <= UP_NEXT_S && state.playing;
+    if (card.hidden === show) { card.hidden = !show; if (show) wake(); }
+    if (show) card.querySelector('.upnext-count').textContent = `Dans ${left} s`;
+  }
+
+  function saveProgress() {
+    if (state?.ep) window.KinoSeries.markPlayed(state.t, state.ep.season, state.ep.ep, state.pos / state.dur);
+    if (state?.ep) dispatchEvent(new CustomEvent('kino:progress', { detail: { id: state.t.id } }));
+  }
+
+  function playNext() {
+    if (!state?.after) return;
+    const { t, back, after } = state;
+    state.pos = state.dur;
+    saveProgress();
+    cancelAnimationFrame(state.raf);
+    clearTimeout(state.idle);
+    root.classList.add('is-switching');
+    setTimeout(() => { root.classList.remove('is-switching'); start(t, { season: after[0], ep: after[1] }, back); }, 280);
+  }
+
+  function open(id, opts = {}) {
     const t = byId(id);
     if (!t) return;
-    const dur = t.mins * 60;
-    state = { t, dur, pos: (t.progress || 0) * dur, playing: true, last: performance.now(), raf: 0, idle: 0, back: document.activeElement };
-    root.innerHTML = html(t);
-    root.hidden = false;
+    start(t, opts, document.activeElement);
     document.documentElement.classList.add('player-open');
     document.querySelectorAll('body > :not(#player):not(.grain):not(script):not(svg)').forEach((el) => { el.inert = true; });
+    document.addEventListener('keydown', onKey, true);
+  }
+
+  /** Puts a film, or one episode of a series, on screen (also used to chain to the next episode). */
+  function start(t, opts, back) {
+    const S = window.KinoSeries;
+    let ep = null, dur = t.mins * 60, pos = (t.progress || 0) * dur, after = null;
+    if (t.kind === 'serie') {
+      const [s, e] = opts.season ? [opts.season, opts.ep] : S.current(t);
+      ep = S.episode(t, s, e);
+      dur = ep.mins * 60;
+      pos = ep.seen < 1 ? ep.seen * dur : 0;
+      after = S.next(t, s, e);
+    }
+    state = { t, ep, after, dur, pos, playing: true, last: performance.now(), raf: 0, idle: 0, back };
+    root.innerHTML = html(t, ep, after);
+    root.hidden = false;
     bind();
     render();
     root.querySelector('[data-p="toggle"]').focus({ preventScroll: true });
     state.raf = requestAnimationFrame(tick);
-    document.addEventListener('keydown', onKey, true);
     wake();
   }
 
@@ -185,6 +251,7 @@
     if (!state) return;
     cancelAnimationFrame(state.raf);
     clearTimeout(state.idle);
+    saveProgress();
     const back = state.back;
     state = null;
     document.removeEventListener('keydown', onKey, true);
@@ -195,7 +262,7 @@
       root.classList.remove('is-leaving', 'is-idle', 'is-paused');
       root.innerHTML = '';
       document.documentElement.classList.remove('player-open');
-      back?.focus?.({ preventScroll: true });
+      if (back?.isConnected) back.focus({ preventScroll: true });
     }, 260);
   }
 

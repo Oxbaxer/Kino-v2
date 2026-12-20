@@ -65,7 +65,7 @@
     const card = e.target.closest('.card-link');
     if (card) lastCard = card.querySelector('.card-art');
     const play = e.target.closest('[data-play]');
-    if (play) window.KinoPlayer.open(play.dataset.play);
+    if (play) window.KinoPlayer.open(play.dataset.play, play.dataset.season ? { season: +play.dataset.season, ep: +play.dataset.ep } : {});
     const act = e.target.closest('[data-action]')?.dataset.action;
     if (act === 'search') window.KinoSearch.open();
     if (act === 'ambiance') toggleAmbiance();

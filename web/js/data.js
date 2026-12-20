@@ -58,16 +58,16 @@
       { tech: ['4K', 'VF'] }),
     T('severance', 'Severance', 2022, 'Dan Erickson', 50, ['Série', 'Thriller'], ['#3a6ea5', '#e7eef6', '#0d1b2a'], 'stripes',
       'Des employés ont accepté que leur mémoire soit séparée en deux : le travail d’un côté, la vie de l’autre.',
-      { kind: 'serie', seasons: 2, tech: ['4K', 'Dolby Vision', 'Atmos', 'VF'] }),
+      { kind: 'serie', seasons: 2, episodes: [9, 10], at: [1, 1, 0], tech: ['4K', 'Dolby Vision', 'Atmos', 'VF'] }),
     T('bear', 'The Bear', 2022, 'Christopher Storer', 30, ['Série', 'Comédie', 'Drame'], ['#2a5c8a', '#f2b234', '#0f1a24'], 'stairs',
       'Un chef étoilé revient à Chicago reprendre la sandwicherie de son frère.',
-      { kind: 'serie', seasons: 3, progress: 0.55, tech: ['4K', 'VF'] }),
+      { kind: 'serie', seasons: 3, episodes: [8, 10, 10], at: [2, 4, 0.55], progress: 0.55, tech: ['4K', 'VF'] }),
     T('frieren', 'Frieren', 2023, 'Keiichirō Saitō', 24, ['Série', 'Animation', 'Fantastique'], ['#6aa08e', '#f3efe2', '#2b3b55'], 'dots',
       'Après la victoire, une magicienne elfe apprend ce que le temps signifie pour les humains.',
-      { kind: 'serie', seasons: 1, tech: ['1080p', 'VOSTFR'] }),
+      { kind: 'serie', seasons: 1, episodes: [28], at: [1, 12, 0], tech: ['1080p', 'VOSTFR'] }),
     T('dark', 'Dark', 2017, 'Baran bo Odar', 55, ['Série', 'Science-fiction', 'Mystère'], ['#2f3b3a', '#b8c4b0', '#0a0d0c'], 'rings',
       'Dans une petite ville allemande, la disparition d’un enfant révèle une boucle de trente-trois ans.',
-      { kind: 'serie', seasons: 3, tech: ['4K', 'HDR10', 'VF'] }),
+      { kind: 'serie', seasons: 3, episodes: [10, 8, 8], at: [3, 2, 0.3], progress: 0.3, tech: ['4K', 'HDR10', 'VF'] }),
   ];
 
   const byId = (id) => titles.find((t) => t.id === id) || null;

@@ -144,3 +144,29 @@
   .sheet { grid-template-columns: 1fr; bottom: 200px; }
   .subtitle { bottom: 210px; }
 }
+
+/* Next episode: a glass card in the last seconds, and a soft dip to black between episodes. */
+.upnext {
+  position: absolute;
+  right: var(--pad);
+  bottom: 170px;
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 8px 16px;
+  align-items: center;
+  width: min(420px, calc(100vw - 32px));
+  padding: 14px;
+  border-radius: 24px;
+  transition: opacity var(--d-normal), transform var(--spring-gentle-d, 500ms) var(--spring-gentle), display var(--d-normal) allow-discrete;
+  transition-behavior: allow-discrete;
+}
+@starting-style { .upnext { opacity: 0; transform: translateX(24px); } }
+.upnext img { width: 150px; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; }
+.upnext p { margin: 0; }
+.upnext-label { font: 600 11px/1 var(--font-text); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+.upnext-title { margin-top: 6px !important; font: 600 16px/1.25 var(--font); }
+.upnext-count { margin-top: 4px !important; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.upnext .btn { grid-column: 1 / -1; justify-content: center; height: 44px; }
+.player.is-idle .upnext:not([hidden]) { opacity: 1; }
+.player.is-switching .film { opacity: 0; transition: opacity 260ms var(--ease-io); }
+@media (max-width: 720px) { .upnext { bottom: 200px; right: 16px; } }

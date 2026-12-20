@@ -77,5 +77,19 @@
     });
   }
 
-  window.KinoArt = { poster, backdrop, esc };
+  /** A 16:9 still for one episode: the series' motif, framed differently for each episode and season. */
+  function still(t, season, ep) {
+    return memo(`s:${t.id}:${season}:${ep}`, () => {
+      const p = t.palette, r = (season - 1) % 3;   // each season gets its own light
+      const [main, accent, deep] = [p[r], p[(r + 1) % 3], p[(r + 2) % 3]];
+      const w = 640, h = 360;
+      const dx = -((ep * 97) % 300), zoom = 0.8 + ((ep * 7) % 5) * 0.22, cy = ((ep * 53) % 160) - 90;
+      const flip = ep % 2 ? `translate(${w} 0) scale(-1 1)` : '';
+      return uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${deep}"/><stop offset="1" stop-color="${main}"/></linearGradient></defs>
+<rect width="${w}" height="${h}" fill="url(#g)"/><g transform="${flip}"><g transform="translate(${dx} ${cy}) scale(${zoom})">${motif(t.motif, w * 1.2, h * 1.3, accent, deep)}</g></g></svg>`);
+    });
+  }
+
+  window.KinoArt = { poster, backdrop, still, esc };
 })();

@@ -54,6 +54,15 @@ Tokens in `web/css/tokens.css`; springs in `web/js/spring.js`.
 - **« Réduit »**: `prefers-reduced-motion` or the Ambiance setting turns travel into short fades and stops the slow
   drift of the artwork.
 
+## Series
+
+- The main button says where you are: « Reprendre · S2 É4 » or « Commencer · S1 É1 ».
+- Episodes are wide 16:9 stills in one strip. Seen ones are dimmed with a check; the next one is ringed in the
+  series' colour with « À suivre », and the strip opens on it. A started one shows « Il reste 11 min ».
+- The season picker is the same glass lens as everywhere; changing season slides the strip in the direction of travel.
+- In the player, the last 20 seconds show a glass card « Épisode suivant · Dans 7 s » with « Lire maintenant »; the
+  picture dips to black and the next episode starts. Leaving saves where you are, and the page follows.
+
 ## Remote control
 
 `web/js/focus.js` moves the focus to the nearest element in the direction pressed (closer along the axis, aligned across
@@ -61,5 +70,4 @@ it). Focus is a 3 px white ring plus the poster's spring lift, visible from a so
 
 ## What the mockup does not show yet
 
-Real data (it uses 20 demo titles and generated posters), the requests and catalogue pages, the administration, series
-episodes, and the TV layout at 10 feet. These come next, once the direction is approved.
+Real data (it uses 20 demo titles and generated posters), the requests and catalogue pages, the administration, and the TV layout at 10 feet. These come next, once the direction is approved.

@@ -17,6 +17,7 @@ Essayez :
 
 - **Survolez ou parcourez les affiches** : toute la pièce prend la couleur du film.
 - **Cliquez sur une affiche** : elle s'agrandit et devient la page du film.
+- **Une série** (Séries › The Bear, Dark…) : les saisons, les épisodes déjà vus, celui « À suivre », et l'épisode suivant proposé à la fin.
 - **Lecture** : le lecteur est une seule barre de verre qui s'efface quand vous regardez.
 - **Ctrl K** ou **/** : la recherche.
 - **Les flèches du clavier** : tout se parcourt comme avec une télécommande.
