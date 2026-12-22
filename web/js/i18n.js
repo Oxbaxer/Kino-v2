@@ -11,6 +11,7 @@
   const CHOICES = ['auto', 'fr', 'en'];
   const LOCALES = { fr: 'fr-FR', en: 'en-GB' };
   const dictionaries = { en: {} };
+  const spoken = { en: [] };   // the services' sentences that hold a value, as patterns
 
   /** The language to show: the one chosen, else French when the device's first language is French, else English. */
   function pick(choice, languages) {
@@ -52,15 +53,53 @@
   const lang = pick(choice(), deviceLanguages());
   const current = translator(lang, dictionaries[lang] || {});
 
-  /** Adds English sentences (French → English). */
-  function add(entries, to = 'en') {
+  const escaped = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  function pattern(fr, text) {
+    const names = [];
+    const parts = fr.split(/\{(\w+)\}/).map((part, i) => (i % 2 ? (names.push(part), '(.+?)') : escaped(part)));
+    return { size: fr.length, names, text, re: new RegExp(`^${parts.join('')}$`, 'su') };
+  }
+
+  /** Adds English sentences (French → English). services: what Kino's services answer, recognised by heard. */
+  function add(entries, to = 'en', services = false) {
     Object.assign(dictionaries[to] ||= {}, entries);
+    if (!services) return;
+    const more = Object.entries(entries).filter(([fr]) => /\{\w+\}/.test(fr)).map(([fr, text]) => pattern(fr, text));
+    spoken[to] = [...(spoken[to] || []), ...more].sort((a, b) => b.size - a.size);   // the most precise first
+  }
+
+  /** A sentence received from one of Kino's services, in the interface's language; an unknown one is left as it is. */
+  function heard(text, to = lang) {
+    if (to === 'fr' || typeof text !== 'string' || !text) return text;
+    const known = dictionaries[to] || {};
+    if (Object.hasOwn(known, text)) return known[text];
+    if (text.includes(' · ')) return text.split(' · ').map((part) => heard(part, to)).join(' · ');
+    for (const p of spoken[to] || []) {
+      const found = p.re.exec(text);
+      if (!found) continue;
+      const value = (v) => (/^\d+,\d+$/.test(v) ? v.replace(',', '.') : v);
+      return fill(p.text, Object.fromEntries(p.names.map((name, i) => [name, value(found[i + 1])])));
+    }
+    return text;
+  }
+
+  // The fields where services write sentences: never a title, a name or what someone typed.
+  const SENTENCES = ['message', 'what', 'warning', 'lastError', 'notice', 'indexerWarning', 'why', 'rangeLabel', 'label', 'rejections'];
+
+  /** A service's answer with its sentences in the interface's language (a new object). */
+  function heardIn(data, to = lang) {
+    if (to === 'fr' || !data || typeof data !== 'object') return data;
+    if (Array.isArray(data)) return data.map((x) => heardIn(x, to));
+    return Object.fromEntries(Object.entries(data).map(([key, value]) => {
+      if (!SENTENCES.includes(key)) return [key, heardIn(value, to)];
+      return [key, Array.isArray(value) ? value.map((x) => (typeof x === 'string' ? heard(x, to) : heardIn(x, to))) : typeof value === 'string' ? heard(value, to) : heardIn(value, to)];
+    }));
   }
 
   if (typeof document !== 'undefined') document.documentElement.lang = lang;
 
   root.KinoI18n = {
     lang, locale: current.locale, t: current.t, n: current.n,
-    pick, translator, choice, choose, add, dictionary: (to) => dictionaries[to] || {},
+    pick, translator, choice, choose, add, heard, heardIn, dictionary: (to) => dictionaries[to] || {},
   };
 })(typeof window !== 'undefined' ? window : globalThis);

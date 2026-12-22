@@ -43,17 +43,17 @@
       const d = document.createElement('dialog');
       d.className = 'ask lock glass';
       d.setAttribute('aria-labelledby', 'lock-title');
-      d.innerHTML = `<button class="round glass ask-close" type="button" data-close data-focus aria-label="Annuler">
+      d.innerHTML = `<button class="round glass ask-close" type="button" data-close data-focus aria-label="${tr('Annuler')}">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
         <div class="together-body lock-body">
           <svg class="lock-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>
-          <h2 class="together-title" id="lock-title">Code de la maison</h2>
-          <p class="together-note">Pour quitter ce profil, demande le code à un adulte.</p>
+          <h2 class="together-title" id="lock-title">${tr('Code de la maison')}</h2>
+          <p class="together-note">${tr('Pour quitter ce profil, demande le code à un adulte.')}</p>
           <div class="lock-dots" aria-hidden="true">${'<i></i>'.repeat(LENGTH)}</div>
           <p class="lock-msg" role="status" aria-live="polite"></p>
           <div class="lock-pad">${KEYS.map((k) => (k === 'del'
-            ? '<button type="button" class="lock-key is-soft" data-key="del" data-focus aria-label="Effacer">⌫</button>'
-            : k === 'ok' ? '<button type="button" class="lock-key is-soft" data-key="ok" data-focus aria-label="Valider">OK</button>'
+            ? '<button type="button" class="lock-key is-soft" data-key="del" data-focus aria-label="'+tr('Effacer')+'">⌫</button>'
+            : k === 'ok' ? '<button type="button" class="lock-key is-soft" data-key="ok" data-focus aria-label="'+tr('Valider')+'">OK</button>'
               : `<button type="button" class="lock-key" data-key="${k}" data-focus>${k}</button>`)).join('')}</div>
         </div>`;
       document.body.append(d);
@@ -69,7 +69,7 @@
         const show = () => {
           const s = left();
           d.querySelector('.lock-pad').inert = s > 0;
-          msg.textContent = s > 0 ? `Trop d’essais. Réessaie dans ${s} s.` : '';
+          msg.textContent = s > 0 ? tr('Trop d’essais. Réessaie dans {s} s.',{s}) : '';
           if (s <= 0) { clearInterval(ticker); d.querySelector('[data-key="1"]').focus(); }
         };
         show();
@@ -84,7 +84,7 @@
         if (r.ok) { finish(true); return; }
         if (!window.KinoSpring.reduced()) d.querySelector('.lock-dots').animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-12px)' }, { transform: 'translateX(10px)' }, { transform: 'translateX(-6px)' }, { transform: 'translateX(0)' }], { duration: 380 });
         if (r.waitS) waiting();
-        else msg.textContent = 'Ce n’est pas le bon code.';
+        else msg.textContent = tr('Ce n’est pas le bon code.');
       };
 
       const press = (k) => {

@@ -27,7 +27,7 @@
     const mine=Object.values(all).map(D.cleanRecord).filter(Boolean).map(r=>{
       const job=jobs.get(r.filmId);
       if(job)return {...r,bytes:job.bytes};
-      if(['queued','downloading'].includes(r.status))return {...r,status:'failed',error:'Téléchargement interrompu.'};
+      if(['queued','downloading'].includes(r.status))return {...r,status:'failed',error:tr('Téléchargement interrompu.')};
       return r;
     });
     return [...mine.reverse(),...D.list().filter(r=>!all[r.filmId])];
@@ -80,7 +80,7 @@
       save(id,{...r,status:'done',bytes:job.bytes,doneAt:new Date().toISOString()});
     }catch(err){
       await erase(r).catch(()=>{});
-      if(!job.signal.aborted)save(id,{...r,status:'failed',error:err.name==='QuotaExceededError'?'Espace insuffisant.':'Copie impossible. Vérifie la connexion et les pistes choisies.'});
+      if(!job.signal.aborted)save(id,{...r,status:'failed',error:err.name==='QuotaExceededError'?tr('Espace insuffisant.'):tr('Copie impossible. Vérifie la connexion et les pistes choisies.')});
     }finally{jobs.delete(id);notify();awake();}
   }
   /** The screen stays on while films are coming: a phone that sleeps cuts them. */
@@ -102,7 +102,7 @@
       subtitles:info.subtitleTracks.filter(t=>t.isExternal&&t.vttUrl&&!t.needsBurnIn).map(t=>({...t,file:id+'.s'+t.index+'.vtt'})),
       preferredSub:choice.subtitleIndex,burned:sub?.needsBurnIn?sub:null,mediaSourceId:info.mediaSourceId,
       playSessionId:'kino2-'+crypto.randomUUID(),durationTicks:info.durationTicks,chapters:info.chapters});
-    if(!r)throw Error('Ce titre ne peut pas être téléchargé.');
+    if(!r)throw Error(tr('Ce titre ne peut pas être téléchargé.'));
     return r;
   }
   function enqueue(r){
@@ -117,7 +117,7 @@
     const list=entries.filter(e=>!jobs.has(e.film.id)&&get(e.film.id)?.status!=='done')
       .map((e,i)=>record(e,new Date(base+i).toISOString()));
     const space=await D.freeSpace();
-    if(space!=null&&space<list.reduce((n,r)=>n+r.expected,0)*1.1)throw Error('Espace insuffisant pour cette qualité.');
+    if(space!=null&&space<list.reduce((n,r)=>n+r.expected,0)*1.1)throw Error(tr('Espace insuffisant pour cette qualité.'));
     list.forEach(enqueue);
     awake();
     return list.length;

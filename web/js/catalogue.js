@@ -63,11 +63,11 @@
   // ---------- Requests ----------
   const KEY = 'kino2.requests';
   const STATES = {
-    asked: 'Demandé',
-    accepted: 'Accepté',
-    downloading: 'En téléchargement',
-    available: 'Disponible',
-    refused: 'Refusé',
+    asked: tr('Demandé'),
+    accepted: tr('Accepté'),
+    downloading: tr('En téléchargement'),
+    available: tr('Disponible'),
+    refused: tr('Refusé'),
   };
   // A demo request moves on by itself: accepted after 5 s, downloaded from 9 s to 39 s.
   const ACCEPT_MS = 5000, START_MS = 9000, DOWNLOAD_MS = 30000;

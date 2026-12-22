@@ -50,8 +50,8 @@
     }
     const json = await res.json().catch(() => null);
     if (!json) throw new Error(t('Le service des invitations n’est pas encore démarré sur ce serveur : redémarre Kino.'));
-    if (!json.ok) throw new Error(json.error || t('La demande a échoué.'));
-    return json.data;
+    if (!json.ok) throw new Error(window.KinoI18n.heard(json.error) || t('La demande a échoué.'));
+    return window.KinoI18n.heardIn(json.data);
   }
 
   /* ---------- The card under the list of profiles ---------- */

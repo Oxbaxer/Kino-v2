@@ -1,6 +1,6 @@
 // Tests of the versions of one film (versions.js): « 4K » and « 1080p », « Director's Cut »… filed side by side.
 // node --test gestion/tests/
-import '../i18n.js';
+import '../../web/js/i18n.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 

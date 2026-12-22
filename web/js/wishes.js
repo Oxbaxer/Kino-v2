@@ -12,11 +12,11 @@
   const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>';
 
   const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  const metaOf = (t) => (t.kind === 'serie' ? `${t.seasons} saison${t.seasons > 1 ? 's' : ''}` : 'Film');
+  const metaOf = (t) => (t.kind === 'serie' ? trn(t.seasons,'{n} saison','{n} saisons') : tr('Film'));
   const seasonsText = (r, t) => {
     if (t.kind !== 'serie') return '';
-    if (!r.seasons || r.seasons === 'all') return 'Toute la série';
-    return r.seasons.length > 1 ? `Saisons ${r.seasons.join(', ')}` : `Saison ${r.seasons[0]}`;
+    if (!r.seasons || r.seasons === 'all') return tr('Toute la série');
+    return r.seasons.length > 1 ? tr('Saisons {x}',{x:r.seasons.join(', ')}) : tr('Saison {x}',{x:r.seasons[0]});
   };
 
   function badge(id) {
@@ -31,10 +31,10 @@
       <p class="card-name">${esc(t.title)}</p><p class="card-meta">${t.year} · ${metaOf(t)}</p></button></li>`);
 
   function tabs(view, count) {
-    return `<div class="segmented wishes-tabs" role="group" aria-label="Souhaits">
+    return `<div class="segmented wishes-tabs" role="group" aria-label="${tr('Souhaits')}">
         <span class="segmented-lens" aria-hidden="true"></span>
         <button type="button" data-goto="#/souhaits" data-focus aria-pressed="${view !== 'demandes'}">Catalogue</button>
-        <button type="button" data-goto="#/souhaits/demandes" data-focus aria-pressed="${view === 'demandes'}">Mes demandes <span class="wishes-count">${count}</span></button>
+        <button type="button" data-goto="#/souhaits/demandes" data-focus aria-pressed="${view === 'demandes'}">${tr('Mes demandes')} <span class="wishes-count">${count}</span></button>
       </div>`;
   }
 
@@ -43,7 +43,7 @@
     const [a, b] = [p.titles[0].palette[0], (p.titles[1] || p.titles[0]).palette[2]];
     const films = p.titles.filter((t) => t.kind === 'film').length;
     const series = p.titles.length - films;
-    const count = [films && `${films} film${films > 1 ? 's' : ''}`, series && `${series} série${series > 1 ? 's' : ''}`].filter(Boolean).join(' · ');
+    const count = [films && trn(films,'{n} film','{n} films'), series && trn(series,'{n} série','{n} séries')].filter(Boolean).join(' · ');
     return `<li><a class="platform" data-focus href="#/souhaits/plateforme/${p.key}" style="--pa:${a};--pb:${b}">
         <span class="platform-name">${esc(p.name)}</span><span class="platform-count">${count}</span>
         <span class="platform-strip" aria-hidden="true">${p.titles.slice(0, 3).map((t) => `<img src="${poster(t)}" alt="" width="60" height="90">`).join('')}</span></a></li>`;
@@ -51,23 +51,23 @@
 
   // ---------- One platform ----------
   function platformHTML(p) {
-    if (!p) return `<p class="library-empty">Cette plateforme n’existe pas dans le catalogue. <a href="#/souhaits">Revenir au catalogue</a></p>`;
+    if (!p) return `<p class="library-empty">${tr('Cette plateforme n’existe pas dans le catalogue.')} <a href="#/souhaits">${tr('Revenir au catalogue')}</a></p>`;
     return `<div class="library-bar">
-        <div class="segmented" role="group" aria-label="Afficher" data-kind>
+        <div class="segmented" role="group" aria-label="${tr('Afficher')}" data-kind>
           <span class="segmented-lens" aria-hidden="true"></span>
-          <button type="button" data-value="all" data-focus aria-pressed="true">Tout</button>
-          <button type="button" data-value="film" data-focus aria-pressed="false">Films</button>
-          <button type="button" data-value="serie" data-focus aria-pressed="false">Séries</button>
+          <button type="button" data-value="all" data-focus aria-pressed="true">${tr('Tout')}</button>
+          <button type="button" data-value="film" data-focus aria-pressed="false">${tr('Films')}</button>
+          <button type="button" data-value="serie" data-focus aria-pressed="false">${tr('Séries')}</button>
         </div>
-        <div class="segmented" role="group" aria-label="Trier par" data-sort>
+        <div class="segmented" role="group" aria-label="${tr('Trier par')}" data-sort>
           <span class="segmented-lens" aria-hidden="true"></span>
-          <button type="button" data-value="popular" data-focus aria-pressed="true">Populaires</button>
-          <button type="button" data-value="newest" data-focus aria-pressed="false">Récents</button>
-          <button type="button" data-value="oldest" data-focus aria-pressed="false">Anciens</button>
+          <button type="button" data-value="popular" data-focus aria-pressed="true">${tr('Populaires')}</button>
+          <button type="button" data-value="newest" data-focus aria-pressed="false">${tr('Récents')}</button>
+          <button type="button" data-value="oldest" data-focus aria-pressed="false">${tr('Anciens')}</button>
         </div>
       </div>
       <ul class="grid" role="list" data-plat-list>${p.titles.map(card).join('')}</ul>
-      <p class="wishes-demo">Maquette : quel titre est sur quelle plateforme est inventé.</p>`;
+      <p class="wishes-demo">${tr('Maquette : quel titre est sur quelle plateforme est inventé.')}</p>`;
   }
 
   function mountPlatform(view, p, signal) {
@@ -101,19 +101,19 @@
     return `<section class="wishes-search">
         <label class="search-field">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input type="search" data-find placeholder="Un film ou une série à demander…" autocomplete="off" spellcheck="false" aria-label="Chercher dans le catalogue">
+          <input type="search" data-find placeholder="${tr('Un film ou une série à demander…')}" autocomplete="off" spellcheck="false" aria-label="${tr('Chercher dans le catalogue')}">
         </label>
         <ul class="grid" role="list" data-found hidden></ul>
         <p class="library-empty" data-nothing hidden></p>
       </section>
       <div data-browse>
-        <section class="wishes-platforms" aria-labelledby="row-plat"><div class="shelf-head"><h2 class="shelf-title" id="row-plat">Plateformes de streaming</h2></div>
+        <section class="wishes-platforms" aria-labelledby="row-plat"><div class="shelf-head"><h2 class="shelf-title" id="row-plat">${tr('Plateformes de streaming')}</h2></div>
           <ul class="platforms" role="list">${K.platforms.map(platformTile).join('')}</ul></section>
-        <section class="shelf" aria-labelledby="row-trend"><div class="shelf-head"><h2 class="shelf-title" id="row-trend">Tendances de la semaine</h2></div>
+        <section class="shelf" aria-labelledby="row-trend"><div class="shelf-head"><h2 class="shelf-title" id="row-trend">${tr('Tendances de la semaine')}</h2></div>
           <ul class="track" role="list">${K.trending.map(card).join('')}</ul></section>
         <section class="wishes-genres" aria-labelledby="row-genre">
-          <div class="shelf-head"><h2 class="shelf-title" id="row-genre">Par genre</h2></div>
-          <div class="filters" role="group" aria-label="Genre">${K.genres.map((g, i) => `<button class="filter" type="button" data-genre="${esc(g)}" aria-pressed="${i === 0}">${esc(g)}</button>`).join('')}</div>
+          <div class="shelf-head"><h2 class="shelf-title" id="row-genre">${tr('Par genre')}</h2></div>
+          <div class="filters" role="group" aria-label="${tr('Genre')}">${K.genres.map((g, i) => `<button class="filter" type="button" data-genre="${esc(g)}" aria-pressed="${i === 0}">${esc(g)}</button>`).join('')}</div>
           <ul class="grid" role="list" data-genre-list>${K.titles.filter((t) => t.genres.includes(K.genres[0])).map(card).join('')}</ul>
         </section>
       </div>`;
@@ -131,7 +131,7 @@
       found.hidden = !hits.length;
       found.innerHTML = hits.map(card).join('');
       nothing.hidden = !q || hits.length > 0;
-      nothing.textContent = `Rien pour « ${input.value.trim()} » dans le catalogue.`;
+      nothing.textContent = tr('Rien pour « {x} » dans le catalogue.',{x:input.value.trim()});
     }, { signal });
 
     const genreList = view.querySelector('[data-genre-list]');
@@ -160,35 +160,35 @@
   function sheetHTML(t) {
     const r = K.request(t.id);
     const seasons = t.kind === 'serie'
-      ? `<p class="panel-label">Saisons</p>
-         <div class="filters ask-seasons" role="group" aria-label="Saisons">
-           <button class="filter" type="button" data-season="all" aria-pressed="true">Toute la série</button>
-           ${Array.from({ length: t.seasons }, (_, i) => `<button class="filter" type="button" data-season="${i + 1}" aria-pressed="false">Saison ${i + 1}</button>`).join('')}
+      ? `<p class="panel-label">${tr('Saisons')}</p>
+         <div class="filters ask-seasons" role="group" aria-label="${tr('Saisons')}">
+           <button class="filter" type="button" data-season="all" aria-pressed="true">${tr('Toute la série')}</button>
+           ${Array.from({ length: t.seasons }, (_, i) => `<button class="filter" type="button" data-season="${i + 1}" aria-pressed="false">${tr('Saison {x}',{x:i + 1})}</button>`).join('')}
          </div>`
       : '';
     let action;
     if (!r && !window.KinoRights.mine().ask) {
-      action = '<p class="ask-note ask-note--block">Ce profil ne fait pas de demandes. Demande à un adulte de la maison.</p>';
+      action = '<p class="ask-note ask-note--block">'+tr('Ce profil ne fait pas de demandes. Demande à un adulte de la maison.')+'</p>';
     } else if (!r) {
-      action = `${seasons}<div class="actions"><button class="btn glass glass--prime ask-send" type="button" data-send>Demander</button>
-        <p class="ask-note">Tu seras prévenu quand ${t.kind === 'serie' ? 'elle arrive' : 'il arrive'}.</p></div>`;
+      action = `${seasons}<div class="actions"><button class="btn glass glass--prime ask-send" type="button" data-send>${tr('Demander')}</button>
+        <p class="ask-note">${tr('Tu seras prévenu quand {x}.',{x:t.kind === 'serie' ? tr('elle arrive') : tr('il arrive')})}</p></div>`;
     } else {
       const { state } = K.stateOf(r, Date.now());
       const cancel = state === 'asked' || state === 'refused'
-        ? `<button class="btn glass" type="button" data-cancel>${state === 'refused' ? 'Retirer de mes demandes' : 'Annuler la demande'}</button>` : '';
+        ? `<button class="btn glass" type="button" data-cancel>${state === 'refused' ? tr('Retirer de mes demandes') : tr('Annuler la demande')}</button>` : '';
       action = `<p class="ask-state">${esc(K.STATES[state])}${seasonsText(r, t) ? ` · ${esc(seasonsText(r, t))}` : ''}</p>
         ${r.reason ? `<p class="ask-note">${esc(r.reason)}</p>` : ''}
-        <div class="actions">${cancel}<a class="btn glass" href="#/souhaits/demandes" data-close>Voir mes demandes</a></div>`;
+        <div class="actions">${cancel}<a class="btn glass" href="#/souhaits/demandes" data-close>${tr('Voir mes demandes')}</a></div>`;
     }
     return `<div class="ask-art" aria-hidden="true" style="background-image:url('${backdrop(t)}')"></div>
-      <button class="round glass ask-close" type="button" data-close data-focus aria-label="Fermer">
+      <button class="round glass ask-close" type="button" data-close data-focus aria-label="${tr('Fermer')}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
       <div class="ask-body">
         <img class="ask-poster" src="${poster(t)}" alt="" width="400" height="600">
         <div class="ask-copy">
-          <p class="eyebrow"><span>${t.kind === 'serie' ? 'Série' : 'Film'}</span><span>${t.year}</span><span>${esc(t.genres.join(' · '))}</span></p>
+          <p class="eyebrow"><span>${t.kind === 'serie' ? tr('Série') : tr('Film')}</span><span>${t.year}</span><span>${esc(t.genres.join(' · '))}</span></p>
           <h2 class="ask-title" id="ask-title">${esc(t.title)}</h2>
-          <p class="detail-by">${t.kind === 'serie' ? 'Créée par' : 'Un film de'} <b>${esc(t.by)}</b></p>
+          <p class="detail-by">${t.kind === 'serie' ? tr('Créée par') : tr('Un film de')} <b>${esc(t.by)}</b></p>
           <p class="ask-line">${esc(t.line)}</p>
           ${action}
         </div>
@@ -217,7 +217,7 @@
       }
       all.forEach((o) => o.setAttribute('aria-pressed', String(picked === 'all' ? o.dataset.season === 'all' : picked.includes(Number(o.dataset.season)))));
       const send = dialog.querySelector('[data-send]');
-      if (send) send.textContent = picked === 'all' ? 'Demander' : `Demander ${picked.length > 1 ? `${picked.length} saisons` : `la saison ${picked[0]}`}`;
+      if (send) send.textContent = picked === 'all' ? tr('Demander') : tr('Demander {x}',{x:picked.length > 1 ? tr('{length} saisons',{length:picked.length}) : tr('la saison {x}',{x:picked[0]})});
     }, { signal });
 
     dialog.querySelector('[data-send]')?.addEventListener('click', (e) => {
@@ -225,7 +225,7 @@
       K.ask(t.id, t.kind === 'serie' ? picked : null);
       b.disabled = true;
       b.classList.add('is-sent');
-      b.innerHTML = `${CHECK}Demandé`;
+      b.innerHTML = `${CHECK}${tr('Demandé')}`;
       setTimeout(() => dialog.open && dialog.close(), SENT_MS);
     }, { signal });
 
@@ -253,7 +253,7 @@
   // ---------- Mes demandes ----------
   function stepsHTML(state) {
     const at = STEPS.indexOf(state);
-    const labels = ['Demandé', 'Accepté', 'Téléchargement', 'Disponible'];
+    const labels = [tr('Demandé'), tr('Accepté'), tr('Téléchargement'), tr('Disponible')];
     return `<ol class="request-steps">${labels.map((l, i) =>
       `<li class="${i < at || state === 'available' ? 'is-done' : i === at ? 'is-now' : ''}"><span class="step-dot" aria-hidden="true">${CHECK}</span><span class="step-label">${l}</span></li>`).join('')}</ol>`;
   }
@@ -268,7 +268,7 @@
         <div class="request-main">
           <p class="request-title"><b>${esc(t.title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</p>
           ${state === 'refused'
-            ? `<p class="request-reason">${esc(r.reason || 'Refusé.')}</p>`
+            ? `<p class="request-reason">${esc(r.reason || tr('Refusé.'))}</p>`
             : `${stepsHTML(state)}<div class="request-bar" aria-hidden="true"><i></i></div><p class="request-note" aria-live="polite"></p>`}
         </div>
         <span class="request-state">${esc(K.STATES[state])}</span>
@@ -278,9 +278,9 @@
   function demandesHTML() {
     const list = K.requests();
     return `<ul class="requests" role="list">${list.map(rowHTML).join('')}</ul>
-      <div class="library-empty" data-none ${list.length ? 'hidden' : ''}><p>Tu n’as rien demandé pour l’instant.</p>
-        <a class="btn glass" href="#/souhaits">Parcourir le catalogue</a></div>
-      <p class="wishes-demo">Dans cette maquette, une demande avance toute seule en quelques secondes.</p>`;
+      <div class="library-empty" data-none ${list.length ? 'hidden' : ''}><p>${tr('Tu n’as rien demandé pour l’instant.')}</p>
+        <a class="btn glass" href="#/souhaits">${tr('Parcourir le catalogue')}</a></div>
+      <p class="wishes-demo">${tr('Dans cette maquette, une demande avance toute seule en quelques secondes.')}</p>`;
   }
 
   /** Follows each request: its steps, its bar, what is left; a row that changes state pops once. */
@@ -302,8 +302,8 @@
       const note = row.querySelector('.request-note');
       if (!note) return;
       const text = s.state === 'downloading'
-        ? `${Math.round(s.progress * 100)} %${s.leftMs ? ` · encore ${Math.max(1, Math.ceil(s.leftMs / 1000))} min` : ''}`
-        : s.state === 'available' ? 'Arrivé dans ta bibliothèque.' : s.state === 'accepted' ? 'Le téléchargement va commencer.' : 'En attente de validation.';
+        ? `${Math.round(s.progress * 100)} %${s.leftMs ? ` · ${tr('encore {x} min',{x:Math.max(1, Math.ceil(s.leftMs / 1000))})}` : ''}`
+        : s.state === 'available' ? tr('Arrivé dans ta bibliothèque.') : s.state === 'accepted' ? tr('Le téléchargement va commencer.') : tr('En attente de validation.');
       if (note.textContent !== text) note.textContent = text;
     });
     paint();
@@ -315,9 +315,9 @@
   function page(view, key) {
     const plat = view === 'plateforme' ? K.platform(key) : null;
     const head = view === 'plateforme'
-      ? `<header class="page-head"><a class="back-link" data-focus href="#/souhaits">‹ Catalogue</a><h1 class="page-title">${esc(plat?.name || 'Plateforme')}</h1></header>`
+      ? `<header class="page-head"><a class="back-link" data-focus href="#/souhaits">${tr('‹ Catalogue')}</a><h1 class="page-title">${esc(plat?.name || tr('Plateforme'))}</h1></header>`
       : `<header class="page-head wishes-head">
-        <h1 class="page-title">Souhaits</h1>
+        <h1 class="page-title">${tr('Souhaits')}</h1>
         ${tabs(view, K.requests().length)}
       </header>`;
     const body = view === 'demandes' ? demandesHTML() : view === 'plateforme' ? platformHTML(plat) : catalogueHTML();

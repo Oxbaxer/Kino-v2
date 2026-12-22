@@ -33,7 +33,7 @@
   const read = () => window.KinoStore.read(KEY, () => ({}));
   const apply = (rows) => arrange(rows, read());
   const ARROW = { '-1': 'M6 15l6-6 6 6', 1: 'M6 9l6 6 6-6' };
-  const arrow = (r, by, off) => `<button class="round glass" type="button" data-row-move="${by}" data-focus ${off ? 'disabled' : ''} aria-label="${by < 0 ? 'Monter' : 'Descendre'} « ${esc(r.title)} »"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ARROW[by]}"/></svg></button>`;
+  const arrow = (r, by, off) => `<button class="round glass" type="button" data-row-move="${by}" data-focus ${off ? 'disabled' : ''} aria-label="${by < 0 ? tr('Monter « {title} »', { title: esc(r.title) }) : tr('Descendre « {title} »', { title: esc(r.title) })}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ARROW[by]}"/></svg></button>`;
 
   const list = () => {
     const rows = apply(window.KinoHome.sections());
@@ -43,10 +43,10 @@
   };
 
   const card = () => `<section class="admin-card glass prefs-card home-order" aria-labelledby="pr-home">
-      <h2 id="pr-home">Mon accueil</h2>
-      <p class="admin-sub setting-note">Choisis les rangées que tu veux voir, et leur ordre.</p>
+      <h2 id="pr-home">${tr('Mon accueil')}</h2>
+      <p class="admin-sub setting-note">${tr('Choisis les rangées que tu veux voir, et leur ordre.')}</p>
       <ol class="home-rows">${list()}</ol>
-      <button class="btn glass" type="button" data-home-reset data-focus>Remettre comme au début</button>
+      <button class="btn glass" type="button" data-home-reset data-focus>${tr('Remettre comme au début')}</button>
     </section>`;
 
   function mount(view, signal, saved) {

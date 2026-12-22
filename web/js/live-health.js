@@ -5,8 +5,8 @@
   'use strict';
   const say=(n,one,many)=>n?n+' '+(n>1?many:one):'';
   function label(pending,points){
-    const what=[say(pending,'demande en attente','demandes en attente'),say(points,'point à regarder','points à regarder')].filter(Boolean);
-    return 'Administration du serveur'+(what.length?' : '+what.join(', '):'');
+    const what=[say(pending,tr('demande en attente'),tr('demandes en attente')),say(points,tr('point à regarder'),tr('points à regarder'))].filter(Boolean);
+    return tr('Administration du serveur')+(what.length?tr(' : ')+what.join(', '):'');
   }
   if(typeof window==='undefined'){module.exports={label};return;}
   const live=window.KinoLive;

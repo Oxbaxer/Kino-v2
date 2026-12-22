@@ -1,3 +1,4 @@
+import './lang.mjs';
 ﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -37,7 +38,7 @@ import {runInNewContext} from 'node:vm';
 test('the rendered programme counts films, names their duration and respects profile changes', () => {
   const window = {KinoData:{titles:films.map(t=>({...t,palette:['#000']}))}, KinoRights:{allowed:()=>true},
     KinoArt:{esc:String,poster:()=>'',backdrop:()=>''}, KinoViews:{card:t=>t.title}};
-  runInNewContext(readFileSync(new URL('../web/js/explore.js',import.meta.url),'utf8'),{window});
+  runInNewContext(readFileSync(new URL('../web/js/explore.js',import.meta.url),'utf8'),{tr,trn,window});
   const page = window.KinoExplore.page;
   assert.match(page('cycles','langages').html,/2 films · 4 h 31/);
   assert.match(page('auteurs').html,/1 film</);

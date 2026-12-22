@@ -7,10 +7,10 @@
 
   const { esc } = window.KinoArt;
   const all = [
-    { id: 'toi', name: 'Toi', letter: 'T', colour: '#f0a35e', owner: true },
+    { id: 'toi', name: tr('Toi'), letter: 'T', colour: '#f0a35e', owner: true },
     { id: 'sam', name: 'Sam', letter: 'S', colour: '#7fb6e8' },
     { id: 'alex', name: 'Alex', letter: 'A', colour: '#b993e6' },
-    { id: 'enfants', name: 'Enfants', letter: 'E', colour: '#7fd6a4' },
+    { id: 'enfants', name: tr('Enfants'), letter: 'E', colour: '#7fd6a4' },
   ];
   let morph = false;   // set on a choice; the router names the dock's avatar once, for the flight
 
@@ -37,7 +37,7 @@
       a.append(img);
     }
     a.setAttribute('style', `${face(p)};${a.style.viewTransitionName ? `view-transition-name:${a.style.viewTransitionName}` : ''}`);
-    a.setAttribute('aria-label', `Profil : ${p.name}. Changer de profil`);
+    a.setAttribute('aria-label', tr('Profil : {name}. Changer de profil',{name:p.name}));
   }
 
   /** True once after a choice: the router then gives the dock's avatar the flight's name. */
@@ -50,15 +50,15 @@
   function page() {
     const me = current();
     const html = `<section class="profiles" aria-labelledby="profiles-title">
-        <h1 class="profiles-title" id="profiles-title">Qui regarde ?</h1>
+        <h1 class="profiles-title" id="profiles-title">${tr('Qui regarde ?')}</h1>
         <ul class="profiles-list" role="list">
           ${all.map((p) => `<li><button type="button" class="profile" data-profile="${p.id}" data-focus aria-pressed="${p === me}">
               <span class="profile-face" style="${face(p)}">${esc(p.letter)}</span>
               <span class="profile-name">${esc(p.name)}</span></button></li>`).join('')}
         </ul>
-        <p class="profiles-note" ${window.KinoLive?"hidden":""}>Chacun a sa liste, son avancement, son journal et ses souhaits.</p>
-        <div class="profiles-links"><a class="btn glass profiles-journal" href="#/journal">Mon journal</a>
-          <a class="btn glass profiles-journal" href="#/preferences">Mes préférences</a></div>
+        <p class="profiles-note" ${window.KinoLive?"hidden":""}>${tr('Chacun a sa liste, son avancement, son journal et ses souhaits.')}</p>
+        <div class="profiles-links"><a class="btn glass profiles-journal" href="#/journal">${tr('Mon journal')}</a>
+          <a class="btn glass profiles-journal" href="#/preferences">${tr('Mes préférences')}</a></div>
       </section>`;
     return { html, ambient: window.KinoData.byId('mood'), mount };
   }

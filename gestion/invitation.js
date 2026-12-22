@@ -44,8 +44,8 @@
     }
     const json = await res.json().catch(() => null);
     if (!json) throw new Error(t('Le serveur Kino ne répond pas : réessaie dans un instant.'));
-    if (!json.ok) throw Object.assign(new Error(json.error || t('La demande a échoué.')), { status: res.status });
-    return json.data;
+    if (!json.ok) throw Object.assign(new Error(window.KinoI18n.heard(json.error) || t('La demande a échoué.')), { status: res.status });
+    return window.KinoI18n.heardIn(json.data);
   }
 
   function page(inner) {

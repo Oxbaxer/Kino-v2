@@ -1,5 +1,5 @@
 // Tests of the cast media (player-cast.js) against a fake Google Cast SDK: node --test gestion/tests
-import '../i18n.js';
+import '../../web/js/i18n.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 

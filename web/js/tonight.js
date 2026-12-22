@@ -9,16 +9,16 @@
   const LOVED_STARS = 4;
   const TIME = { short: 90, medium: 150, long: Infinity };
   const MOODS = {
-    rire: { label: 'Rire', genres: ['Comédie', 'Animation'] },
-    frisson: { label: 'Frissonner', genres: ['Thriller', 'Mystère'] },
-    emotion: { label: 'Être ému', genres: ['Drame', 'Romance'] },
-    voyage: { label: 'Voyager', genres: ['Science-fiction', 'Aventure', 'Fantastique'] },
-    surprise: { label: 'Surprends-moi', genres: [] },
+    rire: { label: tr('Rire'), genres: ['Comédie', 'Comedy', tr('Animation')] },
+    frisson: { label: tr('Frissonner'), genres: ['Thriller', 'Mystère', 'Mystery'] },
+    emotion: { label: tr('Être ému'), genres: ['Drame', 'Drama', 'Romance'] },
+    voyage: { label: tr('Voyager'), genres: ['Science-fiction', 'Science Fiction', 'Aventure', 'Adventure', 'Fantastique', 'Fantasy'] },
+    surprise: { label: tr('Surprends-moi'), genres: [] },
   };
   const QUESTIONS = [
-    { key: 'time', title: 'Combien de temps as-tu ?', options: [['short', 'Moins d’1 h 30'], ['medium', 'Jusqu’à 2 h 30'], ['long', 'Toute la soirée']] },
-    { key: 'mood', title: 'Envie de quoi ?', options: Object.entries(MOODS).map(([k, m]) => [k, m.label]) },
-    { key: 'fresh', title: 'Plutôt…', options: [['new', 'Quelque chose de nouveau'], ['again', 'Un film que j’ai aimé'], ['any', 'Peu importe']] },
+    { key: 'time', title: tr('Combien de temps as-tu ?'), options: [['short', tr('Moins d’1 h 30')], ['medium', tr('Jusqu’à 2 h 30')], ['long', tr('Toute la soirée')]] },
+    { key: 'mood', title: tr('Envie de quoi ?'), options: Object.entries(MOODS).map(([k, m]) => [k, m.label]) },
+    { key: 'fresh', title: tr('Plutôt…'), options: [['new', tr('Quelque chose de nouveau')], ['again', tr('Un film que j’ai aimé')], ['any', tr('Peu importe')]] },
   ];
 
   /** Titles that fit the answers, best first, each with its reasons. A series counts one episode. Pure. */
@@ -38,26 +38,26 @@
       .sort((a, b) => b.score - a.score || a.t.mins - b.t.mins);
   }
 
-  const hm = (mins) => (mins >= 60 ? `${Math.floor(mins / 60)} h ${String(mins % 60).padStart(2, '0')}` : `${mins} min`);
+  const hm = (mins) => (mins >= 60 ? tr('{x} h {x2}',{x:Math.floor(mins / 60),x2:String(mins % 60).padStart(2, '0')}) : `${mins} min`);
   function endsAt(mins) {
     const d = new Date(Date.now() + mins * 60000);
-    return `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`;
+    return tr('{x} h {x2}',{x:d.getHours(),x2:String(d.getMinutes()).padStart(2, '0')});
   }
 
   function reasons(x, answers, seen, loved) {
     const t = x.t;
-    const r = [t.kind === 'serie' ? `Un épisode de ${hm(t.mins)} : fini à ${endsAt(t.mins)}` : `${hm(t.mins)} : fini à ${endsAt(t.mins)}`];
-    if (x.match.length) r.push(`${x.match.join(' et ')}, pour ${MOODS[answers.mood].label.toLowerCase()}`);
-    if (loved.has(t.id)) r.push('Tu l’as aimé, d’après ton journal');
-    else if (!seen.has(t.id)) r.push('Tu ne l’as pas encore vu');
+    const r = [t.kind === 'serie' ? tr('Un épisode de {mins} : fini à {mins2}',{mins:hm(t.mins),mins2:endsAt(t.mins)}) : tr('{mins} : fini à {mins2}',{mins:hm(t.mins),mins2:endsAt(t.mins)})];
+    if (x.match.length) r.push(tr('{x}, pour {x2}',{x:x.match.join(` ${tr('et|liste')} `),x2:MOODS[answers.mood].label.toLowerCase()}));
+    if (loved.has(t.id)) r.push(tr('Tu l’as aimé, d’après ton journal'));
+    else if (!seen.has(t.id)) r.push(tr('Tu ne l’as pas encore vu'));
     return r;
   }
 
   function banner() {
     return `<section class="tonight-banner glass" aria-labelledby="tonight-title">
-        <div><h2 class="tonight-banner-title" id="tonight-title">Pas d’idée pour ce soir ?</h2>
-          <p class="admin-sub">Trois questions, une suggestion.</p></div>
-        <button class="btn glass glass--prime" type="button" data-tonight data-focus>Choisir pour moi</button>
+        <div><h2 class="tonight-banner-title" id="tonight-title">${tr('Pas d’idée pour ce soir ?')}</h2>
+          <p class="admin-sub">${tr('Trois questions, une suggestion.')}</p></div>
+        <button class="btn glass glass--prime" type="button" data-tonight data-focus>${tr('Choisir pour moi')}</button>
       </section>`;
   }
 
@@ -81,16 +81,16 @@
     return { seen, loved };
   }
 
-  const closeBtn = `<button class="round glass ask-close" type="button" data-close data-focus aria-label="Fermer">
+  const closeBtn = `<button class="round glass ask-close" type="button" data-close data-focus aria-label="${tr('Fermer')}">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
 
   function questionHTML() {
     const q = QUESTIONS[state.step];
     return `${closeBtn}<div class="together-body tonight-step" data-step="${state.step}">
-        <p class="eyebrow"><span>Ce soir · ${state.step + 1} sur ${QUESTIONS.length}</span></p>
+        <p class="eyebrow"><span>${tr('Ce soir')} · ${tr('{x} sur {length}',{x:state.step + 1,length:QUESTIONS.length})}</span></p>
         <h2 class="together-title" id="tonight-q">${q.title}</h2>
         <div class="tonight-options">${q.options.map(([v, l]) => `<button type="button" class="tonight-option" data-answer="${v}" data-focus aria-pressed="${state.answers[q.key] === v}">${esc(l)}</button>`).join('')}</div>
-        ${state.step ? '<button class="link-btn" type="button" data-prev data-focus>‹ Question précédente</button>' : ''}
+        ${state.step ? '<button class="link-btn" type="button" data-prev data-focus>'+tr('‹ Question précédente')+'</button>' : ''}
       </div>`;
   }
 
@@ -98,10 +98,10 @@
     const x = state.list[state.at];
     if (!x) {
       return `${closeBtn}<div class="together-body tonight-step">
-          <p class="eyebrow"><span>Ce soir</span></p>
-          <h2 class="together-title" id="tonight-q">Rien ne correspond</h2>
-          <p class="together-note">Avec ces réponses, aucun titre ne va. Essaie avec plus de temps ou « Surprends-moi ».</p>
-          <div class="actions"><button class="btn glass glass--prime" type="button" data-restart data-focus>Recommencer</button></div>
+          <p class="eyebrow"><span>${tr('Ce soir')}</span></p>
+          <h2 class="together-title" id="tonight-q">${tr('Rien ne correspond')}</h2>
+          <p class="together-note">${tr('Avec ces réponses, aucun titre ne va. Essaie avec plus de temps ou « Surprends-moi ».')}</p>
+          <div class="actions"><button class="btn glass glass--prime" type="button" data-restart data-focus>${tr('Recommencer')}</button></div>
         </div>`;
     }
     const t = x.t;
@@ -110,16 +110,16 @@
       <div class="together-body tonight-result tonight-step">
         <img class="tonight-poster" src="${poster(t)}" alt="" width="400" height="600">
         <div class="tonight-copy">
-          <p class="eyebrow"><span>Ce soir, pourquoi pas</span></p>
+          <p class="eyebrow"><span>${tr('Ce soir, pourquoi pas')}</span></p>
           <h2 class="together-title" id="tonight-q">${esc(t.title)}</h2>
           <p class="admin-sub">${esc(t.by)} · ${t.year}</p>
           <ul class="tonight-reasons">${reasons(x, state.answers, state.seen, state.loved).map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
           <div class="actions">
-            <button class="btn glass glass--prime" type="button" data-launch="${t.id}" data-focus>Lancer</button>
-            <a class="btn glass" href="#/titre/${t.id}" data-sheet-link data-focus>Voir la fiche</a>
-            ${more > 0 ? `<button class="btn glass" type="button" data-another data-focus>Une autre idée</button>` : ''}
+            <button class="btn glass glass--prime" type="button" data-launch="${t.id}" data-focus>${tr('Lancer')}</button>
+            <a class="btn glass" href="#/titre/${t.id}" data-sheet-link data-focus>${tr('Voir la fiche')}</a>
+            ${more > 0 ? `<button class="btn glass" type="button" data-another data-focus>${tr('Une autre idée')}</button>` : ''}
           </div>
-          <button class="link-btn" type="button" data-restart data-focus>Recommencer</button>
+          <button class="link-btn" type="button" data-restart data-focus>${tr('Recommencer')}</button>
         </div>
       </div>`;
   }

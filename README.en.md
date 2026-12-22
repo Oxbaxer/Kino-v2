@@ -6,7 +6,7 @@
 
 🇫🇷 [Guide complet d'installation, pas à pas](README.md)
 
-> **Status:** in development. The interface is in French only for now.
+> **Status:** in development. The interface follows your device’s language (English or French); choose one yourself in My preferences › Language. The detailed guide is in French only for now.
 
 ## Install
 

@@ -18,10 +18,10 @@
     list.innerHTML = found.length
       ? found.map((t) => `<li><a href="#/titre/${t.id}" data-focus>
           <img src="${poster(t)}" alt="" width="40" height="60"><span><b>${esc(t.title)}</b><small>${t.year} · ${esc(t.by)}</small></span></a></li>`).join('')
-      : `<li class="search-empty">Rien pour « ${esc(input.value)} ».</li>`;
+      : `<li class="search-empty">${tr('Rien pour « {value} ».',{value:esc(input.value)})}</li>`;
     // A real server: the same words in the catalogue of what can be asked for.
     const q = input.value.trim();
-    if (q && window.KinoLive?.access.ask) list.insertAdjacentHTML('beforeend', `<li class="search-more"><a href="#/souhaits/recherche/${encodeURIComponent(q)}" data-focus>Chercher « ${esc(q)} » hors de ta bibliothèque</a></li>`);
+    if (q && window.KinoLive?.access.ask) list.insertAdjacentHTML('beforeend', `<li class="search-more"><a href="#/souhaits/recherche/${encodeURIComponent(q)}" data-focus>${tr('Chercher « {q} » hors de ta bibliothèque',{q:esc(q)})}</a></li>`);
   }
 
   function open() {

@@ -344,6 +344,17 @@ the work, one line per step. A step that fails turns red and « Réessayer » go
 the server is closed to newcomers, and a library no longer wanted is taken away. An empty library shows « Tes films arrivent » with the number
 of titles found; it opens by itself when that number stops growing.
 
+## Two languages
+
+The French written in the code is the key: `tr('Reprendre')`, `tr('Il reste {t}', { t })`, `trn(count, 'one', 'many')`.
+`web/js/i18n.js` is the engine (shared with `gestion/`), `web/js/lang.js` serves the pages, `web/js/lang-en.js` holds their
+English and is read only in English. The shared scripts and the administration keep `t()` and `gestion/i18n/en-*.js`,
+because a word can need another English there. A word with two meanings carries a context: `tr('Lecture|droits')`.
+`tests/lang.test.mjs` fails when a sentence has no English or is written outside `tr`. The services always answer in French:
+pages show it through `KinoI18n.heard` (one sentence) or `heardIn` (an answer), with the English in
+`gestion/i18n/en-services.js`; `gestion/tests/services-lang.test.mjs` fails when one is missing. Never compare or store a
+translated text: use its key. The demo's own films, and what comes from the server, are not translated.
+
 ## What is not there yet
 
 The audit against Kino v1 and the order of the work: [PLAN.md](PLAN.md).

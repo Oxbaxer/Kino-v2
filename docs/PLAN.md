@@ -18,7 +18,6 @@ Audit du 22 décembre 2026, fait en comparant le code des deux versions, fonctio
 | Application installable | Icône, nom, installation depuis « Mes préférences », ouverture sans réseau | Rien de connu |
 | Première installation | Compte, dossiers, installation reprise après une panne, page d'attente pendant le démarrage et l'analyse | Rien de connu |
 | Application Android et TV | Lecteur natif, pistes, qualité, coin, épisodes enchaînés, téléchargements, diffusion, bouton Retour, mise à jour, changement de serveur | Rien de connu |
-| Anglais | L'administration seulement | Toute l'interface |
 | Mise en service | Un laboratoire séparé | Installer la v2 sur le vrai serveur, avec retour possible à la v1 |
 
 Laissé de côté exprès : les quatre thèmes et l'étagère en relief de la v1, remplacés par le verre et l'ambiance de la v2.
@@ -32,7 +31,7 @@ L'ordre suit l'usage : d'abord ce qui gêne chaque soir, la mise en service à l
    bouclier, application installable.
 3. **Première installation** dans le style de la v2.
 4. **Application Android et TV** : relier le lecteur natif aux pages de la v2, puis essayer sur un vrai téléphone et une vraie télé.
-5. **Anglais** : à faire quand les textes ne bougent plus, sinon tout est à traduire deux fois.
+5. **Anglais** : fait. Toute l'interface suit la langue de l'appareil, ou celle choisie dans « Mes préférences ».
 6. **Mise en service** ([préparée](INSTALLATION.md), pas encore installée) : la v2 à côté de la v1 sur le vrai serveur, puis à sa place, avec un retour en un clic. Demande votre accord.
 
 ## Avancement

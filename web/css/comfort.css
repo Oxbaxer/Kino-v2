@@ -15,6 +15,7 @@ html[data-screen="tv"] .grid .card-link:focus-visible { box-shadow: none; }
 .search-field input:focus-visible { outline: 2px solid #ffffffbe; outline-offset: 4px; border-radius: 8px; }
 .search-field input { font-size: 17px; }
 .profile[aria-pressed="true"] .profile-name::after { content: ' · Actuel'; }
+html[lang="en"] .profile[aria-pressed="true"] .profile-name::after { content: ' · Current'; }
 .pending-jump { justify-self: start; font-size: 15px; height: 44px; }
 .mobile-choices { display: none; }
 @media (min-width: 760px) and (max-width: 1280px) {

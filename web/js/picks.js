@@ -15,12 +15,12 @@
         const match=t.genres.find(g=>genres.includes(g));
         const director=liked.find(o=>o.by && o.by===t.by && o.kind===t.kind);
         const similar=liked.filter(o=>o.genres.some(g=>g!=='Série' && t.genres.includes(g)));
-        if (saved.has(t.id)) { score+=8; reason='Dans ta liste'; }
-        if (match) { score+=12; reason='Dans tes genres favoris · '+match; }
-        if (director) { score+=6; reason ||= 'Tu as aimé « '+director.title+' », également signé '+t.by; }
+        if (saved.has(t.id)) { score+=8; reason=tr('Dans ta liste'); }
+        if (match) { score+=12; reason=tr('Dans tes genres favoris')+' · '+match; }
+        if (director) { score+=6; reason ||= tr('Tu as aimé « {title} », également signé {by}',{title:director.title,by:t.by}); }
         if (similar.length) {
           score+=Math.min(4,similar.length);
-          reason ||= 'Comme « '+similar[0].title+' » · '+t.genres.find(g=>g!=='Série' && similar[0].genres.includes(g));
+          reason ||= tr('Comme « {title} »',{title:similar[0].title})+' · '+t.genres.find(g=>g!=='Série' && similar[0].genres.includes(g));
         }
       }
       return {t,score,reason};
@@ -50,13 +50,13 @@
     const selection=rank(available,{...prefs,journal,seen,list:window.KinoMyList.ids(),started:resume.map(t=>t.id)});
     const options=[...new Set(available.flatMap(t=>t.genres))].filter(g=>g!=='Série').sort((a,b)=>a.localeCompare(b,'fr'));
     const dialog=`<dialog class="taste-dialog" aria-labelledby="taste-title">
-      <h2 id="taste-title">Mon accueil</h2>
-      <p>Choisis les genres que tu veux voir davantage. Ta liste et tes notes de 4 ou 5 étoiles comptent aussi.</p>
+      <h2 id="taste-title">${tr('Mon accueil')}</h2>
+      <p>${tr('Choisis les genres que tu veux voir davantage. Ta liste et tes notes de 4 ou 5 étoiles comptent aussi.')}</p>
       <div class="taste-genres">${options.map(g=>`<button class="filter" type="button" data-genre-choice="${esc(g)}" aria-pressed="${prefs.genres.includes(g)}">${esc(g)}</button>`).join('')}</div>
-      <button class="filter taste-off" type="button" data-off aria-pressed="${prefs.off}">Sans personnalisation</button>
-      <p>Ces choix restent sur cet appareil, pour ce profil uniquement.</p>
-      <div class="taste-buttons"><button class="btn glass" type="button" data-cancel>Annuler</button>
-      <button class="btn glass glass--prime" type="button" data-apply>Appliquer</button></div></dialog>`;
+      <button class="filter taste-off" type="button" data-off aria-pressed="${prefs.off}">${tr('Sans personnalisation')}</button>
+      <p>${tr('Ces choix restent sur cet appareil, pour ce profil uniquement.')}</p>
+      <div class="taste-buttons"><button class="btn glass" type="button" data-cancel>${tr('Annuler')}</button>
+      <button class="btn glass glass--prime" type="button" data-apply>${tr('Appliquer')}</button></div></dialog>`;
     return {selection,dialog};
   }
   function mount(view,signal) {

@@ -58,8 +58,8 @@
     const res=await fetch('/keys-api/invitation/'+code,{method:body?'POST':'GET',cache:'no-store',
       headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
     const result=await res.json();
-    if(!res.ok||!result.ok)throw Object.assign(Error(),{notice:res.status===404?invite.closedText('unknown'):result.error});
-    return result.data;
+    if(!res.ok||!result.ok)throw Object.assign(Error(),{notice:res.status===404?invite.closedText('unknown'):KinoI18n.heard(result.error)});
+    return KinoI18n.heardIn(result.data);
   }
   const link=(url,label)=>'<a class="btn glass" data-focus href="'+url+'">'+label+'</a>';
   const badge=p=>'<span class="profile-face">'+(p.image?'<img alt="" src="'+esc(p.image)+'">':'')+'<span>'+esc(p.letter)+'</span></span>';
@@ -81,14 +81,14 @@
       const first=view.querySelector('[data-focus]');
       (first||view).focus({preventScroll:true});
     };
-    const home=link('#/','Retour à l’accueil');
-    const login=link('#/connexion','Se connecter');
+    const home=link('#/',tr('Retour à l’accueil'));
+    const login=link('#/connexion',tr('Se connecter'));
     if(mode==='occupied'||mode==='switch'){
       const occupied=mode==='occupied';
-      paint(occupied?'Invitation reçue':'Changer de profil',occupied?
-        'Tu es déjà connecté. Pour créer un autre profil, ouvre ce lien dans une fenêtre privée ou déconnecte-toi.':
-        'Tu vas quitter le profil de '+live.person.name+'. Pour y revenir, tu devras te reconnecter.',
-        '<div class="account-actions">'+home+'<button type="button" class="btn glass glass--prime" data-focus data-logout>Se déconnecter</button></div>');
+      paint(occupied?tr('Invitation reçue'):tr('Changer de profil'),occupied?
+        tr('Tu es déjà connecté. Pour créer un autre profil, ouvre ce lien dans une fenêtre privée ou déconnecte-toi.'):
+        tr('Tu vas quitter le profil de {name}. Pour y revenir, tu devras te reconnecter.',{name:live.person.name}),
+        '<div class="account-actions">'+home+'<button type="button" class="btn glass glass--prime" data-focus data-logout>'+tr('Se déconnecter')+'</button></div>');
       view.querySelector('[data-logout]').onclick=async e=>{
         e.currentTarget.disabled=true;
         document.body.inert=true;
@@ -101,14 +101,14 @@
     const code=creating?invite.codeOf(location.hash.slice('#/invitation/'.length)):'';
     function form(name='',note=''){
       const password=(label,key)=>`<label>${label}<input data-focus type="password" name="${key}" autocomplete="${creating?'new-password':'current-password'}" ${creating?'required minlength="8"':''}></label>`;
-      paint(creating?(note?'Bienvenue, '+note+' !':'Bienvenue dans Kino'):name?'Bonjour, '+name:'Connexion',
-        creating?'Choisis ton nom et un mot de passe de 8 caractères minimum.':'Utilise ton compte sur ce serveur Kino.',
+      paint(creating?(note?tr('Bienvenue, {note} !',{note}):tr('Bienvenue dans Kino')):name?tr('Bonjour, {name}',{name}):tr('Connexion'),
+        creating?tr('Choisis ton nom et un mot de passe de 8 caractères minimum.'):tr('Utilise ton compte sur ce serveur Kino.'),
         `<form class="account-form" method="post">
-          <label>Nom du profil<input data-focus required name="username" autocomplete="username" autocapitalize="none" spellcheck="false" ${creating?'maxlength="40"':''} value="${esc(name)}"></label>
-          ${password('Mot de passe','pw')}${creating?password('Confirme ton mot de passe','pw2'):''}
+          <label>${tr('Nom du profil')}<input data-focus required name="username" autocomplete="username" autocapitalize="none" spellcheck="false" ${creating?'maxlength="40"':''} value="${esc(name)}"></label>
+          ${password(tr('Mot de passe'),'pw')}${creating?password(tr('Confirme ton mot de passe'),'pw2'):''}
           <p role="alert" hidden></p>
-          <button type="submit" class="btn glass glass--prime" data-focus>${creating?'Créer mon profil':'Se connecter'}</button>
-        </form>${creating?login:'<button type="button" class="btn glass" data-focus data-back>Autres profils</button>'}`);
+          <button type="submit" class="btn glass glass--prime" data-focus>${creating?tr('Créer mon profil'):tr('Se connecter')}</button>
+        </form>${creating?login:'<button type="button" class="btn glass" data-focus data-back>'+tr('Autres profils')+'</button>'}`);
       const f=view.querySelector('form');
       if(name)f.elements.pw.focus();
       const back=view.querySelector('[data-back]');
@@ -119,7 +119,7 @@
         const values={name:f.elements.username.value.trim(),pw:f.elements.pw.value,pw2:f.elements.pw2?.value};
         const alert=f.querySelector('[role=alert]');
         const error=message=>{alert.hidden=false;alert.textContent=message;};
-        const problem=creating?invite.checkForm(values):!values.name?'Indique le nom de ton profil.':'';
+        const problem=creating?invite.checkForm(values):!values.name?tr('Indique le nom de ton profil.'):'';
         if(problem)return error(problem);
         alert.hidden=true;
         f.setAttribute('aria-busy','true');
@@ -129,12 +129,12 @@
         try{
           if(creating){
             const result=await accept(()=>request(code,{name:values.name,password:values.pw}),signIn);
-            if(result==='created'){paint('Ton profil est créé','Connecte-toi avec le nom et le mot de passe que tu viens de choisir.',login);return;}
+            if(result==='created'){paint(tr('Ton profil est créé'),tr('Connecte-toi avec le nom et le mot de passe que tu viens de choisir.'),login);return;}
           }else await signIn();
           if(creating||entry(location.hash,true)==='switch')history.replaceState(null,'','#/');
           location.reload();
         }catch(err){
-          error(err.notice||(err.kind?err.message:'Impossible de joindre Kino. Vérifie ta connexion et réessaie.'));
+          error(err.notice||(err.kind?err.message:tr('Impossible de joindre Kino. Vérifie ta connexion et réessaie.')));
           f.removeAttribute('aria-busy');
           f.querySelector('button').disabled=false;
           if(back)back.disabled=false;
@@ -142,17 +142,17 @@
       };
     }
     if(creating){
-      if(!code){paint('Lien inutilisable',invite.closedText('unknown'),login);return;}
-      paint('Invitation','Vérification de ton invitation…');
+      if(!code){paint(tr('Lien inutilisable'),invite.closedText('unknown'),login);return;}
+      paint('Invitation',tr('Vérification de ton invitation…'));
       try{
         const data=await request(code);
         if(!active())return;
-        if(data.state!=='open')paint('Lien inutilisable',invite.closedText(data.state),login);
+        if(data.state!=='open')paint(tr('Lien inutilisable'),invite.closedText(data.state),login);
         else form('',data.note);
-      }catch(err){paint('Invitation indisponible',err.notice||'Impossible de vérifier le lien pour le moment.',login);}
+      }catch(err){paint(tr('Invitation indisponible'),err.notice||tr('Impossible de vérifier le lien pour le moment.'),login);}
       return;
     }
-    paint('Bienvenue dans Kino','Recherche des profils…');
+    paint(tr('Bienvenue dans Kino'),tr('Recherche des profils…'));
     for(let tries=0;;tries++){
       let state='starting';
       try{
@@ -162,8 +162,8 @@
       if(!active())return;
       if(state==='new'){live.setup(paint,view);return;}
       if(state==='ready')break;
-      if(!tries)paint('Kino démarre','Le serveur se prépare. Cette page continue toute seule.');
-      if(tries===START_LONG)paint('Kino démarre','C’est plus long que d’habitude. Vérifie que Docker tourne sur le serveur. Cette page continue toute seule.');
+      if(!tries)paint(tr('Kino démarre'),tr('Le serveur se prépare. Cette page continue toute seule.'));
+      if(tries===START_LONG)paint(tr('Kino démarre'),tr('C’est plus long que d’habitude. Vérifie que Docker tourne sur le serveur. Cette page continue toute seule.'));
       await new Promise(r=>setTimeout(r,START_WAIT));
       if(!active())return;
     }
@@ -174,23 +174,22 @@
     }catch{}
     if(!active())return;
     if(!profiles.length){form();view.querySelector('[data-back]').remove();return;}
-    paint('Qui regarde ?','Choisis ton profil pour te connecter.',
-      '<div class="account-people">'+profiles.map((p,i)=>`<button class="profile" type="button" data-focus data-index="${i}">${badge(p)}<span class="profile-name">${esc(p.name)}</span></button>`).join('')+
-      '</div><button data-focus class="btn glass" type="button" data-other>Autre profil</button>');
+    paint(tr('Qui regarde ?'),tr('Choisis ton profil pour te connecter.'),
+      '<div class="account-people">'+profiles.map((p,i)=>`<button class="profile" type="button" data-focus data-index="${i}">${badge(p)}<span class="profile-name">${esc(p.name)}</span></button>`).join('')+'</div><button data-focus class="btn glass" type="button" data-other>'+tr('Autre profil')+'</button>');
     view.querySelectorAll('[data-index]').forEach(b=>b.onclick=()=>form(profiles[Number(b.dataset.index)].name));
     view.querySelector('[data-other]').onclick=()=>form();
   }
   function profile(){
     const a=live.access,p=live.person;
-    const lines=[['Lecture',a.play],['Téléchargements',a.download],['Accès à distance',a.away],['Séance commune',a.together?(a.create?'Créer et rejoindre':'Rejoindre'):false],['Administration',a.admin]];
+    const lines=[[tr('Lecture|droits'),a.play],[tr('Téléchargements'),a.download],[tr('Accès à distance'),a.away],[tr('Séance commune'),a.together?(a.create?tr('Créer et rejoindre'):tr('Rejoindre')):false],[tr('Administration'),a.admin]];
     return {html:`<section class="account-stage account-profile"><div class="account-panel glass">
       ${badge(p)}<h1 class="profiles-title">${esc(p.name)}</h1>
-      <p>${a.admin?'Administrateur':'Profil personnel'} · Accès définis par ton serveur</p>
-      <button type="button" class="btn glass" data-focus data-avatar>Changer mon image</button>
-      <dl>${lines.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+(v===true?'Autorisé':v||'Non autorisé')+'</dd></div>').join('')}</dl>
-      <div class="account-actions">${link('#/preferences','Mes préférences')}${a.journal?link('#/journal','Mon journal'):''}
-      ${a.admin?link('#/serveur/users','Gérer les profils'):''}${a.admin?link('#/serveur/users/invite','Inviter quelqu’un'):''}
-      ${link('#/connexion','Changer de profil ou se déconnecter')}</div>
+      <p>${a.admin?tr('Administrateur'):tr('Profil personnel')} · ${tr('Accès définis par ton serveur')}</p>
+      <button type="button" class="btn glass" data-focus data-avatar>${tr('Changer mon image')}</button>
+      <dl>${lines.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+(v===true?tr('Autorisé'):v||tr('Non autorisé'))+'</dd></div>').join('')}</dl>
+      <div class="account-actions">${link('#/preferences',tr('Mes préférences'))}${a.journal?link('#/journal',tr('Mon journal')):''}
+      ${a.admin?link('#/serveur/users',tr('Gérer les profils')):''}${a.admin?link('#/serveur/users/invite',tr('Inviter quelqu’un')):''}
+      ${link('#/connexion',tr('Changer de profil ou se déconnecter'))}</div>
     </div></section>`,mount(view){
       bindImages(view);
       view.querySelector('[data-avatar]').onclick=e=>window.KinoLive.avatar(e.currentTarget);

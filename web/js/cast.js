@@ -10,10 +10,10 @@
   const SEARCH_MS = 900;
   const NOTICE_MS = 2200;
   const DEVICES = [
-    { id: 'salon', name: 'Télé du salon', kind: 'Kino', note: 'Meilleure image, son Dolby Atmos' },
-    { id: 'chambre', name: 'Chromecast de la chambre', kind: 'Chromecast', note: 'Image adaptée à l’écran' },
+    { id: 'salon', name: tr('Télé du salon'), kind: 'Kino', note: tr('Meilleure image, son Dolby Atmos') },
+    { id: 'chambre', name: tr('Chromecast de la chambre'), kind: 'Chromecast', note: tr('Image adaptée à l’écran') },
   ];
-  const HERE = { id: 'here', name: 'Cet appareil', note: 'Regarder ici' };
+  const HERE = { id: 'here', name: tr('Cet appareil'), note: tr('Regarder ici') };
   const ICON = {
     cast: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-5.5"/><path d="M3 12.5a7 7 0 0 1 7 7M3 16a3.5 3.5 0 0 1 3.5 3.5"/><circle cx="3.6" cy="19.4" r=".6" fill="currentColor"/></svg>',
     tv: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 20.5h8"/></svg>',
@@ -27,13 +27,13 @@
   const active = () => current;
 
   function buttonHTML() {
-    return `<button class="round" type="button" data-p="cast" data-focus aria-label="Diffuser sur un écran" aria-expanded="false">${ICON.cast}</button>`;
+    return `<button class="round" type="button" data-p="cast" data-focus aria-label="${tr('Diffuser sur un écran')}" aria-expanded="false">${ICON.cast}</button>`;
   }
 
   function layersHTML() {
-    return `<div class="cast-sheet glass" role="dialog" aria-label="Diffuser sur un écran" hidden></div>
-      <div class="cast-on" hidden><div class="cast-card glass">${ICON.tv}<p class="cast-label">En cours sur</p><p class="cast-name"></p>
-        <p class="admin-sub">Cet appareil sert de télécommande.</p></div></div>
+    return `<div class="cast-sheet glass" role="dialog" aria-label="${tr('Diffuser sur un écran')}" hidden></div>
+      <div class="cast-on" hidden><div class="cast-card glass">${ICON.tv}<p class="cast-label">${tr('En cours sur')}</p><p class="cast-name"></p>
+        <p class="admin-sub">${tr('Cet appareil sert de télécommande.')}</p></div></div>
       <p class="cast-notice" role="status"></p>`;
   }
 
@@ -43,8 +43,8 @@
 
   function paintSheet(root, searching) {
     const sheet = root.querySelector('.cast-sheet');
-    sheet.innerHTML = `<p class="ambiance-title">Diffuser sur un écran</p>
-      ${searching ? '<p class="cast-search"><span class="cast-spinner" aria-hidden="true"></span>Recherche des écrans de la maison…</p>'
+    sheet.innerHTML = `<p class="ambiance-title">${tr('Diffuser sur un écran')}</p>
+      ${searching ? '<p class="cast-search"><span class="cast-spinner" aria-hidden="true"></span>'+tr('Recherche des écrans de la maison…')+'</p>'
         : `<div class="cast-list">${[...DEVICES, HERE].map((d) => rowHTML(d, (current?.id ?? 'here') === d.id)).join('')}</div>`}`;
     if (!searching) sheet.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
   }
@@ -79,12 +79,12 @@
     toggle(root, false);
     root.classList.toggle('is-casting', Boolean(d));
     root.querySelector('[data-p="cast"]').classList.toggle('is-on', Boolean(d));
-    root.querySelector('[data-p="cast"]').setAttribute('aria-label', d ? `Diffusé sur ${d.name}. Changer d’écran` : 'Diffuser sur un écran');
+    root.querySelector('[data-p="cast"]').setAttribute('aria-label', d ? tr('Diffusé sur {name}. Changer d’écran',{name:d.name}) : tr('Diffuser sur un écran'));
     const on = root.querySelector('.cast-on');
     on.hidden = !d;
     if (d) on.querySelector('.cast-name').textContent = d.name;
-    if (d && d !== was) notice(root, `Lecture sur ${d.name}`);
-    if (!d && was) notice(root, 'De retour sur cet appareil');
+    if (d && d !== was) notice(root, tr('Lecture sur {name}',{name:d.name}));
+    if (!d && was) notice(root, tr('De retour sur cet appareil'));
     root.querySelector('[data-p="cast"]').focus({ preventScroll: true });
   }
 

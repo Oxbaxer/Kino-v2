@@ -92,8 +92,8 @@
     }
     const json = await res.json().catch(() => null);
     if (!json) return null;
-    if (!json.ok) throw Object.assign(new Error(json.error || t('La demande a échoué.')), { kind: 'server' });
-    return json.data;
+    if (!json.ok) throw Object.assign(new Error(window.KinoI18n.heard(json.error) || t('La demande a échoué.')), { kind: 'server' });
+    return window.KinoI18n.heardIn(json.data);
   }
 
   const dateOf = (iso) => {

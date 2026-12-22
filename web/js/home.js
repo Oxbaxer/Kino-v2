@@ -13,7 +13,7 @@
   const RETINT_MS = 260;
   const SWAP_OUT_MS = 220;   // the words leave before the next title's words arrive
 
-  const hm = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`);
+  const hm = (m) => (m >= 60 ? tr('{x} h {x2}',{x:Math.floor(m / 60),x2:String(m % 60).padStart(2, '0')}) : tr('{m} min',{m}));
 
   /** What « Reprendre » says and plays for a title: the episode for a series, what is left for a film. */
   function resumeOf(t) {
@@ -21,22 +21,22 @@
       const S = window.KinoSeries;
       const [s, e, p] = S.current(t);
       const ep = S.episode(t, s, e);
-      return { img: still(t, s, e), label: `Saison ${s} · épisode ${e}`, left: p ? `Il reste ${hm(Math.max(1, Math.round(ep.mins * (1 - p))))}` : hm(ep.mins), p, attrs: ` data-season="${s}" data-ep="${e}"` };
+      return { img: still(t, s, e), label: `${tr('Saison {s}',{s})} · ${tr('épisode {e}',{e})}`, left: p ? tr('Il reste {x}',{x:hm(Math.max(1, Math.round(ep.mins * (1 - p))))}) : hm(ep.mins), p, attrs: ` data-season="${s}" data-ep="${e}"` };
     }
-    return { img: backdrop(t), label: [t.year,esc(t.by)].filter(Boolean).join(' · '), left: `Il reste ${hm(Math.round(t.mins * (1 - window.KinoData.progressOf(t))))}`, p: window.KinoData.progressOf(t), attrs: '' };
+    return { img: backdrop(t), label: [t.year,esc(t.by)].filter(Boolean).join(' · '), left: tr('Il reste {x}',{x:hm(Math.round(t.mins * (1 - window.KinoData.progressOf(t))))}), p: window.KinoData.progressOf(t), attrs: '' };
   }
 
   function resumeCard(t) {
     const r = resumeOf(t);
     return `<li class="resume">
-        <button class="resume-link" type="button" data-play="${t.id}"${r.attrs} data-id="${t.id}" data-focus aria-label="${r.p ? 'Reprendre' : 'Lire'} ${esc(t.title)}, ${r.label}, ${r.left}">
+        <button class="resume-link" type="button" data-play="${t.id}"${r.attrs} data-id="${t.id}" data-focus aria-label="${r.p ? tr('Reprendre') : tr('Lire')} ${esc(t.title)}, ${r.label}, ${r.left}">
           <span class="resume-art"><img src="${r.img}" alt="" loading="lazy" decoding="async" width="640" height="360">
             <span class="ep-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></span></span>
           ${r.p ? `<span class="progress"><i style="--p:${r.p}"></i></span>` : ''}
           <span class="resume-name">${esc(t.title)}</span>
           <span class="resume-meta">${r.label} · ${r.left}</span>
         </button>
-        <a class="resume-info" href="#/titre/${t.id}" data-focus aria-label="Plus d’infos sur ${esc(t.title)}">Infos</a>
+        <a class="resume-info" href="#/titre/${t.id}" data-focus aria-label="${tr('Plus d’infos sur {title}',{title:esc(t.title)})}">${tr('Infos')}</a>
       </li>`;
   }
 
@@ -55,15 +55,15 @@
     const {selection,dialog}=window.KinoPicks.picks(pool,[...resume.items,...next]);
     const featured=selection.length ? selection.map(p=>p.t) : pool.filter(t=>!t.demo).slice(0,5);
     const others = rows.filter(r=>r.id!=='resume' && r.id!=='tonight');
-    const shelf = {id:'picks',title:selection.some(p=>p.score) ? 'Pour toi' : 'À découvrir',items:featured};
+    const shelf = {id:'picks',title:selection.some(p=>p.score) ? tr('Pour toi') : tr('À découvrir'),items:featured};
     const cycles = window.KinoExplore.preview();
     const list = [
-      resume.items.length && { id: 'resume', title: 'Reprendre', html: wide('resume', 'Reprendre', resume.items) },
-      next.length && { id: 'next', title: 'À suivre', html: wide('next', 'À suivre', next) },
+      resume.items.length && { id: 'resume', title: tr('Reprendre'), html: wide('resume', tr('Reprendre'), resume.items) },
+      next.length && { id: 'next', title: tr('À suivre'), html: wide('next', tr('À suivre'), next) },
       selection.length > 1 && { id: 'picks', title: shelf.title, html: V.shelf(shelf) },
-      { id: 'programme', title: 'Rétrospectives et cycles', html: '<section class="programme" aria-label="Rétrospectives et cycles"></section>' },
-      window.KinoRights.feature('tonight') && { id: 'tonight', title: 'Pas d’idée pour ce soir ?', html: window.KinoTonight.banner() },
-      cycles && { id: 'cycles', title: 'Doubles séances', html: cycles },
+      { id: 'programme', title: tr('Rétrospectives et cycles'), html: '<section class="programme" aria-label="'+tr('Rétrospectives et cycles')+'"></section>' },
+      window.KinoRights.feature('tonight') && { id: 'tonight', title: tr('Pas d’idée pour ce soir ?'), html: window.KinoTonight.banner() },
+      cycles && { id: 'cycles', title: tr('Doubles séances'), html: cycles },
       ...others.map((r) => ({ id: 'row-' + r.id, title: r.title, html: V.shelf(r) })),
     ].filter(Boolean);
     return { featured, selection, dialog, list };
@@ -73,17 +73,17 @@
   function page() {
     const { featured, selection, dialog, list } = build();
     if (window.KinoLive?.waiting && !window.KinoData.titles.length) return window.KinoLive.waiting();
-    if (!featured.length) return {html:'<section class="page-head">Aucun titre disponible pour ce profil.</section>'};
-    const html = `<section class="hero" aria-roledescription="carrousel" aria-label="À l’affiche">
+    if (!featured.length) return {html:'<section class="page-head">'+tr('Aucun titre disponible pour ce profil.')+'</section>'};
+    const html = `<section class="hero" aria-roledescription="carrousel" aria-label="${tr('À l’affiche')}">
         <div class="hero-art" aria-hidden="true"><div class="is-on" style="background-image:url('${backdrop(featured[0])}')"></div><div></div></div>
         <div class="hero-copy" data-hero>${copyFor(featured[0],selection)}</div>
-        <div class="pick-tools"><div class="hero-dots"${featured.length > 1 ? '' : ' hidden'} role="group" aria-label="Choisir le titre à l’affiche">
-          <button class="rotation" type="button" data-focus aria-label="Suspendre le défilement" title="Suspendre le défilement">
+        <div class="pick-tools"><div class="hero-dots"${featured.length > 1 ? '' : ' hidden'} role="group" aria-label="${tr('Choisir le titre à l’affiche')}">
+          <button class="rotation" type="button" data-focus aria-label="${tr('Suspendre le défilement')}" title="${tr('Suspendre le défilement')}">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
           </button>
           ${featured.map((t, i) => `<button type="button" class="hero-dot" data-feature="${i}" data-focus aria-label="${esc(t.title)}" aria-pressed="${i === 0}"><i></i></button>`).join('')}
         </div>
-        <button type="button" class="taste-trigger" data-focus data-tastes aria-haspopup="dialog">Mes goûts</button></div>
+        <button type="button" class="taste-trigger" data-focus data-tastes aria-haspopup="dialog">${tr('Mes goûts')}</button></div>
       </section>${dialog}
       ${window.KinoHomeOrder.apply(list).filter((r) => !r.hidden).map((r) => r.html).join('')}`;
     return { html, ambient: featured[0], mount: (view, setAmbient, signal) => mount(view, setAmbient, signal, featured, selection) };
@@ -121,7 +121,7 @@
     matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', syncMotion, {signal});
     rotation.addEventListener('click', () => {
       paused = !paused;
-      rotation.title = paused ? 'Relancer le défilement' : 'Suspendre le défilement';
+      rotation.title = paused ? tr('Relancer le défilement') : tr('Suspendre le défilement');
       rotation.setAttribute('aria-label', rotation.title);
       rotation.querySelector('path').setAttribute('d', paused ? 'M6 3v18l15-9z' : 'M6 4h4v16H6zM14 4h4v16h-4z');
       syncMotion();

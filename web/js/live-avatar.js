@@ -11,7 +11,7 @@
     const s=document.createElement('script');
     s.src='/gestion/avatars.js';
     s.onload=()=>resolve(window.KinoAvatars);
-    s.onerror=()=>{loading=null;s.remove();reject(Error('Les images de profil sont indisponibles. Réessaie dans un instant.'));};
+    s.onerror=()=>{loading=null;s.remove();reject(Error(tr('Les images de profil sont indisponibles. Réessaie dans un instant.')));};
     document.head.append(s);
   });
   /** The server has the new picture: every place that shows it follows. */
@@ -21,7 +21,7 @@
     dispatchEvent(new Event('kino:refreshed'));
   }
   async function open(back){
-    const dialog=window.KinoSharing.dialog('Mon image',back);
+    const dialog=window.KinoSharing.dialog(tr('Mon image'),back);
     const body=dialog.querySelector('.screening-body');
     let avatars;
     try{avatars=await kit();}catch(err){body.innerHTML='<p role="alert">'+esc(err.message)+'</p>';return;}
@@ -30,9 +30,9 @@
     async function run(job){
       if(body.inert)return;
       body.inert=true;
-      say('Enregistrement…');
+      say(tr('Enregistrement…'));
       try{await job();await refresh();dialog.close();}
-      catch(err){say(err.message||'L’image n’a pas pu être enregistrée.');}
+      catch(err){say(err.message||tr('L’image n’a pas pu être enregistrée.'));}
       finally{body.inert=false;}
     }
     const send=async(source,frame)=>{
@@ -41,10 +41,10 @@
     };
     function choose(){
       body.innerHTML=`<div class="avatar-grid">${avatars.PRESETS.map(p=>`<button type="button" data-focus data-preset="${esc(p.id)}" aria-label="${esc(p.label)}" title="${esc(p.label)}"><img src="${esc(avatars.presetUrl(p.id))}" alt="" width="96" height="96"></button>`).join('')}</div>
-        <button type="button" class="btn glass" data-focus data-import>Choisir une photo</button>
-        ${live.person.image?'<button type="button" class="btn glass" data-focus data-reset>Revenir à mon initiale</button>':''}
+        <button type="button" class="btn glass" data-focus data-import>${tr('Choisir une photo')}</button>
+        ${live.person.image?'<button type="button" class="btn glass" data-focus data-reset>'+tr('Revenir à mon initiale')+'</button>':''}
         <input type="file" accept="image/*" hidden>
-        <p>Le lieu, la date et l’appareil inscrits dans ta photo sont effacés avant l’envoi.</p><p role="status"></p>`;
+        <p>${tr('Le lieu, la date et l’appareil inscrits dans ta photo sont effacés avant l’envoi.')}</p><p role="status"></p>`;
       const file=body.querySelector('input');
       body.querySelectorAll('[data-preset]').forEach(b=>{b.onclick=()=>run(async()=>{
         const drawing=avatars.PRESETS.find(p=>p.id===b.dataset.preset);
@@ -59,13 +59,13 @@
     async function frame(file){
       const img=new Image(),url=URL.createObjectURL(file);
       img.src=url;
-      try{await img.decode();}catch{say('Cette image ne peut pas être lue. Essaie une photo JPEG ou PNG.');return;}
+      try{await img.decode();}catch{say(tr('Cette image ne peut pas être lue. Essaie une photo JPEG ou PNG.'));return;}
       finally{URL.revokeObjectURL(url);}
       const at={zoom:1,offsetX:0,offsetY:0};
-      body.innerHTML=`<canvas class="avatar-frame" width="${SIZE}" height="${SIZE}" tabindex="0" data-focus role="img" aria-label="Cadrage de ta photo. Glisse-la, ou utilise les flèches."></canvas>
-        <label>Zoom<input type="range" min="1" max="3" step="0.05" value="1" data-focus></label>
-        <button type="button" class="btn glass glass--prime" data-focus data-save>Enregistrer</button>
-        <button type="button" class="btn glass" data-focus data-cancel>Choisir une autre image</button><p role="status"></p>`;
+      body.innerHTML=`<canvas class="avatar-frame" width="${SIZE}" height="${SIZE}" tabindex="0" data-focus role="img" aria-label="${tr('Cadrage de ta photo. Glisse-la, ou utilise les flèches.')}"></canvas>
+        <label>${tr('Zoom')}<input type="range" min="1" max="3" step="0.05" value="1" data-focus></label>
+        <button type="button" class="btn glass glass--prime" data-focus data-save>${tr('Enregistrer')}</button>
+        <button type="button" class="btn glass" data-focus data-cancel>${tr('Choisir une autre image')}</button><p role="status"></p>`;
       const canvas=body.querySelector('canvas'),pen=canvas.getContext('2d');
       const crop=()=>avatars.computeCropRect({imgW:img.naturalWidth,imgH:img.naturalHeight,...at});
       function paint(){

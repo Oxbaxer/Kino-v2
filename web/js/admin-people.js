@@ -7,30 +7,30 @@
 
   const { esc } = window.KinoArt;
   const TOAST_MS = 2600;
-  const HOURS = [['none', 'Sans limite'], ['21', '21 h'], ['22', '22 h']];
+  const HOURS = [['none', tr('Sans limite')], ['21', '21 h'], ['22', '22 h']];
 
   const start = () => window.KinoProfiles.all.map((p) => window.KinoRights.of(p.id));
 
   /** One line saying what a profile may do, in plain words. Pure. */
   function limitText(p) {
     const parts = [
-      ...(p.admin ? ['administrateur'] : []),
-      p.ask ? 'peut demander des titres' : 'ne demande pas de titres',
-      p.away ? 'regarde aussi hors de la maison' : 'seulement à la maison',
+      ...(p.admin ? [tr('administrateur')] : []),
+      p.ask ? tr('peut demander des titres') : tr('ne demande pas de titres'),
+      p.away ? tr('regarde aussi hors de la maison') : tr('seulement à la maison'),
     ];
-    if (p.kids) parts.push('tout public seulement');
-    if (p.hour !== 'none') parts.push(`jusqu’à ${p.hour} h`);
-    if (p.lock) parts.push('code pour changer de profil');
+    if (p.kids) parts.push(tr('tout public seulement'));
+    if (p.hour !== 'none') parts.push(tr('jusqu’à {hour} h',{hour:p.hour}));
+    if (p.lock) parts.push(tr('code pour changer de profil'));
     const text = parts.join(', ');
     return text.charAt(0).toUpperCase() + text.slice(1) + '.';
   }
 
   function tabs(view) {
-    return `<div class="segmented admin-tabs" role="group" aria-label="Serveur">
+    return `<div class="segmented admin-tabs" role="group" aria-label="${tr('Serveur')}">
         <span class="segmented-lens" aria-hidden="true"></span>
-        <button type="button" data-goto="#/serveur" data-focus aria-pressed="${!view}">Vue d’ensemble</button>
-        <button type="button" data-goto="#/serveur/personnes" data-focus aria-pressed="${view === 'personnes'}">Personnes</button>
-        <button type="button" data-goto="#/serveur/reglages" data-focus aria-pressed="${view === 'reglages'}">Réglages</button>
+        <button type="button" data-goto="#/serveur" data-focus aria-pressed="${!view}">${tr('Vue d’ensemble')}</button>
+        <button type="button" data-goto="#/serveur/personnes" data-focus aria-pressed="${view === 'personnes'}">${tr('Personnes')}</button>
+        <button type="button" data-goto="#/serveur/reglages" data-focus aria-pressed="${view === 'reglages'}">${tr('Réglages')}</button>
       </div>`;
   }
 
@@ -43,17 +43,17 @@
     return `<li class="person glass" data-person="${p.id}">
         <div class="person-head">
           <span class="profile-face person-face" style="background:linear-gradient(135deg,#fff,${who.colour})">${esc(who.letter)}</span>
-          <div><h2 class="person-name">${esc(who.name)}${owner ? ' <span class="admin-tag">Propriétaire</span>' : ''}</h2>
-            <p class="admin-sub" data-summary>${owner ? 'Propriétaire du serveur : toujours administrateur.' : limitText(p)}</p></div>
+          <div><h2 class="person-name">${esc(who.name)}${owner ? ' <span class="admin-tag">'+tr('Propriétaire')+'</span>' : ''}</h2>
+            <p class="admin-sub" data-summary>${owner ? tr('Propriétaire du serveur : toujours administrateur.') : limitText(p)}</p></div>
         </div>
         ${owner ? '' : `<div class="person-switches">
-          ${sw('admin', p.admin, 'Administrateur : voit et règle la page Serveur')}
-          ${sw('ask', p.ask, 'Peut demander des films et des séries')}
-          ${sw('away', p.away, 'Peut regarder hors de la maison')}
-          ${sw('kids', p.kids, 'Films et séries tout public seulement')}
-          ${sw('lock', p.lock, 'Code de la maison pour quitter ce profil')}
-          <div class="person-hour"><span>Regarder jusqu’à</span>
-            <div class="filters" role="group" aria-label="Regarder jusqu’à">${HOURS.map(([v, l]) => `<button type="button" class="filter" data-hour="${v}" aria-pressed="${p.hour === v}">${l}</button>`).join('')}</div>
+          ${sw('admin', p.admin, tr('Administrateur : voit et règle la page Serveur'))}
+          ${sw('ask', p.ask, tr('Peut demander des films et des séries'))}
+          ${sw('away', p.away, tr('Peut regarder hors de la maison'))}
+          ${sw('kids', p.kids, tr('Films et séries tout public seulement'))}
+          ${sw('lock', p.lock, tr('Code de la maison pour quitter ce profil'))}
+          <div class="person-hour"><span>${tr('Regarder jusqu’à')}</span>
+            <div class="filters" role="group" aria-label="${tr('Regarder jusqu’à')}">${HOURS.map(([v, l]) => `<button type="button" class="filter" data-hour="${v}" aria-pressed="${p.hour === v}">${l}</button>`).join('')}</div>
           </div>
         </div>`}
       </li>`;
@@ -62,26 +62,26 @@
   function page() {
     const people = start();
     const html = `<header class="page-head admin-head">
-        <h1 class="page-title">Serveur</h1>${tabs('personnes')}
+        <h1 class="page-title">${tr('Serveur')}</h1>${tabs('personnes')}
       </header>
       <section class="admin-section">
         <div class="people-bar">
-          <p class="admin-sub">Chaque profil a sa liste, son avancement et ses souhaits. Ici, ce que chacun peut faire.</p>
-          <button class="btn glass glass--prime" type="button" data-invite>Inviter quelqu’un</button>
+          <p class="admin-sub">${tr('Chaque profil a sa liste, son avancement et ses souhaits. Ici, ce que chacun peut faire.')}</p>
+          <button class="btn glass glass--prime" type="button" data-invite>${tr('Inviter quelqu’un')}</button>
         </div>
         <div class="invite glass" data-invite-card hidden>
-          <p><strong>Envoie ce lien à la personne.</strong> Il marche une seule fois, pendant 7 jours. Elle choisit son nom et son mot de passe.</p>
-          <div class="invite-link"><code data-link></code><button class="btn glass" type="button" data-copy>Copier</button></div>
+          <p><strong>${tr('Envoie ce lien à la personne.')}</strong> ${tr('Il marche une seule fois, pendant 7 jours. Elle choisit son nom et son mot de passe.')}</p>
+          <div class="invite-link"><code data-link></code><button class="btn glass" type="button" data-copy>${tr('Copier')}</button></div>
         </div>
         <form class="lock-set glass" data-lock-form novalidate>
-          <label for="lock-code"><strong>Code de la maison</strong><span class="admin-sub">4 chiffres. Il faut le taper pour quitter un profil verrouillé, comme Enfants.</span></label>
+          <label for="lock-code"><strong>${tr('Code de la maison')}</strong><span class="admin-sub">${tr('4 chiffres. Il faut le taper pour quitter un profil verrouillé, comme Enfants.')}</span></label>
           <div class="lock-set-row"><input id="lock-code" class="lock-input" type="password" inputmode="numeric" autocomplete="off" maxlength="4" pattern="[0-9]{4}" placeholder="••••" aria-describedby="lock-set-msg">
-          <button class="btn glass" type="submit">Changer le code</button></div>
+          <button class="btn glass" type="submit">${tr('Changer le code')}</button></div>
           <p class="admin-sub" id="lock-set-msg" data-lock-msg></p>
         </form>
         <ul class="people" role="list">${people.map(personHTML).join('')}</ul>
       </section>
-      <p class="wishes-demo">Maquette : les réglages restent sur cet appareil, le lien d’invitation est inventé, et le code de départ est 1234.</p>`;
+      <p class="wishes-demo">${tr('Maquette : les réglages restent sur cet appareil, le lien d’invitation est inventé, et le code de départ est 1234.')}</p>`;
     return { html, ambient: window.KinoData.byId('mood'), mount: (view, setAmbient, signal) => mount(view, people, signal) };
   }
 
@@ -108,17 +108,17 @@
       if (s) s.setAttribute('aria-checked', String(people[i][s.dataset.switch]));
       if (h) li.querySelectorAll('[data-hour]').forEach((b) => b.setAttribute('aria-pressed', String(b === h)));
       li.querySelector('[data-summary]').textContent = limitText(people[i]);
-      saved(`Enregistré pour ${window.KinoProfiles.all.find((x) => x.id === people[i].id).name}.`);
+      saved(tr('Enregistré pour {name}.',{name:window.KinoProfiles.all.find((x) => x.id === people[i].id).name}));
     }, { signal });
 
     view.querySelector('[data-lock-form]').addEventListener('submit', (e) => {
       e.preventDefault();
       const input = view.querySelector('#lock-code');
       const msg = view.querySelector('[data-lock-msg]');
-      if (!window.KinoLock.setCode(input.value.trim())) { msg.textContent = 'Le code doit faire 4 chiffres.'; input.focus(); return; }
+      if (!window.KinoLock.setCode(input.value.trim())) { msg.textContent = tr('Le code doit faire 4 chiffres.'); input.focus(); return; }
       input.value = '';
       msg.textContent = '';
-      saved('Code de la maison changé.');
+      saved(tr('Code de la maison changé.'));
     }, { signal });
 
     const card = view.querySelector('[data-invite-card]');
@@ -131,9 +131,9 @@
     view.querySelector('[data-copy]').addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(card.querySelector('[data-link]').textContent);
-        saved('Lien copié. Colle-le dans un message.');
+        saved(tr('Lien copié. Colle-le dans un message.'));
       } catch {
-        saved('Copie impossible ici : sélectionne le lien et copie-le.');
+        saved(tr('Copie impossible ici : sélectionne le lien et copie-le.'));
       }
     }, { signal });
   }

@@ -41,7 +41,7 @@ import {
   newRequest, activeFor, joinRequest, cancelRequest, visibleTo, parseWishes, bestMatch, parseApproval,
   approveRequest, refuseRequest, allOnDisk, closeAsAvailable, reopenRequest, reaskRequest, canReask, parseSettings, isFollowed, followRequest, newsFor,
 } from "./lib.mjs";
-import { appClient, ensureSeedingLimit, linkStack, prowlarrClient, qbitCall, vpnState } from "./link.mjs";
+import { appClient, ensureSeedingLimit, linkStack, nextLinkMs, prowlarrClient, qbitCall, vpnState } from "./link.mjs";
 import { createIndexersRoute } from "./indexers.mjs";
 import { createDownloadsRoute } from "./downloads.mjs";
 import { rankSources, enoughSpace, indexerWarningOf, rankMultiSeasonPacks } from "./sources.mjs";
@@ -75,7 +75,6 @@ const USER_CACHE_MS = 60_000;
 const TITLE_CACHE_MS = 3_600_000;
 const CACHE_MAX = 500;
 const RATE = { windowMs: 60_000, max: 120, authMax: 30 };
-const RELINK_MS = 30 * 60_000;
 const TOKEN = /^[A-Za-z0-9]{16,128}$/;
 
 // ---------- Storage: one JSON file, written whole, one write at a time ----------
@@ -834,8 +833,27 @@ const downloadsRoute = createDownloadsRoute({
   onRemoved: reopenAfterRemoval,
 });
 
+let linking = false;
+let linkFailures = 0;
+let linkedKey = "";
+let linkTimer = null;
+
+/** Links the programs, and plans the next time: at the very first start they need a minute to be ready. */
 async function relink() {
-  try { await linkStack({ seedingDays: settings.seedingDays }); } catch (err) { console.error(`link: ${err.message}`); }
+  if (linking) return;
+  linking = true;
+  clearTimeout(linkTimer);
+  linkedKey = serverKey();
+  let done = false;
+  try { done = await linkStack({ seedingDays: settings.seedingDays }); } catch (err) { console.error(`link: ${err.message}`); }
+  linkFailures = done ? 0 : linkFailures + 1;
+  linking = false;
+  linkTimer = setTimeout(relink, nextLinkMs(linkFailures)).unref();
+}
+
+/** A server key just saved in Administration: Radarr and Sonarr need it to refresh the library. */
+function relinkOnNewKey() {
+  if (serverKey() !== linkedKey) relink();
 }
 
 await mkdir(cfg.dataDir, { recursive: true });
@@ -845,6 +863,6 @@ await loadSeen();
 await loadCategories();
 server.listen(cfg.port, () => console.log(`requests: listening on ${cfg.port}, ${requests.length} requests, TMDb ${tmdbKey() ? "on" : "off (no TMDb key yet)"}`));
 relink();
-setInterval(relink, RELINK_MS).unref();
+setInterval(relinkOnNewKey, WATCH_MS).unref();
 setInterval(watch, WATCH_MS).unref();
 watch();

@@ -2,7 +2,7 @@
 // node --test gestion/tests
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import '../i18n.js';
+import '../../web/js/i18n.js';
 import '../admin/health-checks.js';
 
 const H = globalThis.KinoHealthChecks;
@@ -167,4 +167,15 @@ test('an open Radarr points to the update, other problems keep their sentence on
   assert.match(radarr.text, /^Répond à n’importe quelle adresse/);
   assert.deepEqual(radarr.action, { label: 'Voir la mise à jour', href: '#/admin/update' });
   assert.equal(sonarr.action, undefined);
+});
+
+test('requested titles filed where no library looks are pointed out, only with the downloads module', () => {
+  const at = (...paths) => [{ Name: 'Films', Locations: paths }];
+  assert.deepEqual(H.requestFolders({ tmdb: true }, at('/media/Film', '/media/serie/')), []);
+  assert.deepEqual(H.requestFolders({ tmdb: true }, at('/media')), [], 'a library on the whole folder sees them');
+  assert.deepEqual(H.requestFolders(null, at('/media/Films')), []);
+  const [one] = H.requestFolders({ tmdb: true }, at('/media/Films', '/media/serie'));
+  assert.equal(one.state, 'warn');
+  assert.match(one.text, /« Film »/);
+  assert.match(H.requestFolders({ tmdb: true }, at('/media/Films'))[0].text, /« Film », « serie »/);
 });

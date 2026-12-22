@@ -42,7 +42,7 @@
     const d=document.createElement('dialog');
     d.className='adm-dialog screening glass';
     d.setAttribute('aria-label',title);
-    d.innerHTML='<header><h2>'+esc(title)+'</h2><button class="btn glass" data-focus type="button" aria-label="Fermer">×</button></header><div class="screening-body"><p role="status">Recherche en cours…</p></div>';
+    d.innerHTML='<header><h2>'+esc(title)+'</h2><button class="btn glass" data-focus type="button" aria-label="'+tr('Fermer')+'">×</button></header><div class="screening-body"><p role="status">'+tr('Recherche en cours…')+'</p></div>';
     d.querySelector('button').onclick=()=>d.close();
     d.onclose=()=>{d.remove();if(back?.isConnected)back.focus({preventScroll:true});};
     d.onclick=e=>{if(e.target===d)d.close();};
@@ -59,29 +59,27 @@
   function picker(t){
     const current=episode(t);
     if(!current)return '<p>'+esc(t.title)+'</p>';
-    return '<label>Épisode<select data-focus data-episode>'+t.episodeList.map(e=>'<option value="'+esc(e.id)+'" '+(e===current?'selected':'')+'>S'+e.season+' · E'+e.ep+' · '+esc(e.title)+'</option>').join('')+'</select></label>';
+    return '<label>'+tr('Épisode')+'<select data-focus data-episode>'+t.episodeList.map(e=>'<option value="'+esc(e.id)+'" '+(e===current?'selected':'')+'>S'+e.season+' · E'+e.ep+' · '+esc(e.title)+'</option>').join('')+'</select></label>';
   }
   const selected=(body,t)=>t.kind==='serie'?t.episodeList.find(e=>e.id===body.querySelector('[data-episode]')?.value):t;
   async function together(t,back){
     if(!flags().join)return;
-    const d=dialog('Séance commune',back);
+    const d=dialog(tr('Séance commune'),back);
     const body=d.querySelector('.screening-body');
     const sync=window.KinoSync;
     const refresh=async()=>{
       let groups;
       try{groups=await window.KinoServer.api('/SyncPlay/List');}catch{}
       if(!d.open)return;
-      body.innerHTML=(t&&flags().create?picker(t)+action('new','Démarrer la séance',true):'<p>Choisis la séance à rejoindre.</p>')+
-        '<h3>Séances en cours</h3>'+(groups?.length?groups.map((g,i)=>action(i,'Rejoindre · '+g.GroupName)).join(''):
-        '<p>'+(groups?'Aucune séance pour le moment.':'Séances indisponibles. Vérifie ta connexion.')+'</p>')+
-        action('refresh','Actualiser')+'<p role="status"></p>';
+      body.innerHTML=(t&&flags().create?picker(t)+action('new',tr('Démarrer la séance'),true):'<p>'+tr('Choisis la séance à rejoindre.')+'</p>')+'<h3>'+tr('Séances en cours')+'</h3>'+(groups?.length?groups.map((g,i)=>action(i,tr('Rejoindre')+' · '+g.GroupName)).join(''):
+        '<p>'+(groups?tr('Aucune séance pour le moment.'):tr('Séances indisponibles. Vérifie ta connexion.'))+'</p>')+action('refresh',tr('Actualiser'))+'<p role="status"></p>';
       body.onclick=async e=>{
         const b=e.target.closest('[data-option]');
         if(!b||body.inert)return;
         const key=b.dataset.option;
         if(key==='refresh')return refresh();
         const note=body.querySelector('[role=status]');
-        note.textContent='Connexion à la séance…';
+        note.textContent=tr('Connexion à la séance…');
         body.inert=true;
         try{
           if(key==='new'&&flags().create){
@@ -94,7 +92,7 @@
           d.close();
         }catch(err){
           body.inert=false;
-          note.textContent=err.message||'Cette séance est indisponible.';
+          note.textContent=err.message||tr('Cette séance est indisponible.');
           if(sync.active())await sync.leave();
         }
       };
@@ -117,7 +115,7 @@
           const groups=await window.KinoServer.api('/SyncPlay/List');
           if(signal.aborted)return;
           if(groups.length&&!row.contains(document.activeElement)){
-            row.innerHTML='<div><h2>Séances en cours</h2><strong>'+esc(groups.map(g=>g.GroupName).join(' · '))+'</strong></div>'+action('join','Rejoindre');
+            row.innerHTML='<div><h2>'+tr('Séances en cours')+'</h2><strong>'+esc(groups.map(g=>g.GroupName).join(' · '))+'</strong></div>'+action('join',tr('Rejoindre'));
             row.querySelector('button').onclick=e=>together(null,e.currentTarget);
           }
           row.hidden=!groups.length;

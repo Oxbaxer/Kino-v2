@@ -1,6 +1,6 @@
 // Every playback asks the server for the version of the film chosen on the film page (versions.js).
 // node --test gestion/tests/
-import '../i18n.js';
+import '../../web/js/i18n.js';
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 

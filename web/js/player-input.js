@@ -35,7 +35,7 @@
     if(!b)return;
     const shown=now.muted?0:now.level;
     b.innerHTML=wave(!shown?0:shown<.5?1:2);
-    b.setAttribute('aria-label',now.muted?'Remettre le son':'Couper le son');
+    b.setAttribute('aria-label',now.muted?tr('Remettre le son'):tr('Couper le son'));
     b.setAttribute('aria-pressed',String(now.muted));
     slider.value=Math.round(shown*100);
     slider.style.setProperty('--v',shown);
@@ -46,7 +46,7 @@
     else if(change&&!(now.muted&&change.by<0))now=volumeAfter({level:change.to??now.level},change.by||0);
     if(change)localStorage.setItem(KEY,JSON.stringify(now));
     paint(root,video);
-    return now.muted?'Son coupé':'Volume '+Math.round(now.level*100)+' %';
+    return now.muted?tr('Son coupé'):tr('Volume {x} %',{x:Math.round(now.level*100)});
   }
   window.KinoPlayerInput={action,tap,volumeAfter,volume,buttonHTML};
 })();

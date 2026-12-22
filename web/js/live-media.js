@@ -2,7 +2,7 @@
 (function(){
   'use strict';
   function chapters(list){
-    return list.map((c,i)=>({n:i+1,name:c.name||'Chapitre '+(i+1),at:c.startTicks/1e7}));
+    return list.map((c,i)=>({n:i+1,name:c.name||tr('Chapitre {x}',{x:i+1}),at:c.startTicks/1e7}));
   }
   async function change(settings,field,value,request){
     const next={...settings,[field]:value};
@@ -16,9 +16,9 @@
   function qualities(width,limit=0){
     const seen=limit&&(!width||width>limit)?limit:width;
     const [,name,height]=NAMES.find(([min])=>seen>=min)||[0,'',Infinity];
-    return [{index:0,label:'Automatique'+(name?' · '+name:'')},
-      {index:10000000,label:'Haute · 1080p',height:1080},{index:4000000,label:'Moyenne · 720p',height:720},
-      {index:1500000,label:'Économie · petit écran',height:0}].filter(q=>!q.index||q.height<height);
+    return [{index:0,label:tr('Automatique')+(name?' · '+name:'')},
+      {index:10000000,label:tr('Haute')+' · 1080p',height:1080},{index:4000000,label:tr('Moyenne')+' · 720p',height:720},
+      {index:1500000,label:tr('Économie')+' · '+tr('petit écran'),height:0}].filter(q=>!q.index||q.height<height);
   }
   /** What a playback error calls for. code: the browser's MediaError code. */
   function problem({code,tries,reachable,local}){
@@ -90,10 +90,10 @@
       return pending;
     };
     const SAID={
-      copy:['Cette copie ne peut plus être lue. Retire-la de tes téléchargements, puis télécharge-la à nouveau.'],
-      unreadable:['Cet appareil n’arrive pas à lire ce fichier. Une autre qualité peut marcher.','sheet','Choisir une qualité'],
-      lost:['La connexion au serveur est perdue.','retry','Réessayer'],
-      auth:['Ta session a expiré. Reconnecte-toi, puis relance la lecture.']
+      copy:[tr('Cette copie ne peut plus être lue. Retire-la de tes téléchargements, puis télécharge-la à nouveau.')],
+      unreadable:[tr('Cet appareil n’arrive pas à lire ce fichier. Une autre qualité peut marcher.'),'sheet',tr('Choisir une qualité')],
+      lost:[tr('La connexion au serveur est perdue.'),'retry',tr('Réessayer')],
+      auth:[tr('Ta session a expiré. Reconnecte-toi, puis relance la lecture.')]
     };
     function tell(kind){
       if(closed)return;
@@ -112,7 +112,7 @@
       if(closed||retry||id!==serial)return;
       const kind=problem({code,tries:sync?RETRIES:tries,reachable,local});
       if(kind!=='retry'){tell(kind);return;}
-      status.textContent='Connexion perdue. Nouvel essai…';
+      status.textContent=tr('Connexion perdue. Nouvel essai…');
       retry=setTimeout(reload,tries++?RETRY_MS:800);
     }
     async function reload(){
@@ -127,7 +127,7 @@
         await attach(lastPos,wanted);
       }catch(e){if(id===serial)e?.kind==='auth'?tell('auth'):fail(2);}
     }
-    const play=()=>video.play().catch(e=>{if(e.name!=='AbortError'&&!closed){status.textContent='Appuie sur Lecture pour démarrer.';wake();}});
+    const play=()=>video.play().catch(e=>{if(e.name!=='AbortError'&&!closed){status.textContent=tr('Appuie sur Lecture pour démarrer.');wake();}});
     const showSubs=()=>{
       track?.remove();
       track=null;
@@ -138,7 +138,7 @@
       track=el;
       el.kind='subtitles';
       el.src=chosen.vttUrl;
-      el.onerror=()=>{if(track===el)status.textContent='Cette piste de sous-titres est indisponible.';};
+      el.onerror=()=>{if(track===el)status.textContent=tr('Cette piste de sous-titres est indisponible.');};
       el.onload=()=>{
         if(el!==track)return;
         for(const c of Array.from(el.track.cues||[])){
@@ -156,11 +156,11 @@
     function paint(){
       const audio=info.audioTracks;
       const sub=info.subtitleTracks;
-      sheet.innerHTML=group('Audio','audioIndex',audio,settings.audioIndex)+
-        group('Sous-titres','subtitleIndex',[{index:-1,label:'Aucun'},...sub],settings.subtitleIndex)+
-        (local||sync?'':group('Qualité','maxBitrate',qualities(info.sourceWidth,PB.allowedWidth()),settings.maxBitrate||0))+
-        (settings.subtitleIndex>=0?group('Décalage · '+offset+' s','offset',[{index:-1,label:'− 0,5 s'},{index:0,label:'Réinitialiser'},{index:1,label:'+ 0,5 s'}],null)+
-        group('Position','lift',[{index:0,label:'En bas'},{index:1,label:'Plus haut'},{index:2,label:'Très haut'}],Number(subtitle.dataset.lift||0)):'');
+      sheet.innerHTML=group(tr('Audio'),'audioIndex',audio,settings.audioIndex)+
+        group(tr('Sous-titres'),'subtitleIndex',[{index:-1,label:tr('Aucun')},...sub],settings.subtitleIndex)+
+        (local||sync?'':group(tr('Qualité'),'maxBitrate',qualities(info.sourceWidth,PB.allowedWidth()),settings.maxBitrate||0))+
+        (settings.subtitleIndex>=0?group(tr('Décalage')+' · '+offset+' s','offset',[{index:-1,label:'− 0,5 s'},{index:0,label:tr('Réinitialiser')},{index:1,label:'+ 0,5 s'}],null)+
+        group(tr('Position'),'lift',[{index:0,label:tr('En bas')},{index:1,label:tr('Plus haut')},{index:2,label:tr('Très haut')}],Number(subtitle.dataset.lift||0)):'');
     }
     async function attach(at,autoplay){
       const id=serial;
@@ -227,7 +227,7 @@
           }catch{
             if(!closed){
               if(autoplay && video.paused)play();
-              status.textContent='Ce réglage est indisponible. Essaie une autre option.';
+              status.textContent=tr('Ce réglage est indisponible. Essaie une autre option.');
               wake();
             }
           }
@@ -247,8 +247,8 @@
     video.onpause=()=>{if(!video.error&&!retry)wanted=false;report();wake();};
     video.onplay=()=>{wanted=true;};
     video.onseeked=report;
-    video.oncanplay=()=>{sync?.buffering(false);if(status.textContent==='Chargement…')status.textContent='';};
-    video.onwaiting=()=>{sync?.buffering(true);if(!retry)status.textContent='Chargement…';};
+    video.oncanplay=()=>{sync?.buffering(false);if(status.textContent===tr('Chargement…'))status.textContent='';};
+    video.onwaiting=()=>{sync?.buffering(true);if(!retry)status.textContent=tr('Chargement…');};
     settings.audioIndex??=(info.audioTracks.find(a=>a.isDefault)||info.audioTracks[0])?.index;
     settings.subtitleIndex??=-1;
     paint();
@@ -275,20 +275,20 @@
     function subtitles(){
       const on=settings.subtitleIndex>=0;
       const old=info.subtitleTracks.find(s=>s.index===settings.subtitleIndex);
-      if(on&&old?.needsBurnIn){sheet.querySelector('[data-field=subtitleIndex] [data-choice="-1"]')?.click();return 'Sans sous-titres';}
+      if(on&&old?.needsBurnIn){sheet.querySelector('[data-field=subtitleIndex] [data-choice="-1"]')?.click();return tr('Sans sous-titres');}
       const pick=on?null:info.subtitleTracks.find(s=>s.index===lastSub&&s.vttUrl)||info.subtitleTracks.find(s=>s.vttUrl);
-      if(!on&&!pick)return 'Aucun sous-titre';
+      if(!on&&!pick)return tr('Aucun sous-titre');
       if(on)lastSub=settings.subtitleIndex;
       settings.subtitleIndex=on?-1:pick.index;
       showSubs();paint();saved();
-      return on?'Sans sous-titres':(/^Sous-titres/.test(pick.label)?'':'Sous-titres : ')+pick.label;
+      return on?tr('Sans sous-titres'):/^(Sous-titres|Subtitles)/.test(pick.label)?pick.label:tr('Sous-titres : {label}',{label:pick.label});
     }
     /** G and H: the subtitles come earlier or later. */
     function shift(by){
-      if(!(settings.subtitleIndex>=0))return 'Aucun sous-titre';
+      if(!(settings.subtitleIndex>=0))return tr('Aucun sous-titre');
       offset+=by;
       showSubs();paint();
-      return 'Sous-titres '+(offset>0?'+':'')+String(offset).replace('.',',')+' s';
+      return tr('Sous-titres {x}{x2} s',{x:offset>0?'+':'',x2:String(offset).replace('.',tr(','))});
     }
     return {video,close,subtitles,shift,retry(){tries=0;wanted=true;reload();},casting:()=>!!cast?.active(),canShrink:()=>!sync,remote:now=>cast?.tick(now),
       toggle:()=>sync?sync.request(video.paused?'play':'pause'):cast?.active()?cast.toggle():video.paused?play():video.pause(),

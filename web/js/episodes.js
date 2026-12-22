@@ -24,13 +24,13 @@
     return story.slice(story.indexOf(last)+1).find(left)||story.find(left)||story[0];
   }
   function seasonName(number,name){
-    if(number===BONUS)return 'Bonus';
-    return name&&!GENERIC.test(name.trim())?name:'Saison '+number;
+    if(number===BONUS)return tr('Bonus');
+    return name&&!GENERIC.test(name.trim())?name:tr('Saison {number}',{number});
   }
   function seasonCount(list){
     const seen=list.filter(e=>e.seen>=1).length;
-    if(list.length&&seen===list.length)return 'Tout est vu';
-    return seen?seen+' sur '+list.length+' vu'+(seen>1?'s':''):list.length+' épisode'+(list.length>1?'s':'');
+    if(list.length&&seen===list.length)return tr('Tout est vu');
+    return seen?trn(seen,'{n} sur {length} vu','{n} sur {length} vus',{length:list.length}):trn(list.length,'{n} épisode','{n} épisodes');
   }
   function shuffled(list,random=Math.random){
     const out=[...list];

@@ -48,7 +48,7 @@
     document.querySelector('.dock').inert=true;
     return true;
   }
-  const place=x=>(x.season?'S'+x.season+' É':'Bonus ')+x.number;
+  const place=x=>(x.season?'S'+x.season+tr(' É'):tr('Bonus')+' ')+x.number;
   /** A copy as the player and the drawn covers need it. An episode carries its series' name. */
   function film(r){
     const t={live:true,id:r.filmId,title:r.film.title,kind:'film',mins:Math.ceil(r.durationTicks/6e8),year:r.film.year||'',
@@ -66,11 +66,11 @@
     if(!info.url)throw Error('Missing file');
     info.revoke=data?.revoke;
     return {info,pos:r.position<r.durationTicks/1e7*.95?r.position:0,preferred:r.preferredSub,
-      chapters:info.chapters.map((c,i)=>({name:c.name||'Chapitre '+(i+1),at:c.startTicks/1e7,n:i+1}))};
+      chapters:info.chapters.map((c,i)=>({name:c.name||tr('Chapitre {x}',{x:i+1}),at:c.startTicks/1e7,n:i+1}))};
   }
   async function shell(){
     if(!navigator.serviceWorker){
-      if(!D.inApp())throw Error('Ce navigateur ne permet pas de rouvrir Kino hors connexion.');
+      if(!D.inApp())throw Error(tr('Ce navigateur ne permet pas de rouvrir Kino hors connexion.'));
       return;
     }
     const registration=await navigator.serviceWorker.register('/offline-sw.js').catch(err=>{if(!D.inApp())throw err;});
@@ -80,18 +80,16 @@
     if(worker.state!=='activated')await new Promise((resolve,reject)=>{
       worker.addEventListener('statechange',()=>{
         if(worker.state==='activated')resolve();
-        if(worker.state==='redundant')reject(Error('Impossible de préparer Kino hors connexion.'));
+        if(worker.state==='redundant')reject(Error(tr('Impossible de préparer Kino hors connexion.')));
       });
     });
   }
-  const at=(done,total)=>'Préparation… '+done+' / '+total;
+  const at=(done,total)=>tr('Préparation… {done} / {total}',{done,total});
   function what(t){
     if(t.kind!=='serie')return '<p>'+esc(t.title)+'</p>';
     const now=window.KinoSeries.episode(t,...window.KinoSeries.current(t)),whole=seasons(t);
     const option=(value,label,on)=>'<option value="'+esc(value)+'"'+(on?' selected':'')+'>'+esc(label)+'</option>';
-    return '<label>À garder<select data-focus data-episode>'+
-      (whole.length?'<optgroup label="Une saison entière">'+whole.map(x=>option('season:'+x.season,window.KinoSeries.nameOf(t,x.season)+' · '+x.count+' épisodes')).join('')+'</optgroup>':'')+
-      '<optgroup label="Un seul épisode">'+t.episodeList.map(e=>option(e.id,(e.season?'S'+e.season+' É':'Bonus ')+e.ep+' · '+e.title,e===now)).join('')+'</optgroup></select></label>';
+    return '<label>'+tr('À garder')+'<select data-focus data-episode>'+(whole.length?'<optgroup label="'+tr('Une saison entière')+'">'+whole.map(x=>option('season:'+x.season,window.KinoSeries.nameOf(t,x.season)+' · '+tr('{count} épisodes',{count:x.count}))).join('')+'</optgroup>':'')+'<optgroup label="'+tr('Un seul épisode')+'">'+t.episodeList.map(e=>option(e.id,(e.season?'S'+e.season+tr(' É'):tr('Bonus')+' ')+e.ep+' · '+e.title,e===now)).join('')+'</optgroup></select></label>';
   }
   /** The tracks of every episode, the choices made for the first one applied to the others as closely as they allow. */
   async function prepare(t,items,first,choice,say){
@@ -111,15 +109,15 @@
   }
   async function choose(t,back){
     if(!flags().download)return;
-    const d=dialog('Garder sur cet appareil',back),body=d.querySelector('.screening-body');
-    if(!D.supported()){body.textContent='Ce navigateur ne permet pas les téléchargements. Essaie l’application Android ou un navigateur compatible.';return;}
+    const d=dialog(tr('Garder sur cet appareil'),back),body=d.querySelector('.screening-body');
+    if(!D.supported()){body.textContent=tr('Ce navigateur ne permet pas les téléchargements. Essaie l’application Android ou un navigateur compatible.');return;}
     body.innerHTML=what(t)+'<div data-tracks></div>';
     const slot=body.querySelector('[data-tracks]');
     let seq=0;
     async function tracks(){
       const id=++seq,items=wanted(t,body.querySelector('[data-episode]')?.value,D.get),item=items[0];
-      if(!item){slot.innerHTML='<p>Déjà dans tes téléchargements.</p><a class="btn glass" data-focus href="#/telecharges">Voir mes téléchargements</a>';slot.querySelector('a').onclick=()=>d.close();return;}
-      slot.textContent='Vérification des pistes…';
+      if(!item){slot.innerHTML='<p>'+tr('Déjà dans tes téléchargements.')+'</p><a class="btn glass" data-focus href="#/telecharges">'+tr('Voir mes téléchargements')+'</a>';slot.querySelector('a').onclick=()=>d.close();return;}
+      slot.textContent=tr('Vérification des pistes…');
       try{
         const v=window.KinoStore.read('kino2.version',()=>({}))[t.id]||0;
         const info=await PB.getPlaybackInfo(item.id,{mediaSourceId:t.versions?.[v]?.id});
@@ -127,11 +125,11 @@
         const mins=items.reduce((n,x)=>n+x.mins,0);
         const qualities=Object.entries(D.QUALITIES).filter(([k])=>D.capQuality(k,window.KinoFeatures.option('downloadsMaxQuality'))===k);
         const field=(k,label,options)=>'<label>'+label+'<select data-focus name="'+k+'">'+options.map(([i,l])=>'<option value="'+esc(i)+'">'+esc(l)+'</option>').join('')+'</select></label>';
-        slot.innerHTML=field('quality','Qualité',qualities.map(([k,q])=>[k,q.label+' · '+q.detail+' · ≈ '+D.formatSize(D.estimateBytes(k,mins))]))+
-          (info.audioTracks.length?field('audio','Audio',info.audioTracks.map(a=>[a.index,a.label])):'')+
-          field('sub','Sous-titres',[[-1,'Aucun'],...info.subtitleTracks.filter(x=>x.needsBurnIn||(x.isExternal&&x.vttUrl)).map(s=>[s.index,s.label])])+
-          (items.length>1?'<p>Ces langues servent à tous les épisodes qui les ont. Ils arrivent l’un après l’autre.</p>':'')+
-          action('keep',items.length>1?'Télécharger '+items.length+' épisodes':'Télécharger',true)+'<p role="status"></p>';
+        slot.innerHTML=field('quality',tr('Qualité'),qualities.map(([k,q])=>[k,q.label+' · '+q.detail+' · ≈ '+D.formatSize(D.estimateBytes(k,mins))]))+
+          (info.audioTracks.length?field('audio',tr('Audio'),info.audioTracks.map(a=>[a.index,a.label])):'')+
+          field('sub',tr('Sous-titres'),[[-1,tr('Aucun')],...info.subtitleTracks.filter(x=>x.needsBurnIn||(x.isExternal&&x.vttUrl)).map(s=>[s.index,s.label])])+
+          (items.length>1?'<p>'+tr('Ces langues servent à tous les épisodes qui les ont. Ils arrivent l’un après l’autre.')+'</p>':'')+
+          action('keep',items.length>1?tr('Télécharger {length} épisodes',{length:items.length}):tr('Télécharger'),true)+'<p role="status"></p>';
         const pick=k=>slot.querySelector('[name="'+k+'"]');
         pick('quality').value=D.capQuality('good',window.KinoFeatures.option('downloadsMaxQuality'));
         const audio=info.audioTracks.find(a=>a.isDefault);
@@ -140,7 +138,7 @@
           if(body.inert||!flags().download)return;
           body.inert=true;
           const note=slot.querySelector('[role=status]');
-          note.textContent='Préparation du téléchargement…';
+          note.textContent=tr('Préparation du téléchargement…');
           try{
             await shell();
             const entries=await prepare(t,items,info,{quality:pick('quality').value,audioIndex:pick('audio')?Number(pick('audio').value):null,subtitleIndex:Number(pick('sub').value)},text=>{note.textContent=text;});
@@ -148,20 +146,20 @@
             await D.startAll(entries);
             const missed=items.length-entries.length;
             d.close();location.hash='#/telecharges';
-            if(missed)live.say(missed+(missed>1?' épisodes n’ont pas pu être préparés.':' épisode n’a pas pu être préparé.')+' Réessaie plus tard.');
-          }catch(err){note.textContent=err.message||'Téléchargement impossible.';body.inert=false;}
+            if(missed)live.say(trn(missed,'{n} épisode n’a pas pu être préparé. Réessaie plus tard.','{n} épisodes n’ont pas pu être préparés. Réessaie plus tard.'));
+          }catch(err){note.textContent=err.message||tr('Téléchargement impossible.');body.inert=false;}
         };
-      }catch{if(id===seq)slot.textContent='Les pistes sont indisponibles pour le moment.';}
+      }catch{if(id===seq)slot.textContent=tr('Les pistes sont indisponibles pour le moment.');}
     }
     body.onchange=e=>{if(e.target.matches('[data-episode]'))tracks();};
     await tracks();
   }
-  const size=n=>n<1e6?Math.ceil(n/1000)+' Ko':D.formatSize(n);
+  const size=n=>n<1e6?tr('{x} Ko',{x:Math.ceil(n/1000)}):D.formatSize(n);
   const MARK={done:'✓',failed:'!'};
   function state(r){
-    if(r.status==='done')return r.position>r.durationTicks/1e7*.95?'Vu · '+size(r.bytes):'Disponible · '+size(r.bytes);
+    if(r.status==='done')return r.position>r.durationTicks/1e7*.95?tr('Vu')+' · '+size(r.bytes):tr('Disponible')+' · '+size(r.bytes);
     if(r.status==='failed')return r.error;
-    return r.status==='queued'?'En attente':r.note||(r.bytes?size(r.bytes)+' reçus':'Préparation…');
+    return r.status==='queued'?tr('En attente'):r.note||(r.bytes?tr('{bytes} reçus',{bytes:size(r.bytes)}):tr('Préparation…'));
   }
   function row(r){
     const done=r.status==='done',failed=r.status==='failed',id=r.filmId;
@@ -170,8 +168,8 @@
     return `<li class="offline-row glass" data-row="${esc(id)}">${r.series?'<span class="copy-mark" data-state="'+r.status+'" aria-hidden="true">'+(MARK[r.status]||'↓')+'</span>':cover(r)}
       <div class="offline-body"><h3 class="offline-title">${esc(title)}</h3><p class="offline-state">${esc(state(r))}</p>
       ${done||failed?'':'<progress max="'+Math.max(1,r.expected)+'" value="'+r.bytes+'" aria-label="'+esc(name)+'"></progress>'}</div>
-      <div class="offline-actions">${done?button('play',r.position>5&&r.position<r.durationTicks/1e7*.95?'Reprendre':'Lecture',true):failed&&!live.offline?button('retry','Réessayer'):''}
-      ${button('delete',done||failed?'Retirer':'Annuler')}</div></li>`;
+      <div class="offline-actions">${done?button('play',r.position>5&&r.position<r.durationTicks/1e7*.95?tr('Reprendre'):tr('Lecture'),true):failed&&!live.offline?button('retry',tr('Réessayer')):''}
+      ${button('delete',done||failed?tr('Retirer'):tr('Annuler'))}</div></li>`;
   }
   /** The kept picture comes once read from the device; until then, or without one, the cover is drawn. */
   const cover=r=>'<img class="offline-poster" data-cover="'+esc(r.filmId)+'" src="'+window.KinoArt.poster({...film(r),id:'copy-'+r.filmId,by:r.film.by||''})+'" alt="" width="62" height="93">';
@@ -179,17 +177,17 @@
     const n=g.records.length,ready=g.records.filter(r=>r.status==='done').length,failed=g.records.some(r=>r.status==='failed');
     const pictured=g.records.find(r=>r.poster&&r.status==='done')||g.records[0];
     return `<li class="copy-series glass"><div class="copy-head">${cover(pictured)}<div class="offline-body"><h3 class="offline-title">${esc(g.series.title)}</h3>
-      <p class="offline-state">${ready+' / '+n+(n>1?' épisodes prêts':' épisode prêt')+' · '+size(g.records.reduce((s,r)=>s+(r.status==='done'?r.bytes:0),0))}</p></div>
-      <div class="offline-actions">${failed&&!live.offline?action('again:'+g.series.id,'Relancer les échecs'):''}${action('drop:'+g.series.id,'Tout retirer')}</div></div>
+      <p class="offline-state">${trn(n,'{ready} / {n} épisode prêt','{ready} / {n} épisodes prêts',{ready})+' · '+size(g.records.reduce((s,r)=>s+(r.status==='done'?r.bytes:0),0))}</p></div>
+      <div class="offline-actions">${failed&&!live.offline?action('again:'+g.series.id,tr('Relancer les échecs')):''}${action('drop:'+g.series.id,tr('Tout retirer'))}</div></div>
       <ul class="copy-episodes">${g.records.map(row).join('')}</ul></li>`;
   }
   async function retry(r){
     await D.retry(r.filmId,r.film,await PB.getPlaybackInfo(r.filmId,{mediaSourceId:r.mediaSourceId}));
   }
   function page(){
-    return {html:`<header class="page-head"><h1 class="page-title">Téléchargés</h1>
-      <p class="offline-lead">${live.offline?'Hors connexion · Seules tes copies sont accessibles.':D.inApp()?'Sur cet appareil · Le téléchargement continue même si tu fermes Kino.':'Sur cet appareil · Garde Kino ouvert pendant le téléchargement.'}</p>
-      ${live.offline?'<button class="btn glass" data-focus data-reconnect>Se reconnecter</button>':''}</header>
+    return {html:`<header class="page-head"><h1 class="page-title">${tr('Téléchargés')}</h1>
+      <p class="offline-lead">${live.offline?tr('Hors connexion')+' · '+tr('Seules tes copies sont accessibles.'):D.inApp()?tr('Sur cet appareil')+' · '+tr('Le téléchargement continue même si tu fermes Kino.'):tr('Sur cet appareil')+' · '+tr('Garde Kino ouvert pendant le téléchargement.')}</p>
+      ${live.offline?'<button class="btn glass" data-focus data-reconnect>'+tr('Se reconnecter')+'</button>':''}</header>
       <section class="admin-section"><p class="admin-sub" data-space></p><ul class="offline-list copies" data-copies></ul></section>`,
       mount(view,_set,signal){
         const ul=view.querySelector('[data-copies]');
@@ -208,7 +206,7 @@
           }
           last=shape;
           const focus=ul.contains(document.activeElement)&&document.activeElement.dataset.option;
-          ul.innerHTML=D.grouped(rows).map(g=>g.type==='series'?group(g):row(g.record)).join('')||'<li>Tu n’as encore rien téléchargé.</li>';
+          ul.innerHTML=D.grouped(rows).map(g=>g.type==='series'?group(g):row(g.record)).join('')||'<li>'+tr('Tu n’as encore rien téléchargé.')+'</li>';
           if(focus)(ul.querySelector('[data-option="'+CSS.escape(focus)+'"]')||ul.querySelector('[data-option]'))?.focus({preventScroll:true});
           D.posterUrls(rows).then(urls=>ul.querySelectorAll('[data-cover]').forEach(img=>{
             const drawn=img.src,kept=urls[img.dataset.cover];
@@ -220,7 +218,7 @@
         refresh();
         const off=D.onChange(refresh);
         signal.addEventListener('abort',off,{once:true});
-        D.freeSpace().then(n=>{if(n!=null&&ul.isConnected)view.querySelector('[data-space]').textContent=D.formatSize(n)+' disponibles';});
+        D.freeSpace().then(n=>{if(n!=null&&ul.isConnected)view.querySelector('[data-space]').textContent=tr('{n} disponibles',{n:D.formatSize(n)});});
         ul.onclick=e=>{
           const b=e.target.closest('[data-option]');
           if(!b)return;
@@ -229,10 +227,10 @@
           if(!rows.length)return;
           if(op==='play')return window.KinoPlayer.open(id,{copy:rows[0]});
           const start=op==='retry'||op==='again';
-          const d=dialog(start?'Relancer le téléchargement ?':'Retirer de cet appareil ?',b);
+          const d=dialog(start?tr('Relancer le téléchargement ?'):tr('Retirer de cet appareil ?'),b);
           const body=d.querySelector('.screening-body');
-          const about=rows[0].series?rows[0].series.title+(whole?' · '+rows.length+(rows.length>1?' épisodes':' épisode'):' · '+place(rows[0].series)):rows[0].film.title;
-          body.innerHTML='<p>'+esc(about)+'</p>'+action('confirm',start?'Réessayer':whole?'Tout retirer':'Retirer la copie locale',true);
+          const about=rows[0].series?rows[0].series.title+(whole?' · '+trn(rows.length,'{n} épisode','{n} épisodes'):' · '+place(rows[0].series)):rows[0].film.title;
+          body.innerHTML='<p>'+esc(about)+'</p>'+action('confirm',start?tr('Réessayer'):whole?tr('Tout retirer'):tr('Retirer la copie locale'),true);
           body.querySelector('button').onclick=async ev=>{
             ev.currentTarget.disabled=true;
             try{
@@ -240,7 +238,7 @@
               // The last ones first: the one under way is stopped once nothing waits behind it.
               for(const r of start?rows:[...rows].reverse())await (start?retry(r):D.remove(r.filmId));
               d.close();
-            }catch{body.textContent='Opération impossible. Réessaie dans un instant.';}
+            }catch{body.textContent=tr('Opération impossible. Réessaie dans un instant.');}
           };
         };
       }};

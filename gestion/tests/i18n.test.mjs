@@ -14,7 +14,7 @@ globalThis.localStorage = {
   setItem: (k, v) => store.set(k, String(v)),
   removeItem: (k) => store.delete(k),
 };
-await import('../i18n.js');
+await import('../../web/js/i18n.js');
 const I = globalThis.KinoI18n;
 
 test('the language follows the device unless one was chosen', () => {

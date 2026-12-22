@@ -15,7 +15,7 @@
   }
   function life(info){
     const {born,died,country}=info||{};
-    return [born&&died?born+' – '+died:born?'Naissance en '+born:died?'Mort en '+died:'',country].filter(Boolean).join(' · ');
+    return [born&&died?born+' – '+died:born?tr('Naissance en {born}',{born}):died?tr('Mort en {died}',{died}):'',country].filter(Boolean).join(' · ');
   }
   if(typeof window==='undefined'){module.exports={find,life};return;}
   const LONG=420;   // characters of a biography shown before « Lire la suite »
@@ -47,12 +47,12 @@
     bio.textContent=info.bio;
     if(info.bio.length<=LONG)return;
     bio.classList.add('is-short');
-    bio.insertAdjacentHTML('afterend','<button type="button" class="link-btn" data-focus aria-expanded="false" aria-controls="portrait-bio">Lire la suite</button>');
+    bio.insertAdjacentHTML('afterend','<button type="button" class="link-btn" data-focus aria-expanded="false" aria-controls="portrait-bio">'+tr('Lire la suite')+'</button>');
     const more=bio.nextElementSibling;
     more.addEventListener('click',()=>{
       const open=!bio.classList.toggle('is-short');
       more.setAttribute('aria-expanded',String(open));
-      more.textContent=open?'Réduire':'Lire la suite';
+      more.textContent=open?tr('Réduire'):tr('Lire la suite');
     },{signal});
   }
   window.KinoPerson={face,card,mount};

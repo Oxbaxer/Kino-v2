@@ -27,7 +27,7 @@
     const mins = Math.max(18, t.mins + ((season * 7 + ep * 13) % 11) - 5);
     const reached = season < cs || (season === cs && ep < ce) ? 1 : season === cs && ep === ce ? cp : 0;
     const seen = marks[t.id]?.[`${season}-${ep}`] ?? reached;
-    return { id: `${season}-${ep}`, season, ep, mins, seen, title: `Épisode ${ep}` };
+    return { id: `${season}-${ep}`, season, ep, mins, seen, title: tr('Épisode {ep}',{ep}) };
   }
 
   const episodes = (t, season) => t.live ? t.episodeList.filter(x=>x.season===season) : Array.from({ length: t.episodes[season - 1] || 0 }, (_, i) => episode(t, season, i + 1));
@@ -83,28 +83,28 @@
 
   function playLabel(t) {
     const [s, e, p] = current(t);
-    if(t.live)return t.at ? (p?'Reprendre':episode(t,s,e)?.seen===1?'Revoir':'Lire')+(s?' · S'+s+' É'+e:' · Bonus '+e) : 'Aucun épisode';
+    if(t.live)return t.at ? (p?tr('Reprendre'):episode(t,s,e)?.seen===1?tr('Revoir'):tr('Lire'))+(s?' · S'+s+tr(' É')+e:' · '+tr('Bonus {e}',{e})) : tr('Aucun épisode');
     const started = s > 1 || e > 1 || p > 0;
-    return `${started ? 'Reprendre' : 'Commencer'} · S${s} É${e}`;
+    return `${started ? tr('Reprendre') : tr('Commencer')} · S${s}${tr(' É')}${e}`;
   }
 
   function epCard(t, x, upNext) {
-    const left = x.seen > 0 && x.seen < 1 ? `Il reste ${Math.round(x.mins * (1 - x.seen))} min` : `${x.mins} min`;
+    const left = x.seen > 0 && x.seen < 1 ? tr('Il reste {x} min',{x:Math.round(x.mins * (1 - x.seen))}) : `${x.mins} min`;
     const seen = x.seen >= 1;
     return `<li class="ep${seen ? ' is-seen' : ''}${upNext ? ' is-next' : ''}">
       <button class="ep-link" type="button" data-focus data-play="${t.id}" data-season="${x.season}" data-ep="${x.ep}"
-        aria-label="${esc(`Lire l’épisode ${x.ep}, ${nameOf(t, x.season)} : ${x.title}${seen ? ', déjà vu' : ''}`)}">
+        aria-label="${esc(tr('Lire l’épisode {ep}, {t} : {title}{x}',{ep:x.ep,t:nameOf(t, x.season),title:x.title,x:seen ? tr(', déjà vu') : ''}))}">
         <span class="ep-art"><img src="${still(t, x.season, x.ep)}" alt="" loading="lazy" decoding="async" width="640" height="360">
           <span class="ep-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></span>
-          ${upNext ? '<span class="ep-badge">À suivre</span>' : ''}
+          ${upNext ? '<span class="ep-badge">'+tr('À suivre')+'</span>' : ''}
         </span>
         ${x.seen > 0 && x.seen < 1 ? `<span class="progress"><i style="--p:${x.seen}"></i></span>` : ''}
         <span class="ep-name"><b>${x.ep}</b>${esc(x.title)}</span>
         <span class="ep-meta">${left}</span>
         ${x.line ? `<span class="ep-line">${esc(x.line)}</span>` : ''}
       </button>
-      <button class="ep-seen" type="button" data-focus data-ep-seen="${esc(x.id)}" aria-pressed="${seen}" title="${seen ? 'Marquer comme non vu' : 'Marquer comme vu'}"
-        aria-label="${esc(`${seen ? 'Marquer comme non vu' : 'Marquer comme vu'} : épisode ${x.ep}, ${x.title}`)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg></button></li>`;
+      <button class="ep-seen" type="button" data-focus data-ep-seen="${esc(x.id)}" aria-pressed="${seen}" title="${seen ? tr('Marquer comme non vu') : tr('Marquer comme vu')}"
+        aria-label="${esc(tr('{x} : épisode {ep}, {title}',{x:seen ? tr('Marquer comme non vu') : tr('Marquer comme vu'),ep:x.ep,title:x.title}))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg></button></li>`;
   }
 
   function strip(t, season) {
@@ -116,25 +116,25 @@
     return E.seasonCount(episodes(t, season));
   }
   const isSeasonSeen = (t, season) => episodes(t, season).every((x) => x.seen >= 1);
-  const seasonButton = (t, season) => (isSeasonSeen(t, season) ? 'Tout marquer non vu' : 'Tout marquer vu');
+  const seasonButton = (t, season) => (isSeasonSeen(t, season) ? tr('Tout marquer non vu') : tr('Tout marquer vu'));
 
   function section(t) {
     const [cs] = current(t);
     const seasons = seasonsOf(t);
     if (!all(t).length) return '';
     const picker = seasons.length > 1
-      ? `<div class="segmented seasons" role="group" aria-label="Saison">
+      ? `<div class="segmented seasons" role="group" aria-label="${tr('Saison')}">
           <span class="segmented-lens" aria-hidden="true"></span>
           ${seasons.map((s) => `<button type="button" data-season-pick="${s}" data-focus aria-pressed="${s === cs}">${esc(nameOf(t, s))}</button>`).join('')}
         </div>`
       : `<p class="season-solo">${esc(nameOf(t, seasons[0]))}</p>`;
     return `<section class="episodes" aria-labelledby="ep-title">
         <div class="episodes-head">
-          <h2 class="shelf-title" id="ep-title">Épisodes</h2>
+          <h2 class="shelf-title" id="ep-title">${tr('Épisodes')}</h2>
           ${picker}
           <span class="season-count" aria-live="polite">${seasonCount(t, cs)}</span>
           <div class="ep-actions">
-            ${all(t).length > 2 ? '<button class="btn glass" type="button" data-random>Lecture aléatoire</button>' : ''}
+            ${all(t).length > 2 ? '<button class="btn glass" type="button" data-random>'+tr('Lecture aléatoire')+'</button>' : ''}
             <button class="btn glass" type="button" data-season-seen>${seasonButton(t, cs)}</button>
           </div>
         </div>
@@ -197,7 +197,7 @@
       saving = true;
       try { await setSeen(t, list, on); }
       catch {
-        window.KinoLive?.say('Le serveur n’a pas enregistré ce changement. Réessaie dans un instant.');
+        window.KinoLive?.say(tr('Le serveur n’a pas enregistré ce changement. Réessaie dans un instant.'));
         await window.KinoLive?.load().then(() => dispatchEvent(new Event('kino:refreshed'))).catch(() => {});   // some may have gone through
         return;
       } finally { saving = false; }

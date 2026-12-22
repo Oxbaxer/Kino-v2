@@ -19,7 +19,7 @@
   }
   function episode(item,i=0){
     return {id:item.Id,season:item.ParentIndexNumber??1,ep:item.IndexNumber??i+1,
-      title:item.Name||'Épisode '+(i+1),seconds:seconds(item),mins:Math.ceil(seconds(item)/60),
+      title:item.Name||tr('Épisode {x}',{x:i+1}),seconds:seconds(item),mins:Math.ceil(seconds(item)/60),
       seen:progress(item)||(item.UserData?.Played?1:0),lastPlayed:Date.parse(item.UserData?.LastPlayedDate)||0,
       line:item.Overview||'',seasonName:item.SeasonName||'',image:image(item)};
   }
@@ -55,13 +55,13 @@
     const F=window.KinoLibraryFacts,look=F.picture(video);
     const director=item.People?.find(p=>p.Type==='Director');
     const names=type=>[...new Set(media.filter(m=>m.Type===type).map(m=>m.DisplayTitle||m.Language||m.Codec))].join(', ');
-    const facts={picture:look.text,sound:names('Audio')||'Non renseigné',audio:'',subs:names('Subtitle')||'Aucun'};
+    const facts={picture:look.text,sound:names(tr('Audio'))||tr('Non renseigné'),audio:'',subs:names('Subtitle')||tr('Aucun')};
     return {live:true,id:item.Id,title:item.Name,original:item.OriginalTitle||'',year:item.ProductionYear||'',kind:series?'serie':'film',
       by:director?.Name||'',byId:director?.Id||'',byImage:director?face(director):'',genres:item.Genres||[],line:item.Overview||'',
       credits:(item.People||[]).filter(p=>p.Type==='Actor').map(p=>[p.Name,p.Role||'',{id:p.Id,image:face(p)}]),
       imdbId:item.ProviderIds?.Imdb||'',tmdbId:item.ProviderIds?.Tmdb||'',cert:item.OfficialRating||'',
       added:Date.parse(item.DateCreated)||0,plays:item.UserData?.PlayCount||0,lastPlayed:Date.parse(item.UserData?.LastPlayedDate)||0,
-      hdr:look.hdr,tech:[video?.DisplayTitle,names('Audio')].filter(Boolean),facts,
+      hdr:look.hdr,tech:[video?.DisplayTitle,names(tr('Audio'))].filter(Boolean),facts,
       poster:image(item),backdrop:item.BackdropImageTags?.length?'/server/Items/'+item.Id+'/Images/Backdrop/0?maxWidth=1920':'',
       seconds:seconds(item),mins:series?current?.mins||1:Math.ceil(seconds(item)/60),
       progress:series?0:resume(item,window.KinoStore.read("kino2.stop."+item.Id,()=>null)),played:!!item.UserData?.Played,favorite:!!item.UserData?.IsFavorite,

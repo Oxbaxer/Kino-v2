@@ -3,7 +3,7 @@
 (function(){
   'use strict';
   const PREFIX='kino.log.';
-  const WHERE={kino:'Sur Kino',disc:'Blu-ray ou DVD',cinema:'Au cinéma',other:'Ailleurs'};
+  const WHERE={kino:tr('Sur Kino'),disc:tr('Blu-ray ou DVD'),cinema:tr('Au cinéma'),other:tr('Ailleurs')};
   const day=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')&&!Number.isNaN(Date.parse(v));
   /** Every readable viewing in the preferences; a broken one is left alone on the server. */
   function read(prefs){
@@ -61,7 +61,7 @@
       return true;
     }).catch(async()=>{
       await fetchEntries();
-      live.say('Ton journal n’a pas pu être enregistré. Réessaie dans un instant.');
+      live.say(tr('Ton journal n’a pas pu être enregistré. Réessaie dans un instant.'));
       dispatchEvent(new Event('kino:refreshed'));
       return false;
     });

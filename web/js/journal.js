@@ -9,16 +9,16 @@
   const S = window.KinoStore;
   const { esc, poster } = window.KinoArt;
   const SAVE_MS = 400;
-  const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-  const DAYS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+  const MONTHS = [tr('janvier'), tr('février'), tr('mars'), tr('avril'), tr('mai'), tr('juin'), tr('juillet'), tr('août'), tr('septembre'), tr('octobre'), tr('novembre'), tr('décembre')];
+  const DAYS = [tr('dim.'), tr('lun.'), tr('mar.'), tr('mer.'), tr('jeu.'), tr('ven.'), tr('sam.')];
 
   // The owner's demo journal: [title, days ago, stars, a word].
   const SEED = [
-    ['parasite', 3, 5, 'La scène de l’escalier sous la pluie.'], ['her', 9, 4, ''],
-    ['stalker', 16, 5, 'Lent, et pourtant je n’ai pas vu le temps passer.'], ['drive', 24, 3, ''],
-    ['moonlight', 33, 5, ''], ['arrival', 41, 4, 'Revu pour la musique.'], ['akira', 52, 4, ''],
+    ['parasite', 3, 5, tr('La scène de l’escalier sous la pluie.')], ['her', 9, 4, ''],
+    ['stalker', 16, 5, tr('Lent, et pourtant je n’ai pas vu le temps passer.')], ['drive', 24, 3, ''],
+    ['moonlight', 33, 5, ''], ['arrival', 41, 4, tr('Revu pour la musique.')], ['akira', 52, 4, ''],
     ['portrait', 63, 5, ''], ['playtime', 75, 4, ''], ['dune', 88, 4, ''], ['amelie', 101, 3, ''],
-    ['mulholland', 118, 5, 'Toujours pas compris. Parfait.'], ['paris', 140, 4, ''], ['chihiro', 161, 5, ''],
+    ['mulholland', 118, 5, tr('Toujours pas compris. Parfait.')], ['paris', 140, 4, ''], ['chihiro', 161, 5, ''],
   ];
 
   const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -33,7 +33,7 @@
   const entries = () => shared()?.entries() ?? S.read('kino2.journal', seed);
   const save = (list) => (shared() ? shared().save(list) : S.write('kino2.journal', list));
   const keyOf = (e) => e.key || `${e.id}@${e.date}`;
-  const WHERE = { kino: 'Sur Kino', disc: 'Blu-ray ou DVD', cinema: 'Au cinéma', other: 'Ailleurs' };
+  const WHERE = { kino: tr('Sur Kino'), disc: tr('Blu-ray ou DVD'), cinema: tr('Au cinéma'), other: tr('Ailleurs') };
 
   /** The title of an entry; one that left the library is drawn from what the entry remembers. */
   function titleOf(e) {
@@ -89,11 +89,11 @@
     };
   }
 
-  const hours = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}` : `${m} min`);
+  const hours = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${String(m % 60).padStart(2, '0')}` : ''}` : tr('{m} min',{m}));
 
   function starsHTML(e, t) {
-    return `<div class="stars" role="group" aria-label="Ta note pour ${esc(t.title)}">${[1, 2, 3, 4, 5].map((n) =>
-      `<button type="button" data-star="${n}" data-focus aria-pressed="${e.stars === n}" aria-label="${n} étoile${n > 1 ? 's' : ''}" ${n <= e.stars ? 'data-on' : ''}>
+    return `<div class="stars" role="group" aria-label="${tr('Ta note pour {title}',{title:esc(t.title)})}">${[1, 2, 3, 4, 5].map((n) =>
+      `<button type="button" data-star="${n}" data-focus aria-pressed="${e.stars === n}" aria-label="${trn(n,'{n} étoile','{n} étoiles')}" ${n <= e.stars ? 'data-on' : ''}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.2 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z"/></svg></button>`).join('')}</div>`;
   }
 
@@ -106,13 +106,13 @@
       ${link(`class="entry-poster" ${t.gone ? '' : 'data-focus'} aria-label="${esc(t.title)}"`, art)}
       <div class="entry-body">
         <h3 class="entry-title">${link('tabindex="-1"', esc(t.title))}</h3>
-        <p class="entry-meta">${[t.year, esc(t.by), t.kind !== 'serie' && t.mins && hours(t.mins), e.where && e.where !== 'kino' && WHERE[e.where], t.gone && 'Plus dans ta bibliothèque'].filter(Boolean).join(' · ')}</p>
+        <p class="entry-meta">${[t.year, esc(t.by), t.kind !== 'serie' && t.mins && hours(t.mins), e.where && e.where !== 'kino' && WHERE[e.where], t.gone && tr('Plus dans ta bibliothèque')].filter(Boolean).join(' · ')}</p>
         ${starsHTML(e, t)}
-        <textarea class="entry-note" data-focus rows="1" maxlength="1000" placeholder="Un mot sur ce film…" aria-label="Un mot sur ${esc(t.title)}">${esc(e.note)}</textarea>
-        <details class="entry-more"><summary data-focus>Modifier</summary><div>
-          <label>Vu le<input type="date" data-edit="date" data-focus required max="${today()}" value="${e.date}"></label>
-          <label>Où<select data-edit="where" data-focus>${Object.entries(WHERE).map(([k, l]) => `<option value="${k}" ${k === (e.where || 'kino') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-          <button class="btn glass" type="button" data-remove data-focus>Retirer du journal</button></div></details>
+        <textarea class="entry-note" data-focus rows="1" maxlength="1000" placeholder="${tr('Un mot sur ce film…')}" aria-label="${tr('Un mot sur {title}',{title:esc(t.title)})}">${esc(e.note)}</textarea>
+        <details class="entry-more"><summary data-focus>${tr('Modifier')}</summary><div>
+          <label>${tr('Vu le')}<input type="date" data-edit="date" data-focus required max="${today()}" value="${e.date}"></label>
+          <label>${tr('Où')}<select data-edit="where" data-focus>${Object.entries(WHERE).map(([k, l]) => `<option value="${k}" ${k === (e.where || 'kino') ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+          <button class="btn glass" type="button" data-remove data-focus>${tr('Retirer du journal')}</button></div></details>
       </div></li>`;
   }
 
@@ -122,12 +122,12 @@
     if (!mine.length) return '<div data-journal-note hidden></div>';
     const e = mine[0];
     const d = parse(e.date);
-    const when = e.date === today() ? 'aujourd’hui' : `le ${d.getDate()} ${MONTHS[d.getMonth()]}${d.getFullYear() !== new Date().getFullYear() ? ` ${d.getFullYear()}` : ''}`;
-    const more = mine.length > 1 ? ` · ${mine.length} fois en tout` : '';
-    const stars = e.stars ? `<span class="journal-note-stars" aria-label="${e.stars} étoile${e.stars > 1 ? 's' : ''} sur 5">${'★'.repeat(e.stars)}<span aria-hidden="true">${'★'.repeat(5 - e.stars)}</span></span>` : '';
+    const when = e.date === today() ? tr('aujourd’hui') : tr('le {x} {x2}{x3}',{x:d.getDate(),x2:MONTHS[d.getMonth()],x3:d.getFullYear() !== new Date().getFullYear() ? ` ${d.getFullYear()}` : ''});
+    const more = mine.length > 1 ? ` · ${tr('{length} fois en tout',{length:mine.length})}` : '';
+    const stars = e.stars ? `<span class="journal-note-stars" aria-label="${trn(e.stars,'{n} étoile sur 5','{n} étoiles sur 5')}">${'★'.repeat(e.stars)}<span aria-hidden="true">${'★'.repeat(5 - e.stars)}</span></span>` : '';
     return `<a class="journal-note glass" href="#/journal" data-journal-note data-focus>
-        <span class="journal-note-head">Dans ton journal · vu ${when}${more}</span>
-        ${stars}${e.note ? `<span class="journal-note-text">« ${esc(e.note)} »</span>` : ''}</a>`;
+        <span class="journal-note-head">${tr('Dans ton journal')} · ${tr('vu {when}{more}',{when,more})}</span>
+        ${stars}${e.note ? `<span class="journal-note-text">${tr('« {note} »', { note: esc(e.note) })}</span>` : ''}</a>`;
   }
 
   function page() {
@@ -138,31 +138,31 @@
     const thisYear = mine.filter((e) => e.date.startsWith(year));
     const s = stats(thisYear, (_id, e) => titleOf(e));
     const tiles = [
-      [`${s.count}`, `film${s.count > 1 ? 's' : ''} vu${s.count > 1 ? 's' : ''} en ${year}`],
-      [hours(s.minutes), 'devant l’écran'],
-      ...(s.director ? [[esc(s.director), 'ton réalisateur de l’année']] : []),
-      ...(s.genre ? [[esc(s.genre), 'le genre que tu as le plus vu']] : []),
+      [`${s.count}`, trn(s.count,'film vu en {year}','films vus en {year}',{year})],
+      [hours(s.minutes), tr('devant l’écran')],
+      ...(s.director ? [[esc(s.director), tr('ton réalisateur de l’année')]] : []),
+      ...(s.genre ? [[esc(s.genre), tr('le genre que tu as le plus vu')]] : []),
     ];
     const wall = thisYear.filter((e) => byId(e.id)).sort((a, b) => a.date.localeCompare(b.date));
     const months = byMonth(mine);
     let n = 0;
     const html = `<header class="page-head journal-head">
-        <h1 class="page-title">Journal</h1>
-        <p class="library-count">Ce que tu as vu, mois par mois. Marque un film « Vu » et il arrive ici.</p>
-        ${shared()?.failed ? '<p role="alert">Ton journal ne peut pas être lu pour le moment. Réessaie dans un instant.</p>' : ''}
-        ${past.length ? `<button class="btn glass journal-tools" type="button" data-import data-focus>Ajouter ${past.length > 1 ? `les ${past.length} films déjà vus` : 'le film déjà vu'}</button>` : ''}
+        <h1 class="page-title">${tr('Journal')}</h1>
+        <p class="library-count">${tr('Ce que tu as vu, mois par mois. Marque un film « Vu » et il arrive ici.')}</p>
+        ${shared()?.failed ? '<p role="alert">'+tr('Ton journal ne peut pas être lu pour le moment. Réessaie dans un instant.')+'</p>' : ''}
+        ${past.length ? `<button class="btn glass journal-tools" type="button" data-import data-focus>${tr('Ajouter {x}',{x:past.length > 1 ? tr('les {length} films déjà vus',{length:past.length}) : tr('le film déjà vu')})}</button>` : ''}
       </header>
       ${mine.length ? `
-      <section class="journal-stats" aria-label="Ton année">${tiles.map(([v, l], i) => `<p class="journal-stat glass" style="--i:${i}"><b>${v}</b><span>${l}</span></p>`).join('')}</section>
+      <section class="journal-stats" aria-label="${tr('Ton année')}">${tiles.map(([v, l], i) => `<p class="journal-stat glass" style="--i:${i}"><b>${v}</b><span>${l}</span></p>`).join('')}</section>
       ${wall.length ? `<section class="journal-wall" aria-labelledby="wall-title">
-        <h2 class="shelf-title" id="wall-title">Le mur de ${year}</h2>
+        <h2 class="shelf-title" id="wall-title">${tr('Le mur de {year}',{year})}</h2>
         <ol class="wall" role="list">${wall.map((e, i) => { const t = byId(e.id); return `<li style="--i:${i}"><a href="#/titre/${t.id}" data-focus title="${esc(t.title)} · ${parse(e.date).getDate()} ${MONTHS[parse(e.date).getMonth()]}" aria-label="${esc(t.title)}"><img src="${poster(t)}" alt="" width="400" height="600" loading="lazy" decoding="async"></a></li>`; }).join('')}</ol>
       </section>` : ''}
       ${months.map((m) => `<section class="journal-month" aria-labelledby="m-${m.key}">
-        <h2 class="journal-month-title" id="m-${m.key}">${m.label} <span>${m.items.length} film${m.items.length > 1 ? 's' : ''}</span></h2>
+        <h2 class="journal-month-title" id="m-${m.key}">${m.label} <span>${trn(m.items.length,'{n} film','{n} films')}</span></h2>
         <ol class="entries" role="list">${m.items.map((e) => entryHTML(e, titleOf(e), n++)).join('')}</ol>
       </section>`).join('')}`
-      : '<div class="library-empty"><p>Rien encore. Quand tu marques un film « Vu » sur sa page, il arrive ici, avec la date.</p><a class="btn glass" href="#/films">Voir les films</a></div>'}`;
+      : '<div class="library-empty"><p>'+tr('Rien encore. Quand tu marques un film « Vu » sur sa page, il arrive ici, avec la date.')+'</p><a class="btn glass" href="#/films">'+tr('Voir les films')+'</a></div>'}`;
     const latest = mine.length ? titleOf([...mine].sort((a, b) => b.date.localeCompare(a.date))[0]) : byId('mood') || window.KinoData.titles[0];
     return { html, ambient: latest, mount };
   }
@@ -186,7 +186,7 @@
       if (e.target.closest('[data-import]')) { flushAll(); shared().importPast(); redraw(); return; }
       const b = e.target.closest('[data-remove]');
       if (!b) return;
-      if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Confirmer le retrait'; return; }
+      if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = tr('Confirmer le retrait'); return; }
       flushAll();
       const key = b.closest('[data-entry]').dataset.entry;
       save(entries().filter((x) => keyOf(x) !== key));

@@ -2,14 +2,14 @@
 (function () {
   'use strict';
   const cycles = [
-    ['langages', 'Les mots et le pouvoir', 'Dans Premier Contact, une linguiste tente de comprendre une langue inconnue. Dans Dune, la voix devient une arme. Chez Denis Villeneuve, qui maîtrise les mots peut changer le destin d’un monde.', ['arrival','dune']],
-    ['regards', 'Ce que disent les silences', 'Regarde les gestes, les couleurs et les cadres. De Hong Kong à la Bretagne, deux histoires d’amour se racontent à travers des regards.', ['mood','portrait']],
-    ['villes', 'La ville en mouvement', 'Suis les silhouettes dans le Paris de Jacques Tati, puis les détours d’Amélie à Montmartre. Deux façons de transformer la rue en terrain de jeu.', ['playtime','amelie']],
-    ['machine', 'Un cœur dans la machine', 'Une voix sans corps, un corps aux souvenirs incertains. Her et Blade Runner 2049 posent la même question. À quoi reconnaît-on un sentiment humain ?', ['her','bladerunner']],
-    ['routes', 'Les solitaires de la route', 'Du désert texan aux nuits de Los Angeles, la route offre à deux hommes taciturnes un refuge et une chance de renouer avec les autres.', ['paris','drive']],
-    ['japon', 'Métamorphoses du Japon', 'Du tumulte de Néo-Tokyo aux bains des esprits, deux visions animées du passage à l’âge adulte et de la transformation des corps.', ['akira','chihiro']]
+    ['langages', tr('Les mots et le pouvoir'), tr('Dans Premier Contact, une linguiste tente de comprendre une langue inconnue. Dans Dune, la voix devient une arme. Chez Denis Villeneuve, qui maîtrise les mots peut changer le destin d’un monde.'), ['arrival','dune']],
+    ['regards', tr('Ce que disent les silences'), tr('Regarde les gestes, les couleurs et les cadres. De Hong Kong à la Bretagne, deux histoires d’amour se racontent à travers des regards.'), ['mood','portrait']],
+    ['villes', tr('La ville en mouvement'), tr('Suis les silhouettes dans le Paris de Jacques Tati, puis les détours d’Amélie à Montmartre. Deux façons de transformer la rue en terrain de jeu.'), ['playtime','amelie']],
+    ['machine', tr('Un cœur dans la machine'), tr('Une voix sans corps, un corps aux souvenirs incertains. Her et Blade Runner 2049 posent la même question. À quoi reconnaît-on un sentiment humain ?'), ['her','bladerunner']],
+    ['routes', tr('Les solitaires de la route'), tr('Du désert texan aux nuits de Los Angeles, la route offre à deux hommes taciturnes un refuge et une chance de renouer avec les autres.'), ['paris','drive']],
+    ['japon', tr('Métamorphoses du Japon'), tr('Du tumulte de Néo-Tokyo aux bains des esprits, deux visions animées du passage à l’âge adulte et de la transformation des corps.'), ['akira','chihiro']]
   ];
-  const modes = new Map([['cycles','Cycles'],['sagas','Sagas et collections'],['disques','Éditions et bonus'],['acteurs','Interprètes'],['auteurs','Cinéastes'],['epoques','Décennies'],['genres','Genres']]);
+  const modes = new Map([['cycles',tr('Cycles')],['sagas',tr('Sagas et collections')],['disques',tr('Éditions et bonus')],['acteurs',tr('Interprètes')],['auteurs',tr('Cinéastes')],['epoques',tr('Décennies')],['genres',tr('Genres')]]);
   function groups(pool, mode) {
     if (!modes.has(mode)) return [];
     if (mode === 'sagas' || mode === 'acteurs') return window.KinoCollection.groups(pool,mode);
@@ -24,7 +24,7 @@
       const keys = mode === 'auteurs' ? [t.by] : mode === 'epoques' ? [String(Math.floor(t.year / 10)*10)] : t.genres;
       for (const key of new Set(keys)) {
         if (!key) continue;
-        if (!index.has(key)) index.set(key,{key,title:mode === 'epoques' ? 'Années ' + key : key,items:[]});
+        if (!index.has(key)) index.set(key,{key,title:mode === 'epoques' ? tr('Années {key}',{key}) : key,items:[]});
         index.get(key).items.push(t);
       }
     }
@@ -52,7 +52,7 @@
   const count = items => items.length + (items.length === 1 ? ' film' : ' films');
   const runtime = items => {
     const m = items.reduce((sum,t) => sum + t.mins, 0);
-    return Math.floor(m/60) + ' h ' + String(m%60).padStart(2,'0');
+    return tr('{x} h {x2}',{x:Math.floor(m/60),x2:String(m%60).padStart(2,'0')});
   };
   function tile(g,mode) {
     const [a,b] = g.items;
@@ -64,8 +64,8 @@
   function preview() {
     const picks = groups(available(),'cycles').slice(0,3);
     if (!picks.length) return '';
-    return `<section class="cycles-preview"><div class="cycles-heading"><h2 class="shelf-title">Doubles séances</h2>
-      <a class="explore-all" data-focus href="#/explorer">Explorer tout →</a></div>
+    return `<section class="cycles-preview"><div class="cycles-heading"><h2 class="shelf-title">${tr('Doubles séances')}</h2>
+      <a class="explore-all" data-focus href="#/explorer">${tr('Explorer tout')} →</a></div>
       <div class="cycles-grid">${picks.map(g => tile(g,'cycles')).join('')}</div></section>`;
   }
   function page(requested,key) {
@@ -77,10 +77,10 @@
     if (mode === 'disques') return window.KinoDisc.shelf(pool,nav);
     if (!group) return {
       ambient:list[0]?.items[0],
-      html:`<header class="page-head explore-head"><h1 class="page-title">Explorer</h1>
-        <nav class="explore-modes" aria-label="Explorer les films">${nav}</nav>
-        ${mode === 'cycles' ? '<p>Deux films à voir ensemble, ou à ton rythme.</p>' : ''}
-        ${!list.length || key ? '<p>Cette sélection est indisponible pour ce profil. Essaie une autre rubrique.</p>' : ''}</header>
+      html:`<header class="page-head explore-head"><h1 class="page-title">${tr('Explorer')}</h1>
+        <nav class="explore-modes" aria-label="${tr('Explorer les films')}">${nav}</nav>
+        ${mode === 'cycles' ? '<p>'+tr('Deux films à voir ensemble, ou à ton rythme.')+'</p>' : ''}
+        ${!list.length || key ? '<p>'+tr('Cette sélection est indisponible pour ce profil. Essaie une autre rubrique.')+'</p>' : ''}</header>
         <div class="cycles-grid explore-index">${list.map(g => tile(g,mode)).join('')}</div>`
     };
     if (mode === 'sagas' || mode === 'acteurs') return window.KinoDisc.program(group,mode);
@@ -91,7 +91,7 @@
       <div class="cycle-background" style="background-image:url('${backdrop(first)}')"></div>
       <a data-focus class="explore-all" href="${url(mode)}">‹ ${modes.get(mode)}</a>
       <h1 class="page-title">${esc(group.title)}</h1>${intro}
-      <p class="cycle-meta">${count(group.items)} · ${runtime(group.items)}${group.items.length > 1 && !group.note ? ' · Du plus ancien au plus récent' : ''}</p>${by ? window.KinoPerson.card(group.key) : ''}
+      <p class="cycle-meta">${count(group.items)} · ${runtime(group.items)}${group.items.length > 1 && !group.note ? ' · '+tr('Du plus ancien au plus récent') : ''}</p>${by ? window.KinoPerson.card(group.key) : ''}
       </header><ul class="grid cycle-films" role="list">${group.items.map(t => window.KinoViews.card(t, true)).join('')}</ul></section>`};
   }
   window.KinoExplore = {page,preview,search,url};

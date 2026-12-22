@@ -37,7 +37,7 @@
     const cov = isObject(raw.coverage) ? raw.coverage : {};
     return {
       status: STATUSES.includes(raw.status) ? raw.status : 'ok',
-      message: typeof raw.message === 'string' ? raw.message : '',
+      message: typeof raw.message === 'string' ? window.KinoI18n.heard(raw.message) : '',
       nextRunAt: typeof raw.nextRunAt === 'string' ? raw.nextRunAt : '',
       refreshDays: cleanCount(raw.refreshDays),
       today: { used: cleanCount(today.used), budget: cleanCount(today.budget) },

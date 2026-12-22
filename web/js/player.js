@@ -40,40 +40,40 @@
 
   function html(t, ep, after, together) {
     const art = state.extra ? still(t,1,state.extraIndex+5) : ep ? still(t, ep.season, ep.ep) : backdrop(t);
-    const nextBtn = after ? `<button class="round" type="button" data-p="next" data-focus aria-label="Épisode suivant">${ICON.next}</button>` : '';
-    const prevBtn = state.before ? `<button class="round" type="button" data-p="prev" data-focus aria-label="Épisode précédent">${ICON.prev}</button>` : '';
+    const nextBtn = after ? `<button class="round" type="button" data-p="next" data-focus aria-label="${tr('Épisode suivant')}">${ICON.next}</button>` : '';
+    const prevBtn = state.before ? `<button class="round" type="button" data-p="prev" data-focus aria-label="${tr('Épisode précédent')}">${ICON.prev}</button>` : '';
     const upNext = after ? `<div class="upnext glass" hidden>
         <img src="${still(t, after[0], after[1])}" alt="" width="640" height="360">
-        <div><p class="upnext-label">Épisode suivant</p><p class="upnext-title">${esc(window.KinoSeries.nameOf(t, after[0]))} · Épisode ${after[1]}</p>
+        <div><p class="upnext-label">${tr('Épisode suivant')}</p><p class="upnext-title">${esc(window.KinoSeries.nameOf(t, after[0]))} · ${tr('Épisode {x}',{x:after[1]})}</p>
         <p class="upnext-count" aria-live="polite"></p></div>
-        <button class="btn glass glass--prime" type="button" data-p="next" data-focus>Lire maintenant</button>
+        <button class="btn glass glass--prime" type="button" data-p="next" data-focus>${tr('Lire maintenant')}</button>
       </div>` : '';
     const prefs = window.KinoPrefs.read();
     const ch = window.KinoChapters.layersHTML(state.chapters, t, ep, state.dur);
     const tracks = window.KinoPrefs.startTracks(prefs);
-    return `${t.live?'<video playsinline class="film"></video><p class="stream-status" role="status">Chargement…</p>':`<div class="film" style="background-image:url('${art}')"></div>`}
+    return `${t.live?'<video playsinline class="film"></video><p class="stream-status" role="status">'+tr('Chargement…')+'</p>':`<div class="film" style="background-image:url('${art}')"></div>`}
       <div class="film-shade"></div>
       <div class="player-top">
-        <button class="round glass" type="button" data-p="close" data-focus aria-label="Retour">${ICON.back}</button>
-        <div class="player-title"><p>${state.extra ? 'Supplément · Démonstration' : state.trailer ? 'Bande-annonce' : ep ? esc(`${window.KinoSeries.nameOf(t, ep.season)} · Épisode ${ep.ep}${state.queue ? ' · Lecture aléatoire' : ''}`) : esc([t.by,window.KinoCollection.selected(t.id)?.name].filter(Boolean).join(' · '))}</p><h2>${esc(state.extra?.title || t.title)}</h2><div class="pause-info"></div>${state.sync?'<span class="sync-state" role="status">Séance commune</span>':''}</div>
+        <button class="round glass" type="button" data-p="close" data-focus aria-label="${tr('Retour')}">${ICON.back}</button>
+        <div class="player-title"><p>${state.extra ? tr('Supplément')+' · '+tr('Démonstration') : state.trailer ? tr('Bande-annonce') : ep ? esc(`${window.KinoSeries.nameOf(t, ep.season)} · ${tr('Épisode {ep}{x}',{ep:ep.ep,x:state.queue ? ' · '+tr('Lecture aléatoire') : ''})}`) : esc([t.by,window.KinoCollection.selected(t.id)?.name].filter(Boolean).join(' · '))}</p><h2>${esc(state.extra?.title || t.title)}</h2><div class="pause-info"></div>${state.sync?'<span class="sync-state" role="status">'+tr('Séance commune')+'</span>':''}</div>
         ${canCorner() || t.live ? `<div class="live-tools">
-          ${canCorner() ? `<button class="round glass" type="button" data-p="corner" data-focus aria-label="Réduire dans un coin" title="Réduire dans un coin">${ICON.corner}</button>` : ''}
-          ${t.live ? `<button class="round glass" type="button" data-focus data-p="full" aria-label="Plein écran">${ICON.full}</button>` : ''}</div>` : ''}
-        ${state.trailer ? `<button class="btn glass player-watch" type="button" data-p="watch" data-focus>${ICON.play}${t.kind === 'serie' ? 'Voir la série' : 'Voir le film'}</button>` : ''}
+          ${canCorner() ? `<button class="round glass" type="button" data-p="corner" data-focus aria-label="${tr('Réduire dans un coin')}" title="${tr('Réduire dans un coin')}">${ICON.corner}</button>` : ''}
+          ${t.live ? `<button class="round glass" type="button" data-focus data-p="full" aria-label="${tr('Plein écran')}">${ICON.full}</button>` : ''}</div>` : ''}
+        ${state.trailer ? `<button class="btn glass player-watch" type="button" data-p="watch" data-focus>${ICON.play}${t.kind === 'serie' ? tr('Voir la série') : tr('Voir le film')}</button>` : ''}
         ${together ? window.KinoTogether.playerHTML(together) : ''}
       </div>
       <div class="corner-tools">
-        <button class="corner-back" type="button" data-p="expand" data-focus aria-label="Revenir au film en grand"></button>
-        <button class="round glass" type="button" data-p="toggle" data-focus aria-label="Pause">${ICON.pause}</button>
-        ${t.live && document.pictureInPictureEnabled ? `<button class="round glass" type="button" data-p="pip" data-focus aria-label="Garder au-dessus des autres fenêtres" title="Garder au-dessus des autres fenêtres">${ICON.float}</button>` : ''}
-        <button class="round glass" type="button" data-p="close" data-focus aria-label="Arrêter le film">${ICON.x}</button>
+        <button class="corner-back" type="button" data-p="expand" data-focus aria-label="${tr('Revenir au film en grand')}"></button>
+        <button class="round glass" type="button" data-p="toggle" data-focus aria-label="${tr('Pause')}">${ICON.pause}</button>
+        ${t.live && document.pictureInPictureEnabled ? `<button class="round glass" type="button" data-p="pip" data-focus aria-label="${tr('Garder au-dessus des autres fenêtres')}" title="${tr('Garder au-dessus des autres fenêtres')}">${ICON.float}</button>` : ''}
+        <button class="round glass" type="button" data-p="close" data-focus aria-label="${tr('Arrêter le film')}">${ICON.x}</button>
         <i class="corner-line"></i>
       </div>
       <p class="subtitle" aria-live="off" ${window.KinoPrefs.subtitleAttrs(prefs)}></p>
       ${together ? window.KinoTogether.layersHTML() : ''}
       ${window.KinoCast.layersHTML()}
       <div class="player-dock glass glass--refract">
-        <div class="scrub" data-p="scrub" role="slider" tabindex="0" aria-label="Position" aria-valuemin="0">
+        <div class="scrub" data-p="scrub" role="slider" tabindex="0" aria-label="${tr('Position')}" aria-valuemin="0">
           <div class="scrub-rail"><i class="scrub-buffer"></i><i class="scrub-fill"></i></div><span class="scrub-knob"></span>
           <span class="scrub-tip"></span>
           ${ch.marks}
@@ -81,30 +81,30 @@
         <div class="dock-row">
           <div class="dock-start"><span class="time" data-el="now">0:00</span>${I.buttonHTML()}</div>
           <div class="dock-center">
-            <button class="round" type="button" data-p="rw" data-focus aria-label="Reculer de 10 secondes">${ICON.rw}</button>
-            <button class="round round--big" type="button" data-p="toggle" data-focus aria-label="Pause">${ICON.pause}</button>
-            <button class="round" type="button" data-p="ff" data-focus aria-label="Avancer de 10 secondes">${ICON.ff}</button>
+            <button class="round" type="button" data-p="rw" data-focus aria-label="${tr('Reculer de 10 secondes')}">${ICON.rw}</button>
+            <button class="round round--big" type="button" data-p="toggle" data-focus aria-label="${tr('Pause')}">${ICON.pause}</button>
+            <button class="round" type="button" data-p="ff" data-focus aria-label="${tr('Avancer de 10 secondes')}">${ICON.ff}</button>
           </div>
           <div class="dock-end">
             <span class="time" data-el="end"></span>
             ${prevBtn}${nextBtn}
             ${(state.trailer || state.extra || !state.chapters.length) ? '' : window.KinoChapters.buttonHTML()}
             ${t.live&&!state.send?"":window.KinoCast.buttonHTML()}
-            <button class="round" type="button" data-p="sheet" data-focus aria-label="Audio et sous-titres" aria-expanded="false">${ICON.subs}</button>
+            <button class="round" type="button" data-p="sheet" data-focus aria-label="${tr('Audio et sous-titres')}" aria-expanded="false">${ICON.subs}</button>
           </div>
         </div>
       </div>
       ${upNext}
       ${ch.sheet}
       ${t.live?'<div class="sheet glass live-sheet" hidden></div>':`<div class="sheet glass" hidden>
-        <div><p class="ambiance-title">Audio</p>
-          <div class="sheet-list" data-group="audio"><button type="button" data-focus aria-pressed="${tracks.audio === 'vf'}">Français · 5.1</button><button type="button" data-focus aria-pressed="${tracks.audio === 'vo'}">Version originale · Atmos</button></div></div>
-        <div><p class="ambiance-title">Sous-titres</p>
-          <div class="sheet-list" data-group="subs"><button type="button" data-focus aria-pressed="${tracks.subs === 'none'}">Aucun</button><button type="button" data-focus aria-pressed="${tracks.subs === 'fr'}">Français</button><button type="button" data-focus aria-pressed="false">Français · forcés</button></div></div>
+        <div><p class="ambiance-title">${tr('Audio')}</p>
+          <div class="sheet-list" data-group="audio"><button type="button" data-focus aria-pressed="${tracks.audio === 'vf'}">${tr('Français')} · 5.1</button><button type="button" data-focus aria-pressed="${tracks.audio === 'vo'}">${tr('Version originale')} · Atmos</button></div></div>
+        <div><p class="ambiance-title">${tr('Sous-titres')}</p>
+          <div class="sheet-list" data-group="subs"><button type="button" data-focus aria-pressed="${tracks.subs === 'none'}">${tr('Aucun')}</button><button type="button" data-focus aria-pressed="${tracks.subs === 'fr'}">${tr('Français')}</button><button type="button" data-focus aria-pressed="false">${tr('Français')} · ${tr('forcés')}</button></div></div>
       </div>`}`;
   }
 
-  const LINES = ['…', 'Tu entends ?', 'Ce n’est que la pluie.', 'Non. Écoute mieux.', 'Il est déjà trop tard pour partir.', 'Alors restons.'];
+  const LINES = ['…', tr('Tu entends ?'), tr('Ce n’est que la pluie.'), tr('Non. Écoute mieux.'), tr('Il est déjà trop tard pour partir.'), tr('Alors restons.')];
 
   function render() {
     if (!state) return;
@@ -114,7 +114,7 @@
     root.querySelector('.corner-line').style.setProperty('--pos', p.toFixed(4));
     root.querySelector('[data-el="now"]').textContent = clock(pos);
     const end = new Date(Date.now() + (dur - pos) * 1000);
-    root.querySelector('[data-el="end"]').textContent = `Fin à ${end.getHours()} h ${String(end.getMinutes()).padStart(2, '0')}`;
+    root.querySelector('[data-el="end"]').textContent = tr('Fin à {x} h {x2}',{x:end.getHours(),x2:String(end.getMinutes()).padStart(2, '0')});
     const scrub = root.querySelector('.scrub');
     scrub.setAttribute('aria-valuemax', String(Math.round(dur)));
     scrub.setAttribute('aria-valuenow', String(Math.round(pos)));
@@ -125,11 +125,11 @@
       state.lastPlaying = playing;
       state.stamp = null;
     }
-    toggles.forEach((b) => b.setAttribute('aria-label', playing ? 'Pause' : 'Lecture'));
+    toggles.forEach((b) => b.setAttribute('aria-label', playing ? tr('Pause') : tr('Lecture')));
     root.classList.toggle('is-paused', !playing);
     // On another screen, the subtitles show there, not here.
     if (!state.t.live) {
-    const subsOn = !window.KinoCast.active() && root.querySelector('[data-group="subs"] [aria-pressed="true"]')?.textContent !== 'Aucun';
+    const subsOn = !window.KinoCast.active() && root.querySelector('[data-group="subs"] [aria-pressed="true"]')?.textContent !== tr('Aucun');
     root.querySelector('.subtitle').textContent = subsOn ? LINES[Math.floor(pos / 4) % LINES.length] : '';
     root.querySelector('.subtitle').hidden = !subsOn;
     }
@@ -191,13 +191,13 @@
     state.pos = Math.min(state.dur, Math.max(0, state.pos + s));
     state.media?.seek(state.pos);
     flash(s > 0 ? '+10 s' : '−10 s');
-    state.say?.(s > 0 ? 'Tout le monde avance de 10 s' : 'Tout le monde recule de 10 s');
+    state.say?.(s > 0 ? tr('Tout le monde avance de 10 s') : tr('Tout le monde recule de 10 s'));
     render();
   }
   const setVolume = (change) => !root.classList.contains('is-casting') && flash(I.volume(root, state.media?.video, change));
   function fullscreen() {
     if (document.fullscreenElement) document.exitFullscreen();
-    else if (root.requestFullscreen) root.requestFullscreen().catch(() => flash('Plein écran indisponible'));
+    else if (root.requestFullscreen) root.requestFullscreen().catch(() => flash(tr('Plein écran indisponible')));
     else state.media?.video.webkitEnterFullscreen?.();
   }
   function flash(text) {
@@ -236,7 +236,7 @@
       if (act === 'full') fullscreen();
       if (act === 'mute') setVolume('mute');
       if (act === 'retry') { state.media.retry(); root.querySelector('.player-dock [data-p="toggle"]').focus({ preventScroll: true }); }
-      if(act==='pip')state.media.video.requestPictureInPicture().catch(()=>flash('Réduction indisponible'));
+      if(act==='pip')state.media.video.requestPictureInPicture().catch(()=>flash(tr('Réduction indisponible')));
       if (act === 'corner') shrink();
       if (act === 'close') close();
       if (act === 'toggle') toggle();
@@ -266,7 +266,7 @@
       state.pos = s;
       state.media?.seek(s);
       flash(window.KinoChapters.at(state.chapters, s).name);
-      state.say?.('Tout le monde change de chapitre');
+      state.say?.(tr('Tout le monde change de chapitre'));
       render();
     });
     root.querySelectorAll('.sheet-list').forEach((g) => g.addEventListener('click', (e) => {
@@ -299,7 +299,7 @@
     if(state.media){state.media.toggle();wake();return;}
     if (state.extra && !state.playing && state.pos >= state.dur) state.pos = 0;
     state.playing = !state.playing;
-    state.say?.(state.playing ? 'Lecture reprise pour tout le monde' : 'Pause pour tout le monde');
+    state.say?.(state.playing ? tr('Lecture reprise pour tout le monde') : tr('Pause pour tout le monde'));
     wake();
     render();
   }
@@ -405,7 +405,7 @@
     const off = list[0].getAttribute('aria-pressed') !== 'true';
     list.forEach((b, i) => b.setAttribute('aria-pressed', String(i === (off ? 0 : 1))));
     render();
-    return off ? 'Sans sous-titres' : 'Sous-titres : Français';
+    return off ? tr('Sans sous-titres') : tr('Sous-titres : Français');
   }
 
   /** The countdown card for the next episode, in the last seconds of an episode (hidden while paused). */
@@ -416,7 +416,7 @@
     const atEnd = state.pos >= state.dur;
     const show = left <= UP_NEXT_S && (state.playing || atEnd);
     if (card.hidden === show) { card.hidden = !show; if (show) wake(); }
-    if (show) card.querySelector('.upnext-count').textContent = window.KinoPrefs.read().autoNext ? `Dans ${left} s` : (atEnd ? 'À toi de choisir' : `Encore ${left} s`);
+    if (show) card.querySelector('.upnext-count').textContent = window.KinoPrefs.read().autoNext ? tr('Dans {left} s',{left}) : (atEnd ? tr('À toi de choisir') : tr('Encore {left} s',{left}));
   }
 
   function saveProgress() {
@@ -525,7 +525,7 @@
         if(state)close();
         const p=document.createElement('p');
         p.className='live-message btn glass';p.setAttribute('role','alert');
-        p.textContent='Ce titre est indisponible. Réessaie dans un instant.';
+        p.textContent=tr('Ce titre est indisponible. Réessaie dans un instant.');
         document.body.append(p);setTimeout(()=>p.remove(),4000);return;
       }
     }
@@ -562,7 +562,7 @@
     if (opts.trailer) { ep = null; dur = TRAILER_S; pos = 0; after = null; }
     const together = opts.together?.length ? opts.together : null;
     state = { t, ep, after, before, queue: opts.queue, dur, pos, extra, extraIndex:opts.extra, playing: true, last: performance.now(), raf: 0, idle: 0, back, together, say: null, trailer: Boolean(opts.trailer), shots: 0,
-      chapters: extra ? [{n:1,at:0,name:extra.title}] : opts.trailer ? [{ n: 1, at: 0, name: 'Bande-annonce' }] : window.KinoChapters.of(dur, t.kind) };
+      chapters: extra ? [{n:1,at:0,name:extra.title}] : opts.trailer ? [{ n: 1, at: 0, name: tr('Bande-annonce') }] : window.KinoChapters.of(dur, t.kind) };
     if(t.live){
       state.sync=opts.group;
       state.send=!opts.copy&&!opts.group&&window.KinoSharing.flags().cast;

@@ -52,8 +52,8 @@
     const json = await res.json().catch(() => null);
     if (!json) throw new Error(res.status === 502 ? t('Les demandes ne sont pas activées sur ce serveur.') : t('Le service des demandes ne répond pas.'));
     // The service answers in French: a sentence the dictionary knows is shown in the interface's language.
-    if (!json.ok) throw new Error(json.error ? t(json.error) : t('La demande a échoué.'));
-    return json.data;
+    if (!json.ok) throw new Error(window.KinoI18n.heard(json.error) || t('La demande a échoué.'));
+    return window.KinoI18n.heardIn(json.data);
   }
 
   /** Whether requests and search outside the library work here (a server with the service and a TMDb key). */

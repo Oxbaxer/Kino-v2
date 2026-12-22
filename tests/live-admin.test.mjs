@@ -1,3 +1,4 @@
+import './lang.mjs';
 import {runInNewContext} from 'node:vm';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,7 +17,7 @@ test('remote arrows navigate between settings without editing a closed select',(
   const document={documentElement:{dataset:{screen:'tv'},classList:{add(){}}},
     activeElement:a,querySelector:()=>null,querySelectorAll:()=>[a,b],addEventListener(_,fn){press=fn;}};
   const source=readFileSync(new URL('../web/js/focus.js',import.meta.url),'utf8');
-  runInNewContext(source,{window:{KinoSpring:{reduced:()=>true}},document,getComputedStyle:()=>({})});
+  runInNewContext(source,{tr,trn,window:{KinoSpring:{reduced:()=>true}},document,getComputedStyle:()=>({})});
   press({target:a,key:'ArrowDown',preventDefault(){prevented=true;}});
   assert.equal(focused,'input');
   assert.ok(prevented);

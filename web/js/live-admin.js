@@ -15,7 +15,6 @@
   }
   if(typeof window==='undefined'){module.exports={modules,route,adminArg,groups};return;}
   if(!window.KinoLive)return;
-  const {t}=window.KinoI18n;
   // HTTP contract from Kino admin. Preserve status, text logs and repeated query keys.
 
 
@@ -30,12 +29,12 @@
   }
 
   function errorFor(status) {
-    if (status === 401) return new ApiError(t('Ta session a expiré : reconnecte-toi au serveur.'), status, 'auth');
-    if (status === 403) return new ApiError(t('Ton profil n’a pas les droits d’administration nécessaires pour cette action.'), status, 'forbidden');
-    if (status === 404) return new ApiError(t('Le serveur ne trouve pas cet élément : il a peut-être été supprimé entre-temps.'), status, 'server');
-    if (status === 400) return new ApiError(t('Le serveur a refusé ces valeurs. Vérifie ce que tu as saisi.'), status, 'server');
-    if (status === 503) return new ApiError(t('Le serveur est momentanément indisponible (il redémarre peut-être). Réessaie dans un instant.'), status, 'server');
-    return new ApiError(t('Le serveur a rencontré une erreur ({status}). Réessaie dans un instant.', { status }), status, 'server');
+    if (status === 401) return new ApiError(tr('Ta session a expiré : reconnecte-toi au serveur.'), status, 'auth');
+    if (status === 403) return new ApiError(tr('Ton profil n’a pas les droits d’administration nécessaires pour cette action.'), status, 'forbidden');
+    if (status === 404) return new ApiError(tr('Le serveur ne trouve pas cet élément : il a peut-être été supprimé entre-temps.'), status, 'server');
+    if (status === 400) return new ApiError(tr('Le serveur a refusé ces valeurs. Vérifie ce que tu as saisi.'), status, 'server');
+    if (status === 503) return new ApiError(tr('Le serveur est momentanément indisponible (il redémarre peut-être). Réessaie dans un instant.'), status, 'server');
+    return new ApiError(tr('Le serveur a rencontré une erreur ({status}). Réessaie dans un instant.', { status }), status, 'server');
   }
 
   /** "?a=1&b=x" from { a: 1, b: 'x' }; null / undefined are skipped, arrays repeat the key. */
@@ -57,7 +56,7 @@
     if (!text) return null;
     if (!/json/i.test(res.headers.get('content-type') || '')) return text;
     try { return JSON.parse(text); } catch {
-      throw new ApiError(t('Le serveur a envoyé une réponse illisible.'), res.status, 'server');
+      throw new ApiError(tr('Le serveur a envoyé une réponse illisible.'), res.status, 'server');
     }
   }
 
@@ -65,7 +64,7 @@
   async function api(path, { method = 'GET', body, query } = {}) {
     const server = window.KinoServer;
     const session = server?.current();
-    if (!session) throw new ApiError(t('Tu n’es connecté à aucun serveur : reconnecte-toi.'), 0, 'auth');
+    if (!session) throw new ApiError(tr('Tu n’es connecté à aucun serveur : reconnecte-toi.'), 0, 'auth');
     const headers = { Authorization: server.authorization(), Accept: 'application/json, text/plain;q=0.9, */*;q=0.5' };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     let res;
@@ -74,7 +73,7 @@
         method, headers, body: body === undefined ? undefined : JSON.stringify(body),
       });
     } catch {
-      throw new ApiError(t('Impossible de joindre le serveur. Vérifie qu’il est bien démarré et que ta connexion fonctionne.'), 0, 'network');
+      throw new ApiError(tr('Impossible de joindre le serveur. Vérifie qu’il est bien démarré et que ta connexion fonctionne.'), 0, 'network');
     }
     if (!res.ok) throw errorFor(res.status);
     return parseBody(res);
@@ -122,7 +121,7 @@
   function directory(id,esc){
     return Object.entries(groups).map(([group,ids])=>{
       const list=ids.map(key=>sections.get(key));
-      return '<section class="admin-card glass"><h2>'+esc(group)+'</h2>'+list.map(s=>
+      return '<section class="admin-card glass"><h2>'+esc(tr(group))+'</h2>'+list.map(s=>
         '<a data-focus href="#/serveur/'+s.id+'" '+(id===s.id?'aria-current="page"':'')+'>'+(s.icon||'')+esc(s.label)+'</a>').join('')+'</section>';
     }).join('');
   }
@@ -143,11 +142,11 @@
     if(!window.KinoLive.admin)return window.KinoAdmin.locked();
     const id=key==='personnes'?'users':key==='reglages'?'general':key||'overview';
     const tab=id==='overview'?'':id==='users'?'personnes':id==='general'?'reglages':'other';
-    const html=`<header class="page-head admin-head"><h1 class="page-title">Serveur</h1>
+    const html=`<header class="page-head admin-head"><h1 class="page-title">${tr('Serveur')}</h1>
       ${window.KinoAdminPeople.tabs(tab)}
-      <button class="btn glass studio-open" data-focus aria-expanded="false" aria-controls="studio-menu">Toutes les rubriques <span aria-hidden="true">⌄</span></button></header>
-      <nav id="studio-menu" class="studio-menu" aria-label="Administration" hidden></nav>
-      <div class="studio" id="adm-view" tabindex="-1" aria-busy="true">Ouverture…</div>`;
+      <button class="btn glass studio-open" data-focus aria-expanded="false" aria-controls="studio-menu">${tr('Toutes les rubriques')} <span aria-hidden="true">⌄</span></button></header>
+      <nav id="studio-menu" class="studio-menu" aria-label="${tr('Administration')}" hidden></nav>
+      <div class="studio" id="adm-view" tabindex="-1" aria-busy="true">${tr('Ouverture…')}</div>`;
     return {html,async mount(view,_set,signal){
       const pane=view.querySelector('.studio'),menu=view.querySelector('.studio-menu'),open=view.querySelector('.studio-open');
       const isCurrent=()=>!signal.aborted&&pane.isConnected&&window.KinoLive.admin;
@@ -161,7 +160,7 @@
       try{
         await (ready??=load());
       }catch{
-        if(isCurrent())pane.innerHTML='<p>Impossible de charger les outils du serveur.</p><button class="btn glass" data-focus onclick="location.reload()">Réessayer</button>';
+        if(isCurrent())pane.innerHTML='<p>'+tr('Impossible de charger les outils du serveur.')+'</p><button class="btn glass" data-focus onclick="location.reload()">'+tr('Réessayer')+'</button>';
         return;
       }
       if(!isCurrent())return;
@@ -188,7 +187,7 @@
         menu.querySelector('[href="#/serveur/requests"]').append(count);
       }).catch(()=>{});
       const section=sections.get(id);
-      if(!section){pane.textContent='Rubrique introuvable.';toggle(true);return;}
+      if(!section){pane.textContent=tr('Rubrique introuvable.');toggle(true);return;}
       pane.dataset.section=id;
       if(tab==='other'||arg){
         const header=view.querySelector('.admin-tabs');
@@ -200,9 +199,9 @@
         const note=document.createElement('p');
         note.className='studio-note';
         note.textContent=['update','programs'].includes(id)?
-          'Laboratoire · Les mises à jour et les retours en arrière sont désactivés pour protéger ton installation.':
-          id==='backup'?'Laboratoire · Les sauvegardes concernent uniquement les données de test.':
-          'Laboratoire · Les services externes sont déconnectés. Certaines informations peuvent manquer.';
+          tr('Laboratoire')+' · '+tr('Les mises à jour et les retours en arrière sont désactivés pour protéger ton installation.'):
+          id==='backup'?tr('Laboratoire')+' · '+tr('Les sauvegardes concernent uniquement les données de test.'):
+          tr('Laboratoire')+' · '+tr('Les services externes sont déconnectés. Certaines informations peuvent manquer.');
         pane.before(note);
       }
       if(document.documentElement.dataset.screen==='tv'&&document.activeElement===view)open.focus();
@@ -214,7 +213,7 @@
       catch(err){if(isCurrent())pane.innerHTML=ui.error(err);}
       finally{
         if(lab&&id==='programs'&&pane.querySelector('.adm-error')){
-          pane.innerHTML=ui.header({title:'Programmes'})+ui.card({title:'Installation protégée',body:'Le serveur de test ne peut ni consulter ni modifier les programmes de ton installation.'});
+          pane.innerHTML=ui.header({title:tr('Programmes')})+ui.card({title:tr('Installation protégée'),body:tr('Le serveur de test ne peut ni consulter ni modifier les programmes de ton installation.')});
         }
         pane.removeAttribute('aria-busy');
       }

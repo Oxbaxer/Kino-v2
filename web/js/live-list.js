@@ -2,7 +2,7 @@
 // the order chosen by dragging stays on this device (mylist.js).
 (function(){
   'use strict';
-  const NAME='À voir';
+  const NAME=tr('À voir');
   /** The order kept here, without what left the server's list, then what was added elsewhere. */
   function merge(order,server){
     const kept=order.filter(id=>server.includes(id));
@@ -68,7 +68,7 @@
     known=[...after];
     queue=queue.then(()=>push(change)).catch(async()=>{
       await fetchList();
-      live.say('Ta liste n’a pas pu être enregistrée sur le serveur. Réessaie dans un instant.');
+      live.say(tr('Ta liste n’a pas pu être enregistrée sur le serveur. Réessaie dans un instant.'));
       dispatchEvent(new Event('kino:list'));
       dispatchEvent(new Event('kino:refreshed'));
     });
@@ -84,7 +84,7 @@
       const add=local.filter(id=>!known.includes(id));
       known=all;
       queue=queue.then(()=>add.length?push({add,remove:[]}):null).then(()=>S.write('kino2.list.shared',true))
-        .catch(()=>live.say('Ta liste n’a pas encore pu être copiée sur le serveur. Kino réessaiera.'));
+        .catch(()=>live.say(tr('Ta liste n’a pas encore pu être copiée sur le serveur. Kino réessaiera.')));
       return all;
     }
     return merge(order,known);

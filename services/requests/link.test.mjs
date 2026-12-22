@@ -1,7 +1,7 @@
 // Tests of the stack linking helpers: node --test services/requests
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { apiKeyOf, seedingPrefs, withDeleteEvents, withFields } from "./link.mjs";
+import { apiKeyOf, nextLinkMs, seedingPrefs, withDeleteEvents, withFields } from "./link.mjs";
 
 test("the server is also told when Radarr / Sonarr see a file or a title deleted, where they support it", () => {
   const sonarr = { name: "Kino serveur", onDownload: true, onEpisodeFileDelete: false, supportsOnEpisodeFileDelete: true, onSeriesDelete: false, supportsOnSeriesDelete: true };
@@ -9,6 +9,13 @@ test("the server is also told when Radarr / Sonarr see a file or a title deleted
   const radarr = { onMovieFileDelete: false, supportsOnMovieFileDelete: true, onMovieDelete: false, supportsOnMovieDelete: false };
   assert.deepEqual(withDeleteEvents(radarr), { ...radarr, onMovieFileDelete: true });
   assert.equal(withDeleteEvents({ onDownload: true }).onMovieDelete, undefined);   // unknown events never added
+});
+
+test("the programs are linked again soon while they start, then every half hour, even if one never answers", () => {
+  assert.equal(nextLinkMs(1), 15_000);
+  assert.equal(nextLinkMs(40), 15_000);
+  assert.equal(nextLinkMs(0), 30 * 60_000);
+  assert.equal(nextLinkMs(41), 30 * 60_000);
 });
 
 test("apiKeyOf reads the key of a Servarr config.xml", () => {

@@ -20,12 +20,12 @@
     while(light(accent)<.56)accent=accent.map(v=>v+(255-v)*.12+.5);
     return {id:'kino2',accent:hex(accent.map(v=>Math.min(255,v))),shade:hex((rgb(palette[0])||[20,16,14]).map(v=>v*.1))};
   }
-  const SHORT={0:'Auto',10:'1080p',4:'720p',1.5:'Éco'};
+  const SHORT={0:tr('Auto'),10:'1080p',4:'720p',1.5:tr('Éco')};
   function payload({title,eyebrow,byline,palette,info,settings,at,limit,prefs,chapters,hasNext,hasPrev,mini,headers}){
     const local=info.mode==='local';
     const {qualities}=typeof window==='undefined'?require('./live-media.js'):window.KinoLiveMedia;
     const list=local?[]:qualities(info.sourceWidth,limit).map(q=>({mbit:q.index/1e6,short:SHORT[q.index/1e6],label:q.label}));
-    const quality=list.find(q=>q.mbit*1e6===settings.maxBitrate)||list[0]||{mbit:0,short:'Auto'};
+    const quality=list.find(q=>q.mbit*1e6===settings.maxBitrate)||list[0]||{mbit:0,short:tr('Auto')};
     const audio=info.audioTracks.find(a=>a.index===settings.audioIndex)||info.audioTracks[0];
     const sub=info.subtitleTracks.find(s=>s.index===settings.subtitleIndex);
     const named=t=>({index:t.index,label:t.label,lang:t.lang||''});
@@ -44,8 +44,8 @@
   function castChoices(kinos,chromecasts,google){
     const hint=label=>({kind:'info',id:'',name:'',label});
     return [
-      ...(kinos.length?kinos.map(k=>({kind:'cast-plus',id:k.sessionId,name:k.name,label:k.name+' · qualité d’origine'})):[hint('Ouvre Kino sur ta télé pour l’envoyer là-bas')]),
-      ...(chromecasts.length?chromecasts.map(c=>({kind:'cast-classic',id:c.id,name:c.name,label:c.name+' · Chromecast'})):google?[hint('Aucun Chromecast trouvé sur ce Wi-Fi')]:[])];
+      ...(kinos.length?kinos.map(k=>({kind:'cast-plus',id:k.sessionId,name:k.name,label:k.name+' · '+tr('qualité d’origine')})):[hint(tr('Ouvre Kino sur ta télé pour l’envoyer là-bas'))]),
+      ...(chromecasts.length?chromecasts.map(c=>({kind:'cast-classic',id:c.id,name:c.name,label:c.name+' · Chromecast'})):google?[hint(tr('Aucun Chromecast trouvé sur ce Wi-Fi'))]:[])];
   }
   /** What the Back button does now. locked: the sign-in pages, which have nothing behind them. */
   function backStep({saver,dialog,layer,route,pages,locked}){
@@ -93,7 +93,7 @@
     try{stream=copy?await window.KinoCopies.local(copy):await M.prepare(t,ep,opts.restart,{...opts,profile:opts.profile||'native'});}
     catch{
       if(id!==seq)return;
-      live.say('Ce titre est indisponible. Réessaie dans un instant.');
+      live.say(tr('Ce titre est indisponible. Réessaie dans un instant.'));
       if(session){home();app.stop();}
       return;
     }
@@ -112,8 +112,8 @@
     session={t,ep,item,info,settings,opts,back,after,before,copy,profile:opts.profile||'native',pos:at,dur:info.durationTicks/1e7||item.seconds||0,mini:!!opts.corner,started:false};
     const token=window.KinoServer.current()?.token;
     app.play(JSON.stringify(payload({
-      title:ep?ep.title:t.title,eyebrow:ep?t.title+' · '+(ep.season?'S'+ep.season+' · É'+ep.ep:'Bonus '+ep.ep):copy?t.by:String(t.year||''),
-      byline:!ep&&!copy&&t.by?'Un film de '+t.by:'',palette:t.palette,info,settings,at,limit:PB.allowedWidth(),prefs:window.KinoPrefs.read(),
+      title:ep?ep.title:t.title,eyebrow:ep?t.title+' · '+(ep.season?'S'+ep.season+' ·'+tr(' É')+ep.ep:tr('Bonus {ep}',{ep:ep.ep})):copy?t.by:String(t.year||''),
+      byline:!ep&&!copy&&t.by?tr('Un film de {by}',{by:t.by}):'',palette:t.palette,info,settings,at,limit:PB.allowedWidth(),prefs:window.KinoPrefs.read(),
       chapters:stream.chapters,hasNext:after,hasPrev:before,mini:opts.corner,
       headers:token&&!copy?{Authorization:PB.authHeader(token)}:{}})));
     front();
@@ -168,7 +168,7 @@
     if(s.copy){
       finish();
       app.stop();
-      window.KinoDownloads.markBroken(s.item.id,'Cette copie ne se lit pas. Retire-la, puis télécharge-la à nouveau.');
+      window.KinoDownloads.markBroken(s.item.id,tr('Cette copie ne se lit pas. Retire-la, puis télécharge-la à nouveau.'));
       location.hash='#/telecharges';
       return;
     }
@@ -181,7 +181,7 @@
     let chromecasts=[];
     try{chromecasts=JSON.parse(app.getCastDevices?.()||'[]');}catch{/* none */}
     if(session)app.showCastChoices(JSON.stringify(allowed?castChoices(kinos,chromecasts,app.isClassicCastAvailable?.()):
-      [{kind:'info',id:'',name:'',label:'La diffusion n’est pas permise sur ce profil'}]));
+      [{kind:'info',id:'',name:'',label:tr('La diffusion n’est pas permise sur ce profil')}]));
   }
   /** The film goes on on another screen; a small bar over the pages stays its remote control. */
   async function send(kind,id,name){
@@ -192,24 +192,24 @@
     try{
       if(kind==='cast-plus'){
         await plus.sendPlay(id,{itemId:s.item.id,startTicks,audioIndex,subtitleIndex});
-        remote(name,title,command=>plus.sendCommand(id,{pause:'Pause',play:'Unpause',stop:'Stop'}[command]));
+        remote(name,title,command=>plus.sendCommand(id,{pause:tr('Pause'),play:'Unpause',stop:'Stop'}[command]));
       }else{
         const info=await PB.getPlaybackInfo(s.item.id,{...M.options(s.t),audioIndex,subtitleIndex,startTicks,profile:'cast'});
         app.startClassicCast(JSON.stringify({routeId:id,url:info.url,mimeType:info.mimeType||'video/mp4',title,subtitle:'',image:s.t.poster||'',startMs:Math.round(s.pos*1000)}));
         remote(name,title,async command=>app.controlClassicCast(command));
       }
-    }catch{live.say('Cet écran ne répond pas. Vérifie sa connexion.');}
+    }catch{live.say(tr('Cet écran ne répond pas. Vérifie sa connexion.'));}
   }
   function remote(name,title,command){
     document.querySelector('.screen-remote')?.remove();
     const bar=document.createElement('section');
     bar.className='screen-remote glass';
-    bar.setAttribute('aria-label','Télécommande');
-    bar.innerHTML='<p><small>Sur '+esc(name)+'</small><b>'+esc(title)+'</b></p><button type="button" class="btn glass" data-focus data-toggle>Pause</button><button type="button" class="btn glass" data-focus data-stop>Arrêter</button>';
+    bar.setAttribute('aria-label',tr('Télécommande'));
+    bar.innerHTML='<p><small>'+tr('Sur {name}',{name:esc(name)})+'</small><b>'+esc(title)+'</b></p><button type="button" class="btn glass" data-focus data-toggle>'+tr('Pause')+'</button><button type="button" class="btn glass" data-focus data-stop>'+tr('Arrêter')+'</button>';
     let paused=false;
     const toggle=bar.querySelector('[data-toggle]');
-    const failed=()=>live.say('Cet écran ne répond pas. Vérifie sa connexion.');
-    toggle.onclick=()=>command(paused?'play':'pause').then(()=>{paused=!paused;toggle.textContent=paused?'Reprendre':'Pause';}).catch(failed);
+    const failed=()=>live.say(tr('Cet écran ne répond pas. Vérifie sa connexion.'));
+    toggle.onclick=()=>command(paused?'play':'pause').then(()=>{paused=!paused;toggle.textContent=paused?tr('Reprendre'):tr('Pause');}).catch(failed);
     bar.querySelector('[data-stop]').onclick=()=>{bar.remove();command('stop').catch(failed);};
     document.body.append(bar);
   }
@@ -251,7 +251,7 @@
         if(!(window.KinoPrefs.read().autoNext&&jump(1)))home(true);
         break;
       case 'open-cast':screens();break;
-      case 'cast-plus':case 'cast-classic':if(ev.id)send(ev.type,String(ev.id),String(ev.name||'l’autre écran'));break;
+      case 'cast-plus':case 'cast-classic':if(ev.id)send(ev.type,String(ev.id),String(ev.name||tr('l’autre écran')));break;
       case 'closed':seq++;home();break;
     }
   };

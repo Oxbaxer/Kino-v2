@@ -1,3 +1,4 @@
+import './lang.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {runInNewContext} from 'node:vm';
@@ -18,7 +19,7 @@ function fixture(state){
     requests.push([url,options.method]);
     return {ok:true,json:async()=>({ok:true,data:{state,note:'<guest>'}})};
   };
-  runInNewContext(source,{window,document,location,fetch});
+  runInNewContext(source,{tr,trn,KinoI18n,window,document,location,fetch});
   return {view,window,requests,account:window.KinoAccount};
 }
 for(const state of ['open','expired','used']){

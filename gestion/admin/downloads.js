@@ -330,12 +330,15 @@
     }
   }
 
+  /** The service ends a whole season's title with « · saison 1 »: only that part is put in the interface's language. */
+  const withSeason = (items) => (items || []).map((d) => ({ ...d, title: String(d.title).replace(/saison \d+$/, (part) => window.KinoI18n.heard(part)) }));
+
   // ---------- Actions ----------
 
   async function refresh(view) {
     const out = await R.downloads.list();
     if (!view.isConnected) return;
-    state.items = out.items || [];
+    state.items = withSeason(out.items);
     state.vpn = out.vpn;
     state.speedMode = out.speedMode ?? state.speedMode;
     state.freeGb = out.freeGb ?? state.freeGb;
@@ -482,7 +485,7 @@
       const [out, settings] = await Promise.all([R.downloads.list(), R.settings().catch(() => null)]);
       if (!ctx.isCurrent()) return;
       state = {
-        items: out.items || [],
+        items: withSeason(out.items),
         vpn: out.vpn,
         speedMode: out.speedMode ?? null,
         freeGb: out.freeGb ?? settings?.freeGb ?? null,

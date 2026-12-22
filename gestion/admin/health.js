@@ -15,7 +15,7 @@
   const GROUPS = [
     [t('Le serveur'), ['server', 'update', 'libraries', 'disk', 'data-disk', 'tasks', 'backup', 'temporary']],
     [t('Les services de Kino'), ['keys', 'key-omdb', 'key-tmdb', 'key-kino', 'ratings']],
-    [t('Téléchargements'), ['downloads', 'downloads-space', 'radarr', 'sonarr', 'vpn']],
+    [t('Téléchargements'), ['downloads', 'downloads-space', 'request-folders', 'radarr', 'sonarr', 'vpn']],
     [t('Accès'), ['secure', 'remote']],
   ];
 
@@ -24,7 +24,7 @@
     try {
       const res = await fetch(path, { headers: { 'X-Kino-Token': window.KinoServer.current()?.token || '' } });
       const json = await res.json();
-      return json?.ok ? json.data : null;
+      return json?.ok ? window.KinoI18n.heardIn(json.data) : null;
     } catch {
       return null;
     }
@@ -61,7 +61,7 @@
       H.server(d.info), H.update(d.update), H.libraries(d.folders), ...H.storage(d.storage), H.tasks(d.tasks), H.backup(d.backups, Date.now(), d.autoBackup), H.temporary(d.temporary),
       ...H.keys(d.keys, { ratingsOn, requestsInstalled: Boolean(d.health) }),
       H.ratings(window.KinoRatings?.status?.() || null, { ratingsOn }),
-      ...H.downloads(d.health, d.details),
+      ...H.downloads(d.health, d.details), ...H.requestFolders(d.health, d.folders),
       H.secure(location), H.remote(d.keys, d.remoteOk),
     ];
   }

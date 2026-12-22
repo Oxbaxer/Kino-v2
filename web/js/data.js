@@ -96,11 +96,11 @@
   const pick = (...ids) => ids.map(byId).filter(Boolean);
 
   const rows = [
-    { id: 'resume', title: 'Reprendre', items: titles.filter((t) => t.progress) },
-    { id: 'tonight', title: 'Pour ce soir', items: pick('her', 'amelie', 'moonlight', 'portrait', 'playtime', 'chihiro', 'paris') },
-    { id: 'recent', title: 'Ajoutés récemment', items: pick('dune', 'parasite', 'arrival', 'akira', 'stalker', 'mulholland', 'drive') },
-    { id: 'series', title: 'Séries', items: titles.filter((t) => t.kind === 'serie') },
-    { id: 'classics', title: 'Grands classiques', items: pick('stalker', 'playtime', 'paris', 'mood', 'akira', 'mulholland') },
+    { id: 'resume', title: tr('Reprendre'), items: titles.filter((t) => t.progress) },
+    { id: 'tonight', title: tr('Pour ce soir'), items: pick('her', 'amelie', 'moonlight', 'portrait', 'playtime', 'chihiro', 'paris') },
+    { id: 'recent', title: tr('Ajoutés récemment'), items: pick('dune', 'parasite', 'arrival', 'akira', 'stalker', 'mulholland', 'drive') },
+    { id: 'series', title: tr('Séries'), items: titles.filter((t) => t.kind === 'serie') },
+    { id: 'classics', title: tr('Grands classiques'), items: pick('stalker', 'playtime', 'paris', 'mood', 'akira', 'mulholland') },
   ];
 
   /** How far the profile in use is in a title (0 to 1). The demo's progress belongs to the owner's profile. */

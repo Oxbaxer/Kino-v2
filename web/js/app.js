@@ -273,7 +273,7 @@
     addEventListener('hashchange',()=>{
       if(html.classList.contains('account-only')||mode()!=='app')location.reload();
     });
-    view.innerHTML='<section class="page-head">Ouverture de ta bibliothèque…</section>';
+    view.innerHTML='<section class="page-head">'+tr('Ouverture de ta bibliothèque…')+'</section>';
     window.KinoLive.load({identityOnly:target!=='app'}).then(()=>{
       if(requested!==location.hash)return location.reload();
       if(target!=='app')return account.show(view,target);
@@ -281,7 +281,7 @@
     }).catch(err=>{
       if((err.kind==='network'||(err.kind==='server'&&/50[234]/.test(err.message)))&&target==='app'&&window.KinoCopies.restore()){render();return;}
       if(err.kind==='auth'||err.message==='auth')return account.show(view,account.entry(location.hash,false));
-      view.innerHTML='<section class="profiles"><h1 class="profiles-title">Bibliothèque indisponible</h1><a class="btn glass glass--prime" href="/">Réessayer</a></section>';
+      view.innerHTML='<section class="profiles"><h1 class="profiles-title">'+tr('Bibliothèque indisponible')+'</h1><a class="btn glass glass--prime" href="/">'+tr('Réessayer')+'</a></section>';
     });
     addEventListener('kino:refreshed',render);
   }else{

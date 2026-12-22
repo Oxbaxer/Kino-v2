@@ -96,8 +96,8 @@
     }
     const json = await res.json().catch(() => null);
     if (!json) return null;
-    if (!json.ok) throw new Error(json.error || t('La demande a échoué.'));
-    return json.data;
+    if (!json.ok) throw new Error(root.KinoI18n.heard(json.error) || t('La demande a échoué.'));
+    return root.KinoI18n.heardIn(json.data);
   }
 
   const day = (iso) => (Number.isFinite(Date.parse(iso)) ? new Intl.DateTimeFormat(root.KinoI18n.locale, { dateStyle: 'long' }).format(new Date(iso)) : '');

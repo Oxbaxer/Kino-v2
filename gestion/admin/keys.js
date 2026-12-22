@@ -54,8 +54,8 @@
     }
     const json = await res.json().catch(() => null);
     if (!json) throw failure(t('Le service des clés n’est pas encore démarré sur ce serveur.'), true);
-    if (!json.ok) throw failure(json.error || t('La demande a échoué.'));
-    return json.data;
+    if (!json.ok) throw failure(window.KinoI18n.heard(json.error) || t('La demande a échoué.'));
+    return window.KinoI18n.heardIn(json.data);
   }
 
   function failure(message, missing = false) {

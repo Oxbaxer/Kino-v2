@@ -29,7 +29,7 @@
 
   function clock() {
     const d = new Date();
-    el().querySelector('.saver-clock').textContent = `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`;
+    el().querySelector('.saver-clock').textContent = tr('{x} h {x2}',{x:d.getHours(),x2:String(d.getMinutes()).padStart(2, '0')});
   }
 
   function slide() {
@@ -45,7 +45,7 @@
     const copy = el().querySelector('.saver-copy');
     copy.classList.remove('is-in');
     setTimeout(() => {
-      copy.innerHTML = `<p class="saver-by">${[t.by && `${t.kind === 'serie' ? 'Une série de' : 'Un film de'} ${esc(t.by)}`, t.year].filter(Boolean).join(' · ')}</p>
+      copy.innerHTML = `<p class="saver-by">${[t.by && `${t.kind === 'serie' ? tr('Une série de') : tr('Un film de')} ${esc(t.by)}`, t.year].filter(Boolean).join(' · ')}</p>
         <p class="saver-title">${esc(t.title)}</p><p class="saver-line">${esc(t.line)}</p>`;
       copy.classList.add('is-in');
     }, el().classList.contains('is-on') ? 700 : 0);

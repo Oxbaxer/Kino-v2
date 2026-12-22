@@ -50,8 +50,8 @@
     }
     const json = await res.json().catch(() => null);
     if (!json) return null;
-    if (!json.ok) throw new Error(json.error || t('La demande a échoué.'));
-    return json.data;
+    if (!json.ok) throw new Error(window.KinoI18n.heard(json.error) || t('La demande a échoué.'));
+    return window.KinoI18n.heardIn(json.data);
   }
 
   /** « main · a1b2c3d », or « figée sur une version » when a git copy was taken back to an older one. */

@@ -2,7 +2,7 @@
 // node --test gestion/tests
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import '../i18n.js';
+import '../../web/js/i18n.js';
 
 const store = new Map();
 globalThis.localStorage = {

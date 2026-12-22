@@ -12,17 +12,17 @@
   const TOAST_MS = 4200;
   const CHECK_MS = 1400;
 
-  const REASONS = ['Déjà dans la bibliothèque', 'Introuvable en bonne qualité', 'Pas pour cette maison'];
+  const REASONS = [tr('Déjà dans la bibliothèque'), tr('Introuvable en bonne qualité'), tr('Pas pour cette maison')];
   const HEALTH = [
-    ['Serveur', 'Répond normalement'],
-    ['Téléchargements', 'Passent par le VPN'],
-    ['Accès à distance', 'Ouvert, certificat valable 71 jours'],
-    ['Sauvegarde', 'Faite cette nuit à 3 h 00'],
-    ['Conversion vidéo', 'Carte graphique utilisée'],
+    [tr('Serveur'), tr('Répond normalement')],
+    [tr('Téléchargements'), tr('Passent par le VPN')],
+    [tr('Accès à distance'), tr('Ouvert, certificat valable 71 jours')],
+    [tr('Sauvegarde'), tr('Faite cette nuit à 3 h 00')],
+    [tr('Conversion vidéo'), tr('Carte graphique utilisée')],
   ];
   const WATCHING = [
-    { who: 'Sam', where: 'Télé du salon', id: 'dune', p: 0.46, how: 'Image d’origine · 4K HDR' },
-    { who: 'Alex', where: 'Téléphone, en 4G', id: 'frieren', p: 0.71, how: 'Adaptée au réseau · 720p' },
+    { who: 'Sam', where: tr('Télé du salon'), id: 'dune', p: 0.46, how: tr('Image d’origine')+' · 4K HDR' },
+    { who: 'Alex', where: tr('Téléphone, en 4G'), id: 'frieren', p: 0.71, how: tr('Adaptée au réseau')+' · 720p' },
   ];
 
   // In memory: the demo starts the same each time the page opens.
@@ -30,23 +30,23 @@
     return {
       pending: [
         { id: 'c-perfectdays', who: 'Sam', when: 'il y a 12 min', open: false },
-        { id: 'c-andor', who: 'Alex', when: 'hier', open: false, seasons: 'Saison 2' },
+        { id: 'c-andor', who: 'Alex', when: tr('hier'), open: false, seasons: tr('Saison 2') },
       ],
       downloads: [
         { id: 'c-ghost', p: 0.64, speed: 8.4 },
-        { id: 'c-slowhorses', p: 0.18, speed: 5.1, seasons: 'Saison 4' },
+        { id: 'c-slowhorses', p: 0.18, speed: 5.1, seasons: tr('Saison 4') },
       ],
     };
   }
 
   /** The one sentence at the top. */
   function statusText(pending, problems) {
-    if (problems) return { tone: 'warn', text: problems === 1 ? 'Une chose à regarder' : `${problems} choses à regarder` };
-    if (!pending) return { tone: 'good', text: 'Tout va bien' };
-    return { tone: 'good', text: `Tout va bien · ${pending === 1 ? 'une demande attend' : `${pending} demandes attendent`} ta réponse` };
+    if (problems) return { tone: 'warn', text: problems === 1 ? tr('Une chose à regarder') : tr('{problems} choses à regarder',{problems}) };
+    if (!pending) return { tone: 'good', text: tr('Tout va bien') };
+    return { tone: 'good', text: `${tr('Tout va bien')} · ${tr('{x} ta réponse',{x:pending === 1 ? tr('une demande attend') : tr('{pending} demandes attendent',{pending})})}` };
   }
 
-  const hm = (min) => (min >= 60 ? `${Math.floor(min / 60)} h ${String(Math.round(min % 60)).padStart(2, '0')}` : `${Math.max(1, Math.round(min))} min`);
+  const hm = (min) => (min >= 60 ? tr('{x} h {x2}',{x:Math.floor(min / 60),x2:String(Math.round(min % 60)).padStart(2, '0')}) : `${Math.max(1, Math.round(min))} min`);
   const titleOf = (id) => K.byId(id) || window.KinoData.byId(id);
 
   function watchingHTML() {
@@ -54,7 +54,7 @@
       const t = window.KinoData.byId(w.id);
       return `<li class="admin-watch">
           <img src="${poster(t)}" alt="" width="40" height="60">
-          <div><strong>${esc(w.who)}</strong> regarde <em>${esc(t.title)}</em>
+          <div><strong>${esc(w.who)}</strong> ${tr('regarde')} <em>${esc(t.title)}</em>
             <span class="admin-sub">${esc(w.where)} · ${esc(w.how)}</span>
             <span class="progress"><i style="--p:${w.p}"></i></span></div>
         </li>`;
@@ -67,15 +67,15 @@
         <img class="admin-poster" src="${poster(t)}" alt="" width="56" height="84">
         <div class="admin-row-text">
           <strong>${esc(t.title)}</strong>${r.seasons ? ` <span class="admin-tag">${esc(r.seasons)}</span>` : ''}
-          <span class="admin-sub">Demandé par ${esc(r.who)}, ${esc(r.when)} · ${t.year}</span>
+          <span class="admin-sub">${tr('Demandé par {who}, {when}',{who:esc(r.who),when:esc(r.when)})} · ${t.year}</span>
           <div class="admin-reasons" ${r.open ? '' : 'hidden'}>
-            <span class="admin-sub">Pourquoi ? ${esc(r.who)} le verra.</span>
+            <span class="admin-sub">${tr('Pourquoi ? {who} le verra.',{who:esc(r.who)})}</span>
             ${REASONS.map((x) => `<button type="button" class="filter" data-reason="${esc(x)}" data-focus>${esc(x)}</button>`).join('')}
           </div>
         </div>
         <div class="admin-row-actions">
-          <button class="btn glass glass--prime" type="button" data-approve>Valider</button>
-          <button class="btn glass" type="button" data-refuse aria-expanded="${r.open}">Refuser</button>
+          <button class="btn glass glass--prime" type="button" data-approve>${tr('Valider')}</button>
+          <button class="btn glass" type="button" data-refuse aria-expanded="${r.open}">${tr('Refuser')}</button>
         </div>
       </li>`;
   }
@@ -83,7 +83,7 @@
   function downloadRow(d) {
     const t = titleOf(d.id);
     const done = d.p >= 1;
-    const left = done ? 'Prêt · ajouté à la bibliothèque' : `${Math.round(d.p * 100)} % · ${d.speed.toFixed(1).replace('.', ',')} Mo/s · encore ${hm((1 - d.p) * 40)}`;
+    const left = done ? tr('Prêt')+' · '+tr('ajouté à la bibliothèque') : `${Math.round(d.p * 100)} % · ${tr('{x} Mo/s',{x:d.speed.toFixed(1).replace('.', tr(','))})} · ${tr('encore {x}',{x:hm((1 - d.p) * 40)})}`;
     return `<li class="admin-row admin-dl${done ? ' is-done' : ''}" data-dl="${d.id}">
         <img class="admin-poster" src="${poster(t)}" alt="" width="56" height="84">
         <div class="admin-row-text">
@@ -101,43 +101,43 @@
     const films = lib.filter((t) => t.kind === 'film').length;
     const series = lib.length - films;
     const html = `<header class="page-head admin-head">
-        <h1 class="page-title">Serveur</h1>
+        <h1 class="page-title">${tr('Serveur')}</h1>
         ${window.KinoAdminPeople.tabs('')}
         <p class="admin-status is-${st.tone}" data-status role="status"><span class="admin-dot" aria-hidden="true"></span><span data-status-text>${st.text}</span></p>
-        <button type="button" class="btn glass pending-jump" data-focus ${s.pending.length ? "" : "hidden"}>Voir les demandes ↓</button>
+        <button type="button" class="btn glass pending-jump" data-focus ${s.pending.length ? "" : "hidden"}>${tr('Voir les demandes ↓')}</button>
       </header>
       <div class="admin-grid">
         <section class="admin-card glass" aria-labelledby="a-lib">
-          <h2 id="a-lib">Bibliothèque</h2>
-          <p class="admin-big">${films} films · ${series} séries</p>
-          <div class="admin-meter" role="meter" aria-valuemin="0" aria-valuemax="4" aria-valuenow="3.1" aria-label="Place utilisée sur le disque"><i style="--p:.775"></i></div>
-          <p class="admin-sub">3,1 To utilisés sur 4 To · il reste la place pour environ 90 films en 4K.</p>
+          <h2 id="a-lib">${tr('Bibliothèque')}</h2>
+          <p class="admin-big">${tr('{films} films',{films})} · ${tr('{series} séries',{series})}</p>
+          <div class="admin-meter" role="meter" aria-valuemin="0" aria-valuemax="4" aria-valuenow="3.1" aria-label="${tr('Place utilisée sur le disque')}"><i style="--p:.775"></i></div>
+          <p class="admin-sub">${tr('3,1 To utilisés sur 4 To')} · ${tr('il reste la place pour environ 90 films en 4K.')}</p>
         </section>
         <section class="admin-card glass" aria-labelledby="a-now">
-          <h2 id="a-now">En ce moment</h2>
+          <h2 id="a-now">${tr('En ce moment')}</h2>
           <ul class="admin-list">${watchingHTML()}</ul>
         </section>
         <section class="admin-card glass" aria-labelledby="a-health">
-          <h2 id="a-health">État</h2>
+          <h2 id="a-health">${tr('État')}</h2>
           <ul class="admin-list admin-health">${HEALTH.map(([n, d]) => `<li><span class="admin-dot" aria-hidden="true"></span><strong>${n}</strong><span class="admin-sub">${d}</span></li>`).join('')}</ul>
         </section>
         <section class="admin-card glass" aria-labelledby="a-up">
-          <h2 id="a-up">Mises à jour</h2>
-          <p class="admin-big">Kino est à jour</p>
-          <p class="admin-sub" data-checked>Version 2026.12.20 · vérifié il y a 3 h</p>
-          <button class="btn glass" type="button" data-check>Vérifier maintenant</button>
+          <h2 id="a-up">${tr('Mises à jour')}</h2>
+          <p class="admin-big">${tr('Kino est à jour')}</p>
+          <p class="admin-sub" data-checked>Version 2026.12.20 · ${tr('vérifié il y a 3 h')}</p>
+          <button class="btn glass" type="button" data-check>${tr('Vérifier maintenant')}</button>
         </section>
       </div>
       <section class="admin-section" aria-labelledby="a-pending">
-        <h2 class="shelf-title" id="a-pending">Demandes à valider <span class="wishes-count" data-pending-count>${s.pending.length}</span></h2>
+        <h2 class="shelf-title" id="a-pending">${tr('Demandes à valider')} <span class="wishes-count" data-pending-count>${s.pending.length}</span></h2>
         <ul class="admin-rows" data-pending>${s.pending.map(pendingRow).join('')}</ul>
-        <p class="admin-empty" data-pending-empty ${s.pending.length ? 'hidden' : ''}>Rien à valider. Les nouvelles demandes arriveront ici.</p>
+        <p class="admin-empty" data-pending-empty ${s.pending.length ? 'hidden' : ''}>${tr('Rien à valider. Les nouvelles demandes arriveront ici.')}</p>
       </section>
       <section class="admin-section" aria-labelledby="a-dl">
-        <h2 class="shelf-title" id="a-dl">Téléchargements</h2>
+        <h2 class="shelf-title" id="a-dl">${tr('Téléchargements')}</h2>
         <ul class="admin-rows" data-downloads>${s.downloads.map(downloadRow).join('')}</ul>
       </section>
-      <p class="wishes-demo">Maquette : les chiffres sont inventés et rien n’est envoyé à un vrai serveur.</p>`;
+      <p class="wishes-demo">${tr('Maquette : les chiffres sont inventés et rien n’est envoyé à un vrai serveur.')}</p>`;
     return { html, ambient: window.KinoData.byId('dune'), mount: (view, setAmbient, signal) => mount(view, s, signal) };
   }
 
@@ -205,7 +205,7 @@
           dlList.insertAdjacentHTML('afterbegin', downloadRow(d));
           dlList.firstElementChild.classList.add('is-new');
         });
-        toast(`« ${t.title} » validé : le téléchargement commence.`);
+        toast(tr('« {title} » validé : le téléchargement commence.',{title:t.title}));
       } else if (e.target.closest('[data-refuse]')) {
         r.open = !r.open;
         row.querySelector('.admin-reasons').hidden = !r.open;
@@ -214,7 +214,7 @@
       } else if (e.target.closest('[data-reason]')) {
         const why = e.target.closest('[data-reason]').dataset.reason;
         leave(r.id);
-        toast(`Refusé : ${r.who} verra « ${why} ».`);
+        toast(tr('Refusé : {who} verra « {why} ».',{who:r.who,why}));
       }
     }, { signal });
 
@@ -231,7 +231,7 @@
           continue;
         }
         row.querySelector('.progress i').style.setProperty('--p', d.p);
-        row.querySelector('[data-left]').textContent = `${Math.round(d.p * 100)} % · ${d.speed.toFixed(1).replace('.', ',')} Mo/s · encore ${hm((1 - d.p) * 40)}`;
+        row.querySelector('[data-left]').textContent = `${Math.round(d.p * 100)} % · ${tr('{x} Mo/s',{x:d.speed.toFixed(1).replace('.', tr(','))})} · ${tr('encore {x}',{x:hm((1 - d.p) * 40)})}`;
       }
     }
 
@@ -239,20 +239,20 @@
     check.addEventListener('click', () => {
       if (check.classList.contains('is-busy')) return;
       check.classList.add('is-busy');
-      check.textContent = 'Vérification…';
+      check.textContent = tr('Vérification…');
       later(() => {
         check.classList.remove('is-busy');
-        check.textContent = 'Vérifier maintenant';
-        view.querySelector('[data-checked]').textContent = 'Version 2026.12.20 · vérifié à l’instant, rien de nouveau';
+        check.textContent = tr('Vérifier maintenant');
+        view.querySelector('[data-checked]').textContent = 'Version 2026.12.20 · '+tr('vérifié à l’instant, rien de nouveau');
       }, CHECK_MS);
     }, { signal });
   }
 
   /** A profile that is not an administrator asked for this page. */
   function locked() {
-    const html = `<section class="page-head"><h1 class="page-title">Serveur</h1>
-        <p class="admin-locked">Seuls les administrateurs voient cette page. Le propriétaire du serveur peut en nommer d’autres dans Serveur › Personnes.</p>
-        <a class="btn glass" href="#/profils">Changer de profil</a></section>`;
+    const html = `<section class="page-head"><h1 class="page-title">${tr('Serveur')}</h1>
+        <p class="admin-locked">${tr('Seuls les administrateurs voient cette page. Le propriétaire du serveur peut en nommer d’autres dans Serveur › Personnes.')}</p>
+        <a class="btn glass" href="#/profils">${tr('Changer de profil')}</a></section>`;
     return { html, ambient: window.KinoData.byId('dune') };
   }
 

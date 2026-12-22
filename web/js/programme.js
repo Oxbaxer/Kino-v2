@@ -2,17 +2,17 @@
 (function () {
   'use strict';
   const themes = [
-    ['La ville en scène', 'Suis les silhouettes dans la foule. De la vitre au néon, le décor prend le premier rôle.', 'playtime amelie blade82 drive akira'],
-    ['Au seuil de l’inconnu', 'Un tunnel, une frontière, un vaisseau. Que reste-t-il de nos certitudes une fois le seuil franchi ?', 'chihiro arrival stalker'],
-    ['Les mots retenus', 'Un regard, une voix, un silence. Écoute ce que les personnages ne disent pas.', 'mood portrait her moonlight paris'],
-    ['Des vies parallèles', 'Quand une autre vie devient possible, où commence le vertige ?', 'amelie mulholland parasite her']
+    [tr('La ville en scène'), tr('Suis les silhouettes dans la foule. De la vitre au néon, le décor prend le premier rôle.'), 'playtime amelie blade82 drive akira'],
+    [tr('Au seuil de l’inconnu'), tr('Un tunnel, une frontière, un vaisseau. Que reste-t-il de nos certitudes une fois le seuil franchi ?'), 'chihiro arrival stalker'],
+    [tr('Les mots retenus'), tr('Un regard, une voix, un silence. Écoute ce que les personnages ne disent pas.'), 'mood portrait her moonlight paris'],
+    [tr('Des vies parallèles'), tr('Quand une autre vie devient possible, où commence le vertige ?'), 'amelie mulholland parasite her']
   ];
 
   function build(pool, seen, week) {
     const films = pool.filter(t => t.kind === 'film' && !t.demo);
     const directors = [...new Set(films.map(t => t.by).filter(Boolean))].map(name => ({
       name, director: true,
-      line: name === 'Denis Villeneuve' ? 'Observe la place des silhouettes face à l’immensité, puis la façon dont le son donne vie aux paysages.' : 'Retrouve les films de ta collection dans l’ordre de leur sortie.',
+      line: name === 'Denis Villeneuve' ? tr('Observe la place des silhouettes face à l’immensité, puis la façon dont le son donne vie aux paysages.') : tr('Retrouve les films de ta collection dans l’ordre de leur sortie.'),
       items: films.filter(t => t.by === name).sort((a,b) => a.year - b.year)
     }));
     const cycles = themes.map(([name,line,ids]) => ({
@@ -40,7 +40,7 @@
     const last = window.KinoStore.read(key, () => ({}));
     const active = all.find(p => p.name === last.name && last.week === week && p.next)
       || all.find(p => p.next && p.count) || all[0];
-    root.innerHTML = `<h2 class="shelf-title">Rétrospectives et cycles</h2>
+    root.innerHTML = `<h2 class="shelf-title">${tr('Rétrospectives et cycles')}</h2>
       <div class="programme-options">${all.map(p => `<button class="filter" type="button" data-focus>${esc(p.name)}</button>`).join('')}</div>
       <div class="programme-body" aria-live="polite"></div>`;
     const buttons = [...root.querySelectorAll('button')];
@@ -50,11 +50,11 @@
       const film = p.next || p.items[0];
       body.innerHTML = `<div class="programme-cover">
         <img alt="" loading="lazy" src="${backdrop(film)}">
-        <div><small>${p.director ? 'Rétrospective' : 'Cycle'} · ${p.count} / ${p.items.length} vus</small>
+        <div><small>${p.director ? tr('Rétrospective') : tr('Cycle')} · ${tr('{count} / {length} vus',{count:p.count,length:p.items.length})}</small>
         <h3>${esc(p.name)}</h3><p>${esc(p.line)}</p>
-        <a data-focus href="#/titre/${film.id}">${!p.next ? 'Revoir' : p.count ? 'Poursuivre avec' : 'Commencer par'} ${esc(film.title)}&nbsp;→</a></div>
+        <a data-focus href="#/titre/${film.id}">${!p.next ? tr('Revoir') : p.count ? tr('Poursuivre avec') : tr('Commencer par')} ${esc(film.title)}&nbsp;→</a></div>
         </div><ol>${p.items.map(t => `<li><a data-focus href="#/titre/${t.id}" ${p.next === t ? 'aria-current="step"' : ''}>
-          <span>${t.year}</span><strong>${esc(t.title)}</strong><small>${seen.has(t.id) ? 'Vu ✓' : t.mins+' min'}</small></a></li>`).join('')}</ol>`;
+          <span>${t.year}</span><strong>${esc(t.title)}</strong><small>${seen.has(t.id) ? tr('Vu ✓') : t.mins+' min'}</small></a></li>`).join('')}</ol>`;
     }
     buttons.forEach((b,i) => b.onclick = () => {
       show(all[i]);

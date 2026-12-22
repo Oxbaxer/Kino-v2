@@ -292,9 +292,19 @@ async function ensureProwlarrApp(call, name, app, appKey) {
   log(`prowlarr: sends its indexers to ${name}`);
 }
 
+const LINK_AGAIN_MS = 30 * 60_000;
+const LINK_RETRY_MS = 15_000;
+const LINK_RETRIES = 40;   // ten minutes: the first start on a slow machine
+
+/** When to link again: soon while the programs are still starting, then every half hour. */
+export function nextLinkMs(failures) {
+  return failures > 0 && failures <= LINK_RETRIES ? LINK_RETRY_MS : LINK_AGAIN_MS;
+}
+
+/** Links everything; false when qBittorrent did not answer yet. Throws when another program is not ready. */
 export async function linkStack({ seedingDays = DEFAULT_SEEDING_DAYS } = {}) {
   await seedQbittorrent();
-  await ensureSeedingLimit(seedingDays);
+  const sharing = await ensureSeedingLimit(seedingDays);
   const keys = {};
   for (const [id, app] of Object.entries(APPS)) {
     keys[id] = await readKey(id);
@@ -309,6 +319,7 @@ export async function linkStack({ seedingDays = DEFAULT_SEEDING_DAYS } = {}) {
   await ensureProwlarrApp(prowlarr, "Radarr", APPS.radarr, keys.radarr);
   await ensureProwlarrApp(prowlarr, "Sonarr", APPS.sonarr, keys.sonarr);
   log("done");
+  return sharing;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

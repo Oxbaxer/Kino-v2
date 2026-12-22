@@ -1,7 +1,7 @@
 // Kino administration: the judgement behind « État du serveur » (admin/health.js). Each check turns what the
 // server and Kino's services say into one line: a state (ok, warn, bad, off, unknown), a plain French
 // sentence, and where to fix it. Pure: no page, no network, so the tests can run it.
-// API: window.KinoHealthChecks = { server, libraries, storage, tasks, secure, keys, ratings, downloads, remote, update, backup, temporary, summary,
+// API: window.KinoHealthChecks = { server, libraries, storage, tasks, secure, keys, ratings, downloads, requestFolders, remote, update, backup, temporary, summary,
 //   seenKeys, alertOf }.
 (function (root) {
   'use strict';
@@ -153,6 +153,22 @@
     return out;
   }
 
+  // Where requests are filed when no category of the owner's takes them (services/requests/categories.mjs, BUILT_IN_ROOTS).
+  const REQUEST_FOLDERS = ['/media/Film', '/media/serie'];
+
+  /** Requested titles filed where no library looks would never show up: only a line when that is the case. */
+  function requestFolders(health, folders) {
+    if (!health || !Array.isArray(folders) || !folders.length) return [];
+    const seen = folders.flatMap((f) => (Array.isArray(f.Locations) ? f.Locations : [])).map((p) => String(p).replace(/\/+$/, ''));
+    const lost = REQUEST_FOLDERS.filter((folder) => !seen.some((p) => folder === p || folder.startsWith(`${p}/`)));
+    if (!lost.length) return [];
+    const names = lost.map((folder) => `« ${folder.split('/').pop()} »`).join(', ');
+    return [check('request-folders', t('Rangement des demandes'), 'warn',
+      n(lost.length, 'Les titres demandés vont dans le dossier {names}, qui n’est dans aucune bibliothèque : ils n’apparaîtraient pas dans Kino.',
+        'Les titres demandés vont dans les dossiers {names}, qui ne sont dans aucune bibliothèque : ils n’apparaîtraient pas dans Kino.', { names }),
+      go(t('Ajouter à une bibliothèque'), '#/admin/libraries'))];
+  }
+
   /** Remote access: `reachable` is true, false, or null when it was not tried. */
   function remote(data, reachable) {
     const title = t('Accès à distance');
@@ -244,5 +260,5 @@
     return { level: fresh.some((c) => c.state === 'bad') ? 'bad' : 'warn', count: fresh.length };
   }
 
-  root.KinoHealthChecks = { server, libraries, storage, tasks, secure, keys, ratings, downloads, remote, update, backup, temporary, summary, seenKeys, alertOf };
+  root.KinoHealthChecks = { server, libraries, storage, tasks, secure, keys, ratings, downloads, requestFolders, remote, update, backup, temporary, summary, seenKeys, alertOf };
 })(typeof window !== 'undefined' ? window : globalThis);

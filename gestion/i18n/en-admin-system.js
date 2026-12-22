@@ -639,4 +639,8 @@ KinoI18n.add({
   '{n} points à regarder sur le serveur': '{n} items to look at on the server',
   'À regarder|santé': 'Needs a look',
   'Installer|programme': 'Install',
+  'Rangement des demandes': 'Where requests go',
+  'Les titres demandés vont dans le dossier {names}, qui n’est dans aucune bibliothèque : ils n’apparaîtraient pas dans Kino.': 'Requested titles go into the folder {names}, which is in no library: they wouldn’t appear in Kino.',
+  'Les titres demandés vont dans les dossiers {names}, qui ne sont dans aucune bibliothèque : ils n’apparaîtraient pas dans Kino.': 'Requested titles go into the folders {names}, which are in no library: they wouldn’t appear in Kino.',
+  'Ajouter à une bibliothèque': 'Add to a library',
 });

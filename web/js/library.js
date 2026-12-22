@@ -11,14 +11,13 @@
   const PICK_MS = 520;   // the chosen poster is shown before its page opens
 
   const SHOWS = {
-    film: [['all', 'Tous'], ['unseen', 'Pas encore vus'], ['started', 'Commencés'], ['short', 'Moins de 2 h'], ['hdr', '4K HDR'], ['fav', 'Favoris']],
-    serie: [['all', 'Toutes'], ['started', 'En cours'], ['unseen', 'Pas commencées'], ['fav', 'Favoris']],
+    film: [['all', tr('Tous')], ['unseen', tr('Pas encore vus')], ['started', tr('Commencés')], ['short', tr('Moins de 2 h')], ['hdr', '4K HDR'], ['fav', tr('Favoris')]],
+    serie: [['all', tr('Toutes')], ['started', tr('En cours')], ['unseen', tr('Pas commencées')], ['fav', tr('Favoris')]],
   };
   const SORTS = {
-    film: [['recent', 'Récents'], ['year', 'Année'], ['title', 'Titre'], ['length', 'Durée']],
-    serie: [['recent', 'Récentes'], ['year', 'Année'], ['title', 'Titre']],
+    film: [['recent', tr('Récents')], ['year', tr('Année')], ['title', tr('Titre')], ['length', tr('Durée')]],
+    serie: [['recent', tr('Récentes')], ['year', tr('Année')], ['title', tr('Titre')]],
   };
-  const NOUN = { film: ['film', 'films'], serie: ['série', 'séries'] };
 
   /** What the viewer has done with a title: started, finished. */
   function factsOf(t) {
@@ -65,9 +64,8 @@
   const save = (kind, state) => sessionStorage.setItem(storeKey(kind), JSON.stringify(state));
 
   function countText(kind, shown, total) {
-    const [one, many] = NOUN[kind];
-    if (shown === total) return `${total} ${total > 1 ? many : one}`;
-    return `${shown} ${shown > 1 ? many : one} sur ${total}`;
+    const x = kind === 'film' ? trn(shown, 'film', 'films') : trn(shown, 'série', 'séries');
+    return shown === total ? `${total} ${x}` : tr('{shown} {x} sur {total}', { shown, x, total });
   }
 
   const chip = (group, value, label, on) =>
@@ -83,30 +81,30 @@
       `<option value="${esc(value)}" ${state[group] === value ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></label>`;
     const html = `<header class="page-head library-head">
         <div class="library-title">
-          <h1 class="page-title">${kind === 'serie' ? 'Séries' : 'Films'}</h1>
+          <h1 class="page-title">${kind === 'serie' ? tr('Séries') : tr('Films')}</h1>
           <p class="library-count" aria-live="polite">${countText(kind, shown.length, pool.length)}</p>
-          ${kind === 'film' ? '<a href="#/explorer" class="btn glass library-pick explore-link" data-focus>Explorer</a>' : ''}
-          <button class="btn glass library-pick" type="button" aria-label="Au hasard" title="Au hasard" data-pick>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01M12 12h.01"/></svg>Au hasard</button>
+          ${kind === 'film' ? '<a href="#/explorer" class="btn glass library-pick explore-link" data-focus>'+tr('Explorer')+'</a>' : ''}
+          <button class="btn glass library-pick" type="button" aria-label="${tr('Au hasard')}" title="${tr('Au hasard')}" data-pick>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01M12 12h.01"/></svg>${tr('Au hasard')}</button>
         </div>
         <div class="mobile-choices">
-          ${select("show","Afficher",SHOWS[kind])}
-          ${select("genre","Genre",[["","Tous les genres"], ...genres.map(g => [g,g])])}
-          ${select("sort","Trier par",SORTS[kind])}
+          ${select("show",tr('Afficher'),SHOWS[kind])}
+          ${select("genre",tr('Genre'),[["",tr('Tous les genres')], ...genres.map(g => [g,g])])}
+          ${select("sort",tr('Trier par'),SORTS[kind])}
         </div>
         <div class="library-bar">
-          <div class="filters" role="group" aria-label="Afficher">${SHOWS[kind].map(([v, l]) => chip('show', v, l, v === state.show)).join('')}</div>
-          <div class="library-sort"><span class="panel-label" id="sort-${kind}">Trier par</span>
+          <div class="filters" role="group" aria-label="${tr('Afficher')}">${SHOWS[kind].map(([v, l]) => chip('show', v, l, v === state.show)).join('')}</div>
+          <div class="library-sort"><span class="panel-label" id="sort-${kind}">${tr('Trier par')}</span>
             <div class="segmented" role="group" aria-labelledby="sort-${kind}">
               <span class="segmented-lens" aria-hidden="true"></span>
               ${SORTS[kind].map(([v, l]) => `<button type="button" data-sort="${v}" data-focus aria-pressed="${v === state.sort}">${esc(l)}</button>`).join('')}
             </div></div>
         </div>
-        <div class="filters filters--genres" role="group" aria-label="Genre">${chip('genre', '', 'Tous les genres', !state.genre)}${genres.map((g) => chip('genre', g, g, g === state.genre)).join('')}</div>
+        <div class="filters filters--genres" role="group" aria-label="${tr('Genre')}">${chip('genre', '', tr('Tous les genres'), !state.genre)}${genres.map((g) => chip('genre', g, g, g === state.genre)).join('')}</div>
       </header>
       <ul class="grid" role="list">${shown.map(card).join('')}</ul>
-      <div class="library-empty" ${shown.length ? 'hidden' : ''}><p>Rien ne correspond à ces choix.</p>
-        <button class="btn glass" type="button" data-reset>Tout afficher</button></div>`;
+      <div class="library-empty" ${shown.length ? 'hidden' : ''}><p>${tr('Rien ne correspond à ces choix.')}</p>
+        <button class="btn glass" type="button" data-reset>${tr('Tout afficher')}</button></div>`;
     return { html, ambient: shown[0] || pool[0], mount: (view, setAmbient, signal) => mount(view, kind, pool, state, setAmbient, signal) };
   }
 

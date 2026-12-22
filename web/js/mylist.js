@@ -8,7 +8,7 @@
   const KEY = 'kino2.list';
   const UNDO_MS = 5000;
   const DRAG_PX = 6;
-  const LIMITS = [['all', 'Tout', Infinity], ['105', 'Moins de 1 h 45', 105], ['150', 'Moins de 2 h 30', 150]];
+  const LIMITS = [['all', tr('Tout'), Infinity], ['105', tr('Moins de 1 h 45'), 105], ['150', tr('Moins de 2 h 30'), 150]];
 
   // The owner's profile starts with a demo list, the others with an empty one.
   // On a real server the list is its playlist « À voir » (live-list.js); the order stays on this device.
@@ -44,22 +44,22 @@
   const leftOf = (t) => Math.round(t.mins * (1 - (t.kind === 'film' ? window.KinoData.progressOf(t) : 0)));
   const fits = (t, limit) => leftOf(t) <= limit;
 
-  const hm = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`);
+  const hm = (m) => (m >= 60 ? tr('{x} h {x2}',{x:Math.floor(m / 60),x2:String(m % 60).padStart(2, '0')}) : tr('{m} min',{m}));
   function summary(items) {
     if (!items.length) return '';
     const films = items.filter((t) => t.kind === 'film');
-    const n = `${items.length} titre${items.length > 1 ? 's' : ''}`;
-    return films.length ? `${n} · ${hm(films.reduce((s, t) => s + leftOf(t), 0))} de films à voir` : n;
+    const n = trn(items.length,'{n} titre','{n} titres');
+    return films.length ? `${n} · ${tr('{x} de films à voir',{x:hm(films.reduce((s, t) => s + leftOf(t), 0))})}` : n;
   }
 
   const X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
   const ARROW = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d === 'left' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg>`;
 
   function item(t) {
-    const tools = `<button class="round glass mylist-remove" type="button" data-remove="${t.id}" data-focus aria-label="Retirer ${window.KinoArt.esc(t.title)} de ma liste">${X}</button>
+    const tools = `<button class="round glass mylist-remove" type="button" data-remove="${t.id}" data-focus aria-label="${tr('Retirer {title} de ma liste',{title:window.KinoArt.esc(t.title)})}">${X}</button>
       <span class="mylist-move">
-        <button class="round glass" type="button" data-move="-1" data-focus aria-label="Avancer">${ARROW('left')}</button>
-        <button class="round glass" type="button" data-move="1" data-focus aria-label="Reculer">${ARROW('right')}</button>
+        <button class="round glass" type="button" data-move="-1" data-focus aria-label="${tr('Avancer')}">${ARROW('left')}</button>
+        <button class="round glass" type="button" data-move="1" data-focus aria-label="${tr('Reculer')}">${ARROW('right')}</button>
       </span>`;
     return window.KinoViews.card(t)
       .replace('<li class="card">', `<li class="card mylist-item" data-item="${t.id}">`)
@@ -70,22 +70,22 @@
     const items = order.map(window.KinoData.byId).filter(window.KinoRights.allowed);
     const html = `<header class="page-head library-head">
         <div class="library-title">
-          <h1 class="page-title">Ma liste</h1>
+          <h1 class="page-title">${tr('Ma liste')}</h1>
           <p class="library-count" data-summary>${summary(items)}</p>
-          <a class="btn glass library-pick" href="#/journal" data-focus>Mon journal</a>
-          <a class="btn glass library-pick" href="#/telecharges" data-focus>Téléchargés</a>
-          <button class="btn glass library-pick" type="button" data-arrange aria-pressed="false">Ranger</button>
+          <a class="btn glass library-pick" href="#/journal" data-focus>${tr('Mon journal')}</a>
+          <a class="btn glass library-pick" href="#/telecharges" data-focus>${tr('Téléchargés')}</a>
+          <button class="btn glass library-pick" type="button" data-arrange aria-pressed="false">${tr('Ranger')}</button>
         </div>
         <div class="library-bar" ${items.length ? '' : 'hidden'}>
-          <div class="mylist-tonight"><span class="panel-label" id="tonight">Pour ce soir</span>
+          <div class="mylist-tonight"><span class="panel-label" id="tonight">${tr('Pour ce soir')}</span>
             <div class="filters" role="group" aria-labelledby="tonight">${LIMITS.map(([v, l], i) => `<button class="filter" type="button" data-limit="${v}" aria-pressed="${i === 0}">${l}</button>`).join('')}</div>
           </div>
-          <p class="mylist-hint"><span class="on-mouse">Glisse une affiche pour changer l’ordre.</span><span class="on-touch">Touche « Ranger » pour changer l’ordre.</span></p>
+          <p class="mylist-hint"><span class="on-mouse">${tr('Glisse une affiche pour changer l’ordre.')}</span><span class="on-touch">${tr('Touche « Ranger » pour changer l’ordre.')}</span></p>
         </div>
       </header>
       <ul class="grid mylist" role="list">${items.map(item).join('')}</ul>
-      <div class="library-empty" data-empty ${items.length ? 'hidden' : ''}><p>Ta liste est vide. Ajoute un titre depuis sa page avec le bouton +.</p>
-        <a class="btn glass" href="#/films">Parcourir les films</a></div>`;
+      <div class="library-empty" data-empty ${items.length ? 'hidden' : ''}><p>${tr('Ta liste est vide. Ajoute un titre depuis sa page avec le bouton +.')}</p>
+        <a class="btn glass" href="#/films">${tr('Parcourir les films')}</a></div>`;
     return { html, ambient: items[0] || window.KinoData.byId('mood'), mount };
   }
 
@@ -146,7 +146,7 @@
     arrange.addEventListener('click', () => {
       const on = arrange.getAttribute('aria-pressed') !== 'true';
       arrange.setAttribute('aria-pressed', String(on));
-      arrange.textContent = on ? 'Terminé' : 'Ranger';
+      arrange.textContent = on ? tr('Terminé') : tr('Ranger');
       grid.classList.toggle('is-arranging', on);
     }, { signal });
 
@@ -193,8 +193,8 @@
       view.querySelector('.toast')?.remove();
       clearTimeout(undoTimer);
       view.insertAdjacentHTML('beforeend', `<div class="toast glass" role="status">
-          <span>« ${window.KinoArt.esc(t.title)} » retiré de ta liste.</span>
-          <button class="btn glass glass--prime" type="button" data-undo>Annuler</button></div>`);
+          <span>${tr('« {title} » retiré de ta liste.',{title:window.KinoArt.esc(t.title)})}</span>
+          <button class="btn glass glass--prime" type="button" data-undo>${tr('Annuler')}</button></div>`);
       const el = view.querySelector('.toast');
       const close = () => {
         const had = el.contains(document.activeElement);

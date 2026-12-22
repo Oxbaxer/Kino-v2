@@ -1,3 +1,4 @@
+import './lang.mjs';
 // This repository stands alone: nothing in it reads a file outside of it, and no page asks for a script it does not hold.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -40,4 +41,10 @@ test('the updater reads its own container, never one found by name, so it cannot
   assert.match(server,/^const SELF = hostname\(\);$/m);
   assert.doesNotMatch(server,/UPDATER_CONTAINER|containers\/kino-updater/);
   assert.doesNotMatch(read('installation/compose.yaml').split('  kino-updater:')[1],/^    hostname:/m);
+});
+
+test('qBittorrent starts after the service that writes its first settings',()=>{
+  const compose=readFileSync(new URL('../installation/compose.downloads.yaml',import.meta.url),'utf8').replace(/\r/g,'');
+  const qbit=compose.match(/\n  qbittorrent:\n([\s\S]*?)\n\n/)[1];
+  assert.match(qbit,/depends_on:[\s\S]*kino-requests:\n\s+condition: service_started/);
 });

@@ -9,13 +9,13 @@
   const DEFAULTS = { audio: 'vf', subs: 'vo', size: 'm', look: 'shadow', bg: 'none', font: 'standard', position: 'bottom', autoNext: true };
 
   const CHOICES = {
-    audio: { label: 'Son préféré', options: [['vf', 'Français'], ['vo', 'Version originale']] },
-    subs: { label: 'Sous-titres', options: [['never', 'Jamais'], ['vo', 'Seulement en version originale'], ['always', 'Toujours']] },
-    size: { label: 'Taille', options: [['s', 'Petite'], ['m', 'Moyenne'], ['l', 'Grande'], ['xl', 'Très grande']] },
-    look: { label: 'Style', options: [['shadow', 'Ombre'], ['outline', 'Contour'], ['yellow', 'Jaune']] },
-    bg: { label: 'Fond derrière le texte', options: [['none', 'Aucun'], ['light', 'Léger'], ['strong', 'Fort']] },
-    font: { label: 'Police', options: [['standard', 'Standard'], ['atkinson', 'Atkinson'], ['lexend', 'Lexend'], ['serif', 'Classique']] },
-    position: { label: 'Position', options: [['bottom', 'En bas'], ['raised', 'Plus haut'], ['high', 'Très haut']] },
+    audio: { label: tr('Son préféré'), options: [['vf', tr('Français')], ['vo', tr('Version originale')]] },
+    subs: { label: tr('Sous-titres'), options: [['never', tr('Jamais')], ['vo', tr('Seulement en version originale')], ['always', tr('Toujours')]] },
+    size: { label: tr('Taille'), options: [['s', tr('Petite')], ['m', tr('Moyenne')], ['l', tr('Grande')], ['xl', tr('Très grande')]] },
+    look: { label: tr('Style'), options: [['shadow', tr('Ombre')], ['outline', tr('Contour')], ['yellow', tr('Jaune')]] },
+    bg: { label: tr('Fond derrière le texte'), options: [['none', tr('Aucun')], ['light', tr('Léger')], ['strong', tr('Fort')]] },
+    font: { label: tr('Police'), options: [['standard', tr('Standard')], ['atkinson', 'Atkinson'], ['lexend', 'Lexend'], ['serif', tr('Classique')]] },
+    position: { label: tr('Position'), options: [['bottom', tr('En bas')], ['raised', tr('Plus haut')], ['high', tr('Très haut')]] },
   };
   const LIFT = ['bottom', 'raised', 'high'];
 
@@ -74,9 +74,9 @@
 
   function explain(p) {
     const t = startTracks(p);
-    const sound = p.audio === 'vo' ? 'en version originale' : 'en français';
-    const subs = t.subs === 'fr' ? 'avec les sous-titres en français' : 'sans sous-titres';
-    return `Un film démarre ${sound}, ${subs}. Tu peux toujours changer pendant le film.`;
+    const sound = p.audio === 'vo' ? tr('en version originale') : tr('en français');
+    const subs = t.subs === 'fr' ? tr('avec les sous-titres en français') : tr('sans sous-titres');
+    return tr('Un film démarre {sound}, {subs}. Tu peux toujours changer pendant le film.',{sound,subs});
   }
 
   const chips = (key, value) => `<div class="filters" role="group" aria-label="${esc(CHOICES[key].label)}">${CHOICES[key].options.map(([v, l]) =>
@@ -87,37 +87,38 @@
     const me = window.KinoProfiles.current();
     const still = window.KinoData.byId('mood') || window.KinoData.titles[0];
     const html = `<header class="page-head">
-        <h1 class="page-title">Mes préférences</h1>
-        <p class="admin-sub prefs-lead">Pour ${esc(me.name)} seulement : chacun règle les siens.</p>
+        <h1 class="page-title">${tr('Mes préférences')}</h1>
+        <p class="admin-sub prefs-lead">${tr('Pour {name} seulement : chacun règle les siens.',{name:esc(me.name)})}</p>
       </header>
       <div class="admin-grid prefs-grid">
         <div class="prefs-col">
         <section class="admin-card glass prefs-card" aria-labelledby="pr-sound">
-          <h2 id="pr-sound">Son et sous-titres</h2>
+          <h2 id="pr-sound">${tr('Son et sous-titres')}</h2>
           <p class="setting-lead">${CHOICES.audio.label}</p>${chips('audio', p.audio)}
           <p class="setting-lead">${CHOICES.subs.label}</p>${chips('subs', p.subs)}
           <p class="admin-sub setting-note" data-explain>${explain(p)}</p>
         </section>
         <section class="admin-card glass prefs-card" aria-labelledby="pr-next">
-          <h2 id="pr-next">Séries</h2>
+          <h2 id="pr-next">${tr('Séries')}</h2>
           <button type="button" class="switch" role="switch" data-key="autoNext" data-focus aria-checked="${p.autoNext}">
-            <span class="switch-track" aria-hidden="true"><i></i></span><span>Lancer l’épisode suivant tout seul</span></button>
-          <p class="admin-sub setting-note" data-next-note>${p.autoNext ? 'À la fin d’un épisode, le suivant démarre après 20 secondes.' : 'À la fin d’un épisode, Kino attend que tu choisisses.'}</p>
+            <span class="switch-track" aria-hidden="true"><i></i></span><span>${tr('Lancer l’épisode suivant tout seul')}</span></button>
+          <p class="admin-sub setting-note" data-next-note>${p.autoNext ? tr('À la fin d’un épisode, le suivant démarre après 20 secondes.') : tr('À la fin d’un épisode, Kino attend que tu choisisses.')}</p>
         </section>
+        ${window.KinoLang.card()}
         ${window.KinoInstall.card()}
         </div>
         <section class="admin-card glass prefs-card" aria-labelledby="pr-look">
-          <h2 id="pr-look">Allure des sous-titres</h2>
+          <h2 id="pr-look">${tr('Allure des sous-titres')}</h2>
           <div class="prefs-preview" style="background-image:url('${backdrop(still)}')" aria-hidden="true">
-            <p class="subtitle prefs-sub" ${subtitleAttrs(p)}>Alors restons.</p>
+            <p class="subtitle prefs-sub" ${subtitleAttrs(p)}>${tr('Alors restons.')}</p>
           </div>
           <p class="setting-lead">${CHOICES.size.label}</p>${chips('size', p.size)}
           <p class="setting-lead">${CHOICES.look.label}</p>${chips('look', p.look)}
           <p class="setting-lead">${CHOICES.bg.label}</p>${chips('bg', p.bg)}
           <p class="setting-lead">${CHOICES.font.label}</p>${chips('font', p.font)}
-          <p class="admin-sub setting-note">Atkinson et Lexend aident quand les lettres se mélangent.</p>
+          <p class="admin-sub setting-note">${tr('Atkinson et Lexend aident quand les lettres se mélangent.')}</p>
           <p class="setting-lead">${CHOICES.position.label}</p>${chips('position', p.position)}
-          <p class="admin-sub setting-note">Plus haut si ta télé coupe le bas de l’image.</p>
+          <p class="admin-sub setting-note">${tr('Plus haut si ta télé coupe le bas de l’image.')}</p>
         </section>
         ${window.KinoHomeOrder.card()}
       </div>`;
@@ -131,12 +132,13 @@
     const toast = () => {
       view.querySelector('.toast')?.remove();
       clearTimeout(toastTimer);
-      view.insertAdjacentHTML('beforeend', '<div class="toast glass" role="status"><span>Enregistré.</span></div>');
+      view.insertAdjacentHTML('beforeend', '<div class="toast glass" role="status"><span>'+tr('Enregistré.')+'</span></div>');
       const el = view.querySelector('.toast');
       toastTimer = setTimeout(() => { el.classList.add('is-leaving'); setTimeout(() => el.remove(), 260); }, TOAST_MS);
     };
     window.KinoHomeOrder.mount(view, signal, toast);
     window.KinoInstall.mount(view, signal);
+    window.KinoLang.mount(view, signal);
     view.querySelector('.prefs-grid').addEventListener('click', (e) => {
       const b = e.target.closest('[data-key]');
       if (!b) return;
@@ -150,7 +152,7 @@
       needFonts(p);
       Object.assign(view.querySelector('.prefs-sub').dataset, { size: p.size, look: p.look, bg: p.bg, font: p.font, lift: LIFT.indexOf(p.position) });
       view.querySelector('[data-explain]').textContent = explain(p);
-      view.querySelector('[data-next-note]').textContent = p.autoNext ? 'À la fin d’un épisode, le suivant démarre après 20 secondes.' : 'À la fin d’un épisode, Kino attend que tu choisisses.';
+      view.querySelector('[data-next-note]').textContent = p.autoNext ? tr('À la fin d’un épisode, le suivant démarre après 20 secondes.') : tr('À la fin d’un épisode, Kino attend que tu choisisses.');
       toast();
     }, { signal });
   }

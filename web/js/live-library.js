@@ -17,11 +17,11 @@
   }
   /** The picture in plain words, and whether « 4K HDR » is true of it. */
   function picture(v){
-    if(!v)return {text:'Non renseignée',hdr:false};
+    if(!v)return {text:tr('Non renseignée'),hdr:false};
     const w=v.Width||0;
     const size=w>=3200?'4K':w>=1800?'Full HD':w>=1200?'HD':v.Height?v.Height+'p':'';
     const range=/DOVI|Dolby/i.test(v.VideoRangeType||'')?'Dolby Vision':/HDR|HLG/i.test((v.VideoRangeType||'')+(v.VideoRange||''))?'HDR':'';
-    return {text:[size,range].filter(Boolean).join(' · ')||v.DisplayTitle||'Non renseignée',hdr:size==='4K'&&!!range};
+    return {text:[size,range].filter(Boolean).join(' · ')||v.DisplayTitle||tr('Non renseignée'),hdr:size==='4K'&&!!range};
   }
   /** [main, accent, deep] for a title, from its poster's average colour. */
   function palette(color,series){
@@ -29,7 +29,7 @@
     return [tint(color,'#ffffff',.12),tint(color,'#fff2dc',.68),tint(color,'#0b0c12',.74)];
   }
   function ratingText(r){
-    return [r?.imdb!=null&&'IMDb '+r.imdb.toFixed(1).replace('.',','),r?.rt!=null&&'Rotten Tomatoes '+r.rt+' %'].filter(Boolean);
+    return [r?.imdb!=null&&'IMDb '+r.imdb.toFixed(1).replace('.',tr(',')),r?.rt!=null&&tr('Rotten Tomatoes {rt} %',{rt:r.rt})].filter(Boolean);
   }
   /** Between two episodes: something was seen, nothing is half-way, and something is left. */
   function upNext(t){
@@ -44,15 +44,15 @@
     const by=(list,key)=>[...list].sort((a,b)=>key(b)-key(a));
     const week=titles.filter(t=>t.added&&now-t.added<7*864e5);
     const optional=[
-      {id:'week',title:'Ajoutés cette semaine',items:week.length<titles.length?week:[]},
-      {id:'best',title:'Les mieux notés',items:by(titles.filter(t=>t.rating?.imdb>=GOOD),t=>t.rating.imdb)},
-      {id:'again',title:'Les plus vus',items:by(titles.filter(t=>t.plays>1),t=>t.plays)},
-      {id:'never',title:'Jamais vus',items:films.filter(fresh).reverse()},
-      {id:'short',title:'Moins de 1 h 30',items:films.filter(t=>t.mins<SHORT)},
-      {id:'family',title:'En famille',items:titles.filter(t=>FAMILY.test(t.cert||''))}
+      {id:'week',title:tr('Ajoutés cette semaine'),items:week.length<titles.length?week:[]},
+      {id:'best',title:tr('Les mieux notés'),items:by(titles.filter(t=>t.rating?.imdb>=GOOD),t=>t.rating.imdb)},
+      {id:'again',title:tr('Les plus vus'),items:by(titles.filter(t=>t.plays>1),t=>t.plays)},
+      {id:'never',title:tr('Jamais vus'),items:films.filter(fresh).reverse()},
+      {id:'short',title:tr('Moins de 1 h 30'),items:films.filter(t=>t.mins<SHORT)},
+      {id:'family',title:tr('En famille'),items:titles.filter(t=>FAMILY.test(t.cert||''))}
     ].filter(r=>r.items.length>=MIN);
-    return [{id:'recent',title:'Ajoutés récemment',items:titles},...optional,
-      {id:'series',title:'Séries',items:titles.filter(t=>t.kind==='serie')}].map(r=>({...r,items:r.items.slice(0,SHELF)}));
+    return [{id:'recent',title:tr('Ajoutés récemment'),items:titles},...optional,
+      {id:'series',title:tr('Séries'),items:titles.filter(t=>t.kind==='serie')}].map(r=>({...r,items:r.items.slice(0,SHELF)}));
   }
   /** The server's collections, with the films this profile can see, in release order. */
   function sagas(sets,pool){

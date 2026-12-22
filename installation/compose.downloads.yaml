@@ -56,6 +56,9 @@ services:
     depends_on:
       gluetun:
         condition: service_healthy
+      # It writes qBittorrent’s first settings: started after, qBittorrent would keep its own and refuse Kino.
+      kino-requests:
+        condition: service_started
     environment:
       <<: *servarr-env
       WEBUI_PORT: "8085"

@@ -391,7 +391,9 @@ sert qu'une fois, pendant 7 jours.
   carte des liens avec le reste de votre collection, et **Regarder ensemble** pour voir le film à plusieurs, chacun
   chez soi.
 
-L'interface est en français pour l'instant ; l'anglais viendra.
+**Langue :** Kino suit la langue de l'appareil, en français ou en anglais. Pour en choisir une vous-même :
+**Mes préférences** › **Langue**. Chaque appareil garde son choix. Les résumés et les genres des films, eux, viennent du
+serveur et gardent sa langue.
 
 ### Le journal de visionnage
 

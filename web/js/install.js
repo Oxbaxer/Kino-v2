@@ -24,24 +24,20 @@
     app:!!window.KinoNative,tv:document.documentElement.dataset.screen==='tv',insecure:!window.isSecureContext,prompt:asked,
     ios:/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)});
   const TEXT={
-    button:'Son icône rejoint tes autres applications, et Kino s’ouvre en plein écran.',
-    ios:'Dans Safari, touche le bouton Partager, puis « Sur l’écran d’accueil ».',
-    menu:'Ouvre le menu de ton navigateur, puis choisis « Installer » ou « Ajouter à l’écran d’accueil ». S’il ne le propose pas, essaie avec Chrome ou Edge.',
-    done:'Kino est installé sur cet appareil.'
+    button:tr('Son icône rejoint tes autres applications, et Kino s’ouvre en plein écran.'),
+    ios:tr('Dans Safari, touche le bouton Partager, puis « Sur l’écran d’accueil ».'),
+    menu:tr('Ouvre le menu de ton navigateur, puis choisis « Installer » ou « Ajouter à l’écran d’accueil ». S’il ne le propose pas, essaie avec Chrome ou Edge.'),
+    done:tr('Kino est installé sur cet appareil.')
   };
   function inside(){
     const kind=now();
-    return '<h2 id="pr-install">Kino sur cet appareil</h2><p class="admin-sub setting-note" role="status">'+TEXT[kind]+'</p>'+
-      (kind==='button'?'<button type="button" class="btn glass glass--prime" data-focus data-install>Installer Kino</button>':'');
+    return '<h2 id="pr-install">'+tr('Kino sur cet appareil')+'</h2><p class="admin-sub setting-note" role="status">'+TEXT[kind]+'</p>'+(kind==='button'?'<button type="button" class="btn glass glass--prime" data-focus data-install>'+tr('Installer Kino')+'</button>':'');
   }
   const {esc}=window.KinoArt,native=window.KinoNative;
   function appCard(){
     if(!native)return '<section class="admin-card glass prefs-card" data-app-card aria-labelledby="pr-app" hidden></section>';
     const tv=offer({app:true,tv:native.isTv?.()})==='tv-app';
-    return '<section class="admin-card glass prefs-card" aria-labelledby="pr-app"><h2 id="pr-app">Application Kino</h2>'+
-      '<p class="admin-sub setting-note">Version '+esc(native.getAppVersion?.()||'inconnue')+'.'+(tv?' Pour changer de serveur, appuie sur la touche Menu de la télécommande.':'')+'</p>'+
-      '<div class="app-actions"><button type="button" class="btn glass glass--prime" data-focus data-app-update>Vérifier la mise à jour</button>'+
-      (tv?'':'<button type="button" class="btn glass" data-focus data-app-server>Changer de serveur</button>')+'</div></section>';
+    return '<section class="admin-card glass prefs-card" aria-labelledby="pr-app"><h2 id="pr-app">'+tr('Application Kino')+'</h2><p class="admin-sub setting-note">Version '+esc(native.getAppVersion?.()||tr('inconnue'))+'.'+(tv?' '+tr('Pour changer de serveur, appuie sur la touche Menu de la télécommande.'):'')+'</p><div class="app-actions"><button type="button" class="btn glass glass--prime" data-focus data-app-update>'+tr('Vérifier la mise à jour')+'</button>'+(tv?'':'<button type="button" class="btn glass" data-focus data-app-server>'+tr('Changer de serveur')+'</button>')+'</div></section>';
   }
   /** A browser: the app shows only when this server has it to give. */
   async function findApp(view){
@@ -49,8 +45,7 @@
     if(!el||!window.KinoLive||window.KinoLive.offline)return;
     const info=await fetch('/tv/version.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
     if(!el.isConnected||offer({apk:info?.apk,ios:/iPhone|iPad|iPod/.test(navigator.userAgent)})!=='download')return;
-    el.innerHTML='<h2 id="pr-app">Application Android et télé</h2><p class="admin-sub setting-note">Pour un téléphone, une tablette ou une télé Android : l’image passe par le lecteur de l’appareil, plus fluide. Sur la télé, ouvre cette adresse : <b>'+esc(location.host+info.apk)+'</b></p>'+
-      '<a class="btn glass" data-focus download href="'+esc(info.apk)+'">Télécharger l’application</a>';
+    el.innerHTML='<h2 id="pr-app">'+tr('Application Android et télé')+'</h2><p class="admin-sub setting-note">'+tr('Pour un téléphone, une tablette ou une télé Android : l’image passe par le lecteur de l’appareil, plus fluide. Sur la télé, ouvre cette adresse :')+' <b>'+esc(location.host+info.apk)+'</b></p><a class="btn glass" data-focus download href="'+esc(info.apk)+'">'+tr('Télécharger l’application')+'</a>';
     el.hidden=false;
   }
   const card=()=>appCard()+(now()==='none'?'':'<section class="admin-card glass prefs-card" data-install-card aria-labelledby="pr-install">'+inside()+'</section>');

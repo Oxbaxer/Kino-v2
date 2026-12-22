@@ -1,6 +1,15 @@
 {
-  "version": "2026.12.22.2",
+  "version": "2026.12.22.3",
   "history": [
+    {
+      "version": "2026.12.22.3",
+      "items": [
+        "Kino parle aussi anglais : toute l’interface suit la langue de ton appareil.",
+        "Pour choisir toi-même : Mes préférences › Langue. Chaque appareil garde son choix.",
+        "Première installation avec les téléchargements : les programmes se relient en quelques secondes, au lieu d’attendre une demi-heure.",
+        "L’état du serveur prévient quand les titres demandés vont dans un dossier que ta bibliothèque ne regarde pas."
+      ]
+    },
     {
       "version": "2026.12.22.2",
       "items": [

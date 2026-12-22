@@ -6,9 +6,9 @@
   'use strict';
 
   const { esc, still } = window.KinoArt;
-  const FILM = ['Ouverture', 'La rencontre', 'Le départ', 'Premier tournant', 'La nuit', 'Face à face', 'Point de non-retour', 'Dénouement'];
-  const EPISODE = ['Ouverture', 'Le problème', 'Tout se complique', 'Le choix', 'Dernière scène'];
-  const CREDITS = 'Générique de fin';
+  const FILM = [tr('Ouverture'), tr('La rencontre'), tr('Le départ'), tr('Premier tournant'), tr('La nuit'), tr('Face à face'), tr('Point de non-retour'), tr('Dénouement')];
+  const EPISODE = [tr('Ouverture'), tr('Le problème'), tr('Tout se complique'), tr('Le choix'), tr('Dernière scène')];
+  const CREDITS = tr('Générique de fin');
   const ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="7" height="6" rx="1.5"/><rect x="14" y="5" width="7" height="6" rx="1.5"/><rect x="3" y="14" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/></svg>';
 
   const clock = (s) => {
@@ -38,15 +38,15 @@
   const pic = (t, ep, n) => (ep ? still(t, ep.season, ep.ep * 10 + n) : still(t, 1, n + 10));
 
   function buttonHTML() {
-    return `<button class="round" type="button" data-p="chapters" data-focus aria-label="Chapitres" aria-expanded="false">${ICON}</button>`;
+    return `<button class="round" type="button" data-p="chapters" data-focus aria-label="${tr('Chapitres')}" aria-expanded="false">${ICON}</button>`;
   }
 
   function layersHTML(list, t, ep, dur) {
     return {
       marks: `<div class="scrub-marks" aria-hidden="true">${list.slice(1).map((c) => `<i style="left:${((c.at / dur) * 100).toFixed(3)}%"></i>`).join('')}</div>
         <div class="scrub-peek" aria-hidden="true"><span class="scrub-peek-pic"></span><b></b><span class="scrub-peek-time"></span></div>`,
-      sheet: `<div class="chapters-sheet glass" role="dialog" aria-label="Chapitres" hidden>
-          <p class="ambiance-title">Chapitres</p>
+      sheet: `<div class="chapters-sheet glass" role="dialog" aria-label="${tr('Chapitres')}" hidden>
+          <p class="ambiance-title">${tr('Chapitres')}</p>
           <div class="chapters-strip">${list.map((c) => `<button type="button" class="chapter" data-chapter="${c.at}" data-focus>
             <span class="chapter-pic" style="background-image:url('${pic(t, ep, c.n)}')"><span class="chapter-time">${clock(c.at)}</span></span>
             <span class="chapter-name"><span class="chapter-n">${c.n}</span>${esc(c.name)}</span></button>`).join('')}</div>
