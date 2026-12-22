@@ -112,7 +112,7 @@
     session={t,ep,item,info,settings,opts,back,after,before,copy,profile:opts.profile||'native',pos:at,dur:info.durationTicks/1e7||item.seconds||0,mini:!!opts.corner,started:false};
     const token=window.KinoServer.current()?.token;
     app.play(JSON.stringify(payload({
-      title:ep?ep.title:t.title,eyebrow:ep?t.title+' · '+(ep.season?'S'+ep.season+' ·'+tr(' É')+ep.ep:tr('Bonus {ep}',{ep:ep.ep})):copy?t.by:String(t.year||''),
+      title:ep?ep.title:t.title,eyebrow:ep?t.title+' · '+(ep.season?'S'+ep.season+' ·'+tr(' É')+ep.ep:tr('Bonus {ep}',{ep:ep.ep}))+(queue?' · '+tr('Lecture aléatoire'):''):copy?t.by:String(t.year||''),
       byline:!ep&&!copy&&t.by?tr('Un film de {by}',{by:t.by}):'',palette:t.palette,info,settings,at,limit:PB.allowedWidth(),prefs:window.KinoPrefs.read(),
       chapters:stream.chapters,hasNext:after,hasPrev:before,mini:opts.corner,
       headers:token&&!copy?{Authorization:PB.authHeader(token)}:{}})));

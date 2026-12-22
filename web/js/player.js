@@ -494,9 +494,9 @@
     const t = opts.copy?window.KinoCopies.film(opts.copy):byId(id);
     if (!t) return;
     if (opts.random && t.kind === 'serie') {
-      const queue = window.KinoEpisodes.queue(window.KinoSeries.all(t));
+      const queue = window.KinoEpisodes.queue(opts.season == null ? window.KinoSeries.all(t) : window.KinoSeries.episodes(t, opts.season));
       if (!queue.list.length) return;
-      opts = { ...opts, queue, season: queue.list[0][0], ep: queue.list[0][1], restart: true };
+      opts = { ...opts, random: false, queue, season: queue.list[0][0], ep: queue.list[0][1], restart: true };
     }
     const back=opts.back||document.activeElement;
     // Asked again for what plays in the corner: it simply comes back.

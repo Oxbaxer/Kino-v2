@@ -44,6 +44,8 @@ KinoLang.add({
   '{n} épisode': '{n} episode',
   '{n} épisodes': '{n} episodes',
   'Lecture aléatoire': 'Shuffle',
+  'Toute la série au hasard': 'Shuffle the whole series',
+  'Cette saison au hasard': 'Shuffle this season',
   'Tout marquer non vu': 'Mark all as not watched',
   'Tout marquer vu': 'Mark all as watched',
   'Au hasard': 'Random',

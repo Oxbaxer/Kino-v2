@@ -86,6 +86,7 @@
               <button class="btn btn--icon glass" type="button" data-list="${t.id}" aria-pressed="${inList}" aria-label="${inList ? tr('Retirer de ma liste') : tr('Ajouter à ma liste')}">${inList ? ICON.check : ICON.plus}</button>
               ${F.favButton(t)}
               ${serie ? '' : F.seenButton(t)}
+              ${serie && S.canShuffle(t) ? '<button class="btn glass" type="button" data-random="all">'+tr('Toute la série au hasard')+'</button>' : ''}
               <button class="btn glass" type="button" ${t.live?"hidden":""} data-trailer="${t.id}">${ICON.play}${tr('Bande-annonce')}</button>
               ${!t.live||window.KinoSharing.flags().join?window.KinoTogether.button(t):''}
               ${t.live&&window.KinoSharing.flags().download?'<button type="button" class="btn glass" data-focus data-keep="'+t.id+'">'+tr('Télécharger')+'</button>':''}

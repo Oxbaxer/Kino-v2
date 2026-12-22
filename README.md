@@ -680,36 +680,29 @@ intègre :
 - **La mise à jour en un clic dans l'application** : dès qu'une nouvelle version de l'APK est prête sur votre serveur,
   l'application vous propose un bouton **Mettre à jour** (ou dans **Mes préférences**, carte **Application Kino**).
 
-Elle n'est pas sur le Play Store : on la fabrique une fois sur l'ordinateur de Kino, puis on l'installe.
+Elle n'est pas sur le Play Store : on la télécharge depuis GitHub, puis on l'installe. C'est le même fichier pour le téléphone
+et pour la télé.
 
-**1. Fabriquer l'application (APK).** Ouvrez PowerShell comme à l'étape 4.1, mais dans le dossier
-**`C:\Kino-v2`** (et non `installation`), puis copiez-collez :
+**1. L'adresse de l'application :**
 
-```powershell
-docker run --rm -v "${PWD}:/repo" -v kino-android-sdk:/sdk -v kino-android-home:/root/.android -v kino-gradle-cache:/home/gradle/.gradle -w /repo/android-tv gradle:8.10.2-jdk17 sh build.sh
-```
+**`https://github.com/Oxbaxer/Kino-v2/releases/latest/download/kino-android.apk`**
 
-La première fois, cela télécharge environ 1 Go d'outils officiels (Google et Docker) et prend une dizaine de minutes ;
-les fois suivantes, moins d'une minute. À la fin, la ligne **Kino: done** s'affiche : l'APK signé est prêt et servi
-par votre serveur Kino à deux adresses identiques :
-
-- Sur **téléphone / tablette Android** : **`http://192.168.1.20:8080/tv/kino-android.apk`**
-- Sur **Android TV / Google TV** : **`http://192.168.1.20:8080/tv/kino-tv.apk`**
-
-*(Remplacez `192.168.1.20:8080` par **votre** adresse Kino, voir l'étape 7.)*
+*(Après un clic sur **Administration** › **Mise à jour** › **Mettre à jour maintenant**, votre Kino la propose aussi lui-même, dans **Mes
+préférences** et à l'adresse `http://192.168.1.20:8080/tv/kino-tv.apk`, avec **votre** adresse Kino : voir l'étape 7.)*
 
 **2. L'installer.**
 
-- **Sur téléphone ou tablette Android :** ouvrez `http://192.168.1.20:8080/tv/kino-android.apk` dans Chrome sur votre
-  téléphone, téléchargez le fichier puis appuyez dessus pour l'installer (autorisez Chrome à installer des
-  applications si Android le demande).
+- **Sur téléphone ou tablette Android :** ouvrez cette adresse dans Chrome sur votre téléphone, téléchargez le fichier puis
+  appuyez dessus pour l'installer (autorisez Chrome à installer des applications si Android le demande).
 - **Sur Android TV / Google TV :**
   1. Sur la télé, ouvrez le **Play Store** et installez l'application gratuite **Downloader** (de AFTVnews).
   2. Autorisez-la à installer des applications : **Paramètres** › **Applications** › **Sécurité et restrictions**
      › **Sources inconnues** › activez **Downloader**. *(Le chemin varie un peu selon les télés : cherchez
      « Sources inconnues » ou « Installer des applis inconnues ».)*
-  3. Ouvrez **Downloader**, tapez `http://192.168.1.20:8080/tv/kino-tv.apk` (votre adresse), validez, puis choisissez
+  3. Ouvrez **Downloader**, tapez l'adresse de l'application, validez, puis choisissez
      **Installer**. Une fois installée, Downloader propose de supprimer le fichier : acceptez.
+
+*(Pour la fabriquer vous-même : [android-tv/README.md](android-tv/README.md).)*
 
 **3. L'utiliser et la mettre à jour.** Ouvrez **Kino** depuis l'écran d'accueil. La première fois, tapez l'adresse de
 votre serveur (par exemple `192.168.1.20:8080` ou votre adresse `https://…`), puis connectez-vous avec votre compte

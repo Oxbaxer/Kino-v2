@@ -60,7 +60,7 @@ VERSION_NAME="${KINO_APP_VERSION_NAME:-2.0}"
 echo "Kino: building signed release APK (v$VERSION_NAME, code $VERSION_CODE)…"
 gradle --no-daemon -q assembleRelease
 cp app/build/outputs/apk/release/app-release.apk kino-tv.apk
-if [ -d ../prototype ]; then
+if [ -d ../gestion ]; then
   mkdir -p ../gestion/tv
   cp kino-tv.apk ../gestion/tv/kino-tv.apk
   cp kino-tv.apk ../gestion/tv/kino-android.apk

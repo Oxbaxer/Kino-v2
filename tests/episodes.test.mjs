@@ -63,3 +63,9 @@ test('random play goes through every episode once, and back',()=>{
   assert.equal(q.at,0);
   assert.deepEqual([...shuffled(list,()=>.99)],list);
 });
+test('random play covers every season of the series, or only the one asked for',()=>{
+  const list=[ep(1,1),ep(1,2),ep(2,1),ep(3,1),ep(0,1)];
+  assert.deepEqual([...queue(list).list].map(String).sort(),['1,1','1,2','2,1','3,1']);
+  assert.deepEqual([...queue(list.filter(e=>e.season===1)).list].map(String).sort(),['1,1','1,2']);
+  assert.deepEqual([...queue(list.filter(e=>e.season===0)).list].map(String),['0,1'],'the bonus videos, when they are the season on screen');
+});

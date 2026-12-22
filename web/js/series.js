@@ -1,8 +1,8 @@
 // Kino v2 mockup: series. Seasons and episodes of a demo series, where you are in it, and its section on the
 // title page (season picker, episode strip, « À suivre »).
-// Episodes and seasons can be marked as seen; random play shuffles the whole series (episodes.js).
+// Episodes and seasons can be marked as seen; random play shuffles the whole series, or one season (episodes.js).
 // API: window.KinoSeries = { all(t), nameOf(t, season), episodes(t, season), episode(t, season, ep), current(t), next(t, season, ep), previous(t, season, ep),
-//                            markPlayed(t, season, ep, progress), playLabel(t), section(t), mount(view, t, signal) }
+//                            markPlayed(t, season, ep, progress), playLabel(t), canShuffle(t, season?), section(t), mount(view, t, signal) }
 (function () {
   'use strict';
 
@@ -118,6 +118,9 @@
   const isSeasonSeen = (t, season) => episodes(t, season).every((x) => x.seen >= 1);
   const seasonButton = (t, season) => (isSeasonSeen(t, season) ? tr('Tout marquer non vu') : tr('Tout marquer vu'));
 
+  /** Random play is offered from three episodes on: over the whole series beside « Reprendre », over one season beside its name. */
+  const canShuffle = (t, season) => (season == null ? E.regular(all(t)) : episodes(t, season)).length > 2;
+
   function section(t) {
     const [cs] = current(t);
     const seasons = seasonsOf(t);
@@ -134,7 +137,7 @@
           ${picker}
           <span class="season-count" aria-live="polite">${seasonCount(t, cs)}</span>
           <div class="ep-actions">
-            ${all(t).length > 2 ? '<button class="btn glass" type="button" data-random>'+tr('Lecture aléatoire')+'</button>' : ''}
+            ${seasons.length > 1 ? `<button class="btn glass" type="button" data-random="season"${canShuffle(t, cs) ? '' : ' hidden'}>${tr('Cette saison au hasard')}</button>` : ''}
             <button class="btn glass" type="button" data-season-seen>${seasonButton(t, cs)}</button>
           </div>
         </div>
@@ -166,6 +169,7 @@
     };
     reveal(false);
     // After watching, the strip, the counter and the main button follow where the viewer now is.
+    let place = String(current(t).slice(0, 2));
     addEventListener('kino:progress', (e) => {
       if (e.detail.id !== t.id) return;
       const [cs, ce] = current(t);
@@ -177,7 +181,9 @@
       }
       const again = view.querySelector('.detail [data-restart]');
       if (again) { again.hidden = !current(t)[2]; again.dataset.season = String(cs); again.dataset.ep = String(ce); }
-      view.querySelector(`[data-season-pick="${cs}"]`)?.click();
+      // Random play leaves the place alone: the season on screen stays then.
+      if (place !== String([cs, ce])) view.querySelector(`[data-season-pick="${cs}"]`)?.click();
+      place = String([cs, ce]);
       if (Number(track.dataset.season) === cs) { track.innerHTML = strip(t, cs); count.textContent = seasonCount(t, cs); reveal(true); }
     }, { signal });
     /** Draws the season on screen again where it is, the focus staying on the same button. */
@@ -219,7 +225,9 @@
       const b = e.target.closest('[data-ep-seen]');
       if (b) change(all(t).filter((x) => x.id === b.dataset.epSeen), b.getAttribute('aria-pressed') !== 'true');
     }, { signal });
-    view.querySelector('[data-random]')?.addEventListener('click', () => window.KinoPlayer.open(t.id, { random: true }), { signal });
+    view.querySelector('[data-random="all"]')?.addEventListener('click', () => window.KinoPlayer.open(t.id, { random: true }), { signal });
+    const seasonRandom = view.querySelector('[data-random="season"]');
+    seasonRandom?.addEventListener('click', () => window.KinoPlayer.open(t.id, { random: true, season: Number(track.dataset.season) }), { signal });
     view.querySelector('.seasons')?.addEventListener('click', (e) => {
       const b = e.target.closest('[data-season-pick]');
       if (!b) return;
@@ -237,9 +245,10 @@
       swapTimer = setTimeout(() => { track.style.scrollSnapType = ''; }, SWAP_MS);
       count.textContent = seasonCount(t, to);
       seasonSeen.textContent = seasonButton(t, to);
+      if (seasonRandom) seasonRandom.hidden = !canShuffle(t, to);
       reveal(false);
     }, { signal });
   }
 
-  window.KinoSeries = { all, nameOf, episodes, episode, current, next, previous, markPlayed, playLabel, section, mount };
+  window.KinoSeries = { all, nameOf, episodes, episode, current, next, previous, markPlayed, playLabel, canShuffle, section, mount };
 })();

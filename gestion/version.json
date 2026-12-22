@@ -1,6 +1,13 @@
 {
-  "version": "2026.12.22.7",
+  "version": "2026.12.23",
   "history": [
+    {
+      "version": "2026.12.23",
+      "items": [
+        "Sur la page d’une série : « Toute la série au hasard » mélange toutes les saisons, « Cette saison au hasard » reste dans la saison affichée.",
+        "L’application Android et télé se télécharge de nouveau, sans avoir à la fabriquer."
+      ]
+    },
     {
       "version": "2026.12.22.7",
       "items": [
