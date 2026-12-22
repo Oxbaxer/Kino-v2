@@ -1,0 +1,41 @@
+# Installer Kino v2 à côté de Kino v1
+
+État : **préparé, pas encore installé** (22 décembre 2026).
+
+## Ce qui change sur le serveur
+
+- Un seul ajout : un petit serveur web (`kino-v2-web-1`) qui sert les pages de la v2 à l'adresse `http://<adresse du PC>:8082`.
+- Rien n'est modifié dans Kino v1 : ni ses conteneurs, ni ses réglages, ni ses fichiers. Il reste à son adresse habituelle.
+- Le nouveau conteneur ne garde aucune donnée et n'a ni clé ni accès à Docker. Pour les films, les comptes et les services, il s'adresse à Kino v1.
+
+## Ce qu'il faut savoir
+
+- **C'est votre vraie bibliothèque.** Ce que vous faites dans la v2 (reprise, « vu », journal, « Ma liste », demandes) se retrouve dans la v1, et inversement.
+- **Les boutons d'administration agissent pour de vrai**, comme dans la v1.
+- Chacun se connecte une fois à la nouvelle adresse avec son compte habituel. Les réglages propres à l'appareil (préférences, téléchargements) repartent de zéro.
+- **À la maison seulement** : l'adresse Internet continue d'ouvrir la v1.
+- Si Kino v1 est arrêté, la v2 s'ouvre mais ne trouve plus le serveur.
+- La v2 suit le dossier `Kino-v2` : une modification de ses pages est visible dès que la page est rechargée.
+
+## Installer
+
+1. Dans Kino v1, faites une sauvegarde : Administration › Sauvegardes.
+2. Depuis le dossier `Kino-v2/docker/serveur` :
+
+```powershell
+docker compose --env-file ../empty.env up -d
+```
+
+3. Ouvrez `http://localhost:8082` sur le PC, puis l'adresse du PC suivie de `:8082` sur les autres appareils. Dans l'application Android, tapez cette adresse dans « Changer de serveur ».
+
+## Revenir en arrière
+
+```powershell
+docker compose --env-file ../empty.env down
+```
+
+Le conteneur disparaît et la v1 n'a pas bougé. Le journal, la liste et les reprises enregistrés pendant l'essai restent sur le serveur.
+
+## Plus tard : à la place de la v1
+
+Une fois la v2 adoptée, la v1 pourra lui céder son adresse habituelle et l'accès depuis Internet. Cette étape touchera à Kino v1 : elle sera préparée et validée à part.

@@ -1,0 +1,54 @@
+/* « Carte des liens » (links.js), the profile picture (live-avatar.js) and the journal's « Modifier ». */
+.links-map { position: relative; width: min(100% - 2 * var(--pad), 1000px); height: clamp(620px, 82vh, 860px); margin: 10px auto 0; }
+.links-map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.links-map line { stroke: rgb(255 255 255 / .28); vector-effect: non-scaling-stroke; }
+.links-center, .links-node { position: absolute; transform: translate(-50%, -50%); display: grid; justify-items: center; gap: 4px; text-align: center; color: var(--ink); text-decoration: none; }
+.links-center { left: 50%; top: 50%; width: 170px; }
+.links-center img { width: 150px; height: auto; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 16px; box-shadow: 0 0 0 3px #fff, 0 24px 60px -14px var(--amb2); }
+.links-center .monogram { width: 120px; font-size: 38px; }
+.links-node { width: 150px; animation: links-in var(--d-slow) var(--spring-gentle) both; animation-delay: calc(var(--i) * 45ms); transition: scale var(--d-normal) var(--spring-bouncy); }
+.links-node:hover, .links-node:focus-visible { scale: 1.08; z-index: 2; }
+.links-node:focus-visible { outline: 3px solid var(--focus); outline-offset: 6px; border-radius: 14px; }
+.links-node img { width: 66px; height: 99px; object-fit: cover; border-radius: 10px; box-shadow: 0 12px 28px -10px #000; }
+.links-node b { font: 600 14px/1.15 var(--font); text-shadow: 0 1px 6px #000; }
+.links-node small { color: var(--ink-2); font: 500 12px/1.25 var(--font-text); text-shadow: 0 1px 6px #000; }
+.links-node b, .links-node small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+@keyframes links-in { from { opacity: 0; scale: .6; } }
+.links-why { padding: 40px var(--pad) 70px; }
+.links-why ul { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 12px; }
+.links-row { display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 12px 16px 12px 12px; border-radius: 18px; background: rgb(255 255 255 / .06); box-shadow: inset 0 0 0 1px var(--line); }
+.links-row img { width: 54px; height: 81px; object-fit: cover; border-radius: 9px; }
+.links-row div > a { font: 650 17px/1.25 var(--font); color: inherit; }
+.links-row small { color: var(--ink-3); }
+.links-row p { margin: 4px 0 0; color: var(--ink-2); font: 500 var(--t-small)/1.4 var(--font-text); }
+/* A circle of posters does not fit on a phone: the list says the same thing. */
+@media (max-width: 720px) { .links-map { display: none; } .links-row { grid-template-columns: 54px minmax(0, 1fr); } .links-row .btn { grid-column: 2; justify-self: start; } }
+html[data-motion="off"] .links-node { animation: none; }
+@media (prefers-reduced-motion: reduce) { .links-node { animation: none; } }
+
+.dock .avatar { position: relative; overflow: hidden; }
+.dock .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.dock-admin { position: relative; }
+.avatar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 14px; }
+dialog.screening .avatar-grid button[data-preset] { min-width: 0; min-height: 0; height: auto; padding: 0; border-radius: 50%; overflow: hidden; aspect-ratio: 1; transition: transform var(--d-normal) var(--spring-bouncy); }
+.avatar-grid button:is(:hover, :focus-visible) { transform: scale(1.08); }
+.avatar-grid img { display: block; width: 100%; height: 100%; }
+.avatar-frame { justify-self: center; width: 260px; height: 260px; border-radius: 50%; touch-action: none; cursor: grab; box-shadow: 0 0 0 3px #fff; }
+.avatar-frame:active { cursor: grabbing; }
+
+.entry-more { margin-top: 2px; font: 500 var(--t-small)/1.4 var(--font-text); color: var(--ink-2); }
+.entry-more summary { cursor: pointer; width: fit-content; padding: 6px 0; }
+.entry-more > div { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 8px 0 4px; }
+.entry-more label { display: grid; gap: 4px; }
+.entry-more :is(input, select) { min-height: 42px; padding: 8px 12px; border: 0; border-radius: 12px; color: var(--ink); color-scheme: dark; background: #15151b; box-shadow: inset 0 0 0 1px var(--line); font: inherit; }
+.journal-tools { margin-top: 16px; }
+.search-more a { justify-content: center; font-weight: 600; min-height: 48px; }
+.platform-logo img { height: 60px; width: 60px; border-radius: 14px; rotate: none; }
+.wishes-note { padding: 0 var(--pad); color: var(--ink-2); }
+.wishes-platform-genres { padding: 14px var(--pad) 0; }
+.ratings { margin: 14px 0 0; }
+
+/* From the sofa: the map's names must be readable too. */
+html[data-screen="tv"] .links-node { width: 210px; }
+html[data-screen="tv"] .links-node b { font-size: 19px; }
+html[data-screen="tv"] .links-node small { font-size: 16px; }

@@ -1,0 +1,5 @@
+# Opens the lab to the home network, for a trial on a real phone or TV. One address of this PC only, never the Internet.
+# KINO_LAB_LAN is this PC's address at home (see README.md). Without this file the lab answers this PC alone.
+services:
+  web:
+    ports: ["${KINO_LAB_LAN:?the address of this PC at home}:18765:80"]

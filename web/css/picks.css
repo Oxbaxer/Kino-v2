@@ -1,0 +1,31 @@
+﻿.pick-tools, .taste-genres, .taste-buttons { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.pick-tools { margin-top:18px; gap:18px; }
+.hero .pick-tools .hero-dots { margin:0; }
+.pick-reason { margin:0 0 16px; font-size:var(--t-small); font-weight:550; color:#fff; border-left:3px solid #fff9; padding-left:12px; text-wrap:balance; }
+.taste-trigger { min-height:42px; padding:0 16px; background:#10111791; border-radius:28px; color:white; border:1px solid #ffffff50; font-size:var(--t-small); }
+.taste-trigger:hover { background:#15161ad9; }
+.taste-dialog { width:min(580px,94vw); max-height:88dvh; overflow:auto; margin:auto; padding:clamp(20px,4vw,36px); color:#fff; background:linear-gradient(145deg,#ffffff10,transparent),#15151b; border:1px solid #ffffff30; border-radius:28px; }
+.taste-dialog::backdrop { background:#050609b8; backdrop-filter:blur(8px); }
+.taste-dialog h2 { font-size:var(--t-h); margin:0; }
+.taste-dialog p { line-height:1.45; color:#fffd; margin:14px 0 20px; }
+.taste-dialog .filter { min-height:44px; }
+.taste-genres.muted { opacity:.62; }
+.taste-off { margin-top:20px; }
+.taste-buttons { justify-content:flex-end; }
+.taste-buttons .btn { padding-inline:16px; }
+body:has(.taste-dialog[open]) { overflow:hidden; }
+main:has(.taste-dialog[open]) .hero .hero-dot i { animation-play-state:paused!important; }
+@media (max-width:720px) {
+  .pick-tools { gap:8px; margin-top:12px; }
+  .hero .pick-tools .hero-dot { width:clamp(22px,6.6vw,32px); }
+  .pick-tools .rotation { margin-right:0; }
+  .taste-trigger { font-size:13px; padding-inline:10px; }
+  .pick-reason { margin-bottom:10px; font-size:14px; }
+  .taste-buttons .btn { padding-inline:12px; font-size:14px; }
+  .taste-genres { gap:8px; }
+  .taste-dialog .filter { padding-inline:12px; }
+}
+@media (max-width:360px) {
+  .hero .pick-tools .hero-dot { width:20px; }
+  .pick-tools .hero-dots { gap:3px; }
+}

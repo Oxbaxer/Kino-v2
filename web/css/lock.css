@@ -1,0 +1,31 @@
+/* Kino v2 mockup: the household code (lock.js): the pad to leave a locked profile, and setting it in Personnes. */
+
+.lock { width: min(400px, calc(100vw - 24px)); }
+.lock-body { justify-items: center; text-align: center; }
+.lock-icon { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; opacity: .85; }
+.lock-dots { display: flex; gap: 16px; margin: 6px 0 0; }
+.lock-dots i { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgb(255 255 255 / .6);
+  transition: background-color var(--d-fast), transform var(--d-fast) var(--spring-bouncy); }
+.lock-dots i.is-on { background: #fff; transform: scale(1.12); }
+.lock-msg { min-height: 1.4em; margin: 0; color: #ffb4a8; font: 500 14px/1.4 var(--font-text); }
+.lock-pad { display: grid; grid-template-columns: repeat(3, 72px); gap: 12px; }
+.lock-pad[inert] { opacity: .4; }
+.lock-key { width: 72px; height: 72px; border-radius: 50%; color: inherit; font: 600 26px/1 var(--font); background: rgb(255 255 255 / .1);
+  box-shadow: inset 0 0 0 1px var(--line); transition: background-color var(--d-fast), transform var(--d-fast) var(--spring-snappy); }
+.lock-key:hover { background: rgb(255 255 255 / .18); }
+.lock-key:active { transform: scale(.9); background: rgb(255 255 255 / .3); }
+.lock-key.is-soft { background: none; box-shadow: none; font-size: 18px; color: var(--ink-2); }
+
+.lock-set { display: grid; gap: 10px; max-width: 980px; margin-top: 16px; padding: 18px 20px; border-radius: 22px; }
+.lock-set label { display: grid; gap: 4px; }
+.lock-set .admin-sub { margin: 0; }
+.lock-set-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.lock-input { width: 9ch; height: 44px; padding: 0 14px; border: 0; border-radius: 12px; color: var(--ink); font: 600 20px/1 ui-monospace, monospace;
+  letter-spacing: .3em; background: rgb(0 0 0 / .3); box-shadow: inset 0 0 0 1px var(--line); }
+.lock-input:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.lock-set .btn { height: 44px; }
+
+@media (max-width: 720px) {
+  .lock-pad { grid-template-columns: repeat(3, 64px); }
+  .lock-key { width: 64px; height: 64px; }
+}

@@ -27,6 +27,10 @@ img { display: block; max-width: 100%; }
   opacity: 0;
   transform: scale(1.1);
   transition: opacity var(--d-slow) var(--ease-out);
+  /* Kept on its own layer for good: once a fade ended, the browser drew this large blur again in tiles, and the
+     seams between tiles could show through the glass (saturated) as a bright vertical stripe. */
+  will-change: opacity;
+  contain: strict;
 }
 .ambient-art.is-on { opacity: .55; }
 .ambient-glow {
@@ -192,6 +196,9 @@ img { display: block; max-width: 100%; }
 ::view-transition-group(hero-poster) { animation-duration: 520ms; animation-timing-function: var(--spring-gentle); }
 ::view-transition-image-pair(hero-poster) { isolation: auto; }
 ::view-transition-old(hero-poster), ::view-transition-new(hero-poster) { animation: none; mix-blend-mode: normal; }
+/* Leaving a title page when its poster is not on the next page: the poster leaves with the page, it never lingers. */
+::view-transition-old(hero-poster):only-child { animation: page-out var(--d-normal) var(--ease-out) both; }
+::view-transition-new(hero-poster):only-child { animation: page-in var(--d-normal) var(--ease-out) both; }
 .dock { view-transition-name: dock; }
 ::view-transition-group(dock) { animation: none; }
 
@@ -199,7 +206,7 @@ img { display: block; max-width: 100%; }
   .dock { grid-template-columns: auto 1fr; inset-inline: 12px; }
   .tabs { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); }
   .dock-actions { grid-column: 2; }
-  .avatar { display: none; }
+  .avatar { width: 36px; height: 36px; }
 }
 
 /* ---------- Search ---------- */
@@ -240,3 +247,32 @@ kbd { padding: 4px 8px; border-radius: 8px; font: 500 12px/1 var(--font-text); c
 @media (max-width: 720px) {
   .tab { padding: 10px 13px; font-size: 14px; white-space: nowrap; }
 }
+
+/* The shield: Administration, for administrators only. Lit while on its pages. */
+.dock-admin[aria-current="page"] { color: #0b0b0d; background: #fff; box-shadow: 0 0 0 1px rgb(255 255 255 / .6), 0 8px 24px -8px var(--amb2); }
+.dock-admin svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Notifications (notices.js): the bell's count and its panel, which shares the Ambiance popover's place and motion. */
+.dock-bell { position: relative; }
+.notice-count { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  display: grid; place-items: center; font: 700 11px/1 var(--font-text); color: #fff; background: #e5484d; box-shadow: 0 0 0 2px rgb(0 0 0 / .35); }
+.notice-count[hidden] { display: none; }
+.notice-count:not([hidden]) { animation: count-pop 420ms var(--spring-bouncy, var(--ease-out)); }
+@keyframes count-pop { from { transform: scale(.4); } }
+.notices { width: min(400px, calc(100vw - 24px)); padding: 16px 10px 10px; }
+.notices-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; padding: 0 8px 6px; }
+.notices-head .link-btn { flex: none; white-space: nowrap; }
+.notices-head .ambiance-title { margin: 0; }
+.notices-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: min(60vh, 460px); overflow-y: auto; }
+.notice { display: grid; grid-template-columns: 38px 1fr auto; align-items: center; gap: 12px; padding: 8px; border-radius: 14px; color: var(--ink-2); text-decoration: none;
+  transition: background-color var(--d-fast); }
+.notice:hover, .notice:focus-visible { background: rgb(255 255 255 / .09); }
+.notice.is-new { color: var(--ink); }
+.notice-art { width: 38px; height: auto; aspect-ratio: 2 / 3; border-radius: 6px; object-fit: cover; }
+.notice-text { display: grid; gap: 3px; font: 500 14px/1.35 var(--font-text); }
+.notice.is-new .notice-text { font-weight: 600; }
+.notice-time { font-weight: 500; font-size: 12px; color: var(--ink-3); }
+.notice-dot { width: 9px; height: 9px; border-radius: 50%; background: #e5484d; }
+.notices-empty { margin: 4px 8px 8px; color: var(--ink-2); font-size: 14px; line-height: 1.45; }
+
+.ambiance-next { margin-top: 8px; }

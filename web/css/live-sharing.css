@@ -1,0 +1,44 @@
+.screening {width:min(94vw,540px);color:white;background:#17171bf5}
+.screening header {display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
+.screening :is(h2,h3,p) {margin:0;line-height:1.35}
+.screening header .btn {font-size:23px;flex:none;width:46px;height:46px;min-height:46px;padding:0;justify-content:center}
+.screening-body,.screening [data-tracks],.screening label {display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.screening label {gap:6px}
+.screening .btn {width:100%;justify-content:center;height:auto;min-height:48px;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+.screening-body p {color:var(--ink-2)}
+.screening-body h3 {margin-top:12px}
+.together-toast {position:fixed;bottom:15%;left:50%;transform:translateX(-50%);padding:12px 20px;background:#1a1a1eef;border-radius:20px;z-index:2000;opacity:0;pointer-events:none}
+.together-toast.is-shown {opacity:1}
+.player .sync-state {display:block;color:#a6f5c7;font-weight:600;font-size:14px}
+.player .cast-sheet {max-height:52dvh;overflow:auto;overscroll-behavior:contain}
+.player .cast-list .cast-device {min-height:48px;grid-template-columns:1fr}
+.screening-home:not([hidden]) {display:flex;flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:20px var(--pad)}
+.screening-home[hidden] {display:none}
+.screening-home h2 {margin-bottom:6px}
+.screening-home strong {overflow-wrap:anywhere}
+.screening-home .btn {margin:0;align-self:center}
+@media(max-height:500px){.player .cast-sheet {bottom:120px;max-height:calc(100dvh - 145px)}}
+.player.is-casting .film {visibility:hidden}
+.player.is-casting .subtitle {display:none}
+.player.is-casting .player-dock {opacity:1;pointer-events:auto}
+.copies-only :is(.dock,.skip) {display:none!important}
+/* A series kept on the device: its cover once, its episodes underneath. */
+.copy-mark {display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#ffffff14;font-size:18px}
+.copy-mark[data-state=done] {color:#9be3b9}
+.copy-mark[data-state=failed] {color:#ffce90}
+.copy-series {border-radius:22px;padding:12px}
+.copy-head {display:grid;grid-template-columns:62px 1fr auto;align-items:center;gap:18px;padding-right:4px}
+.copy-episodes {list-style:none;margin:12px 0 0;padding:0;border-top:1px solid var(--line)}
+.copy-episodes .offline-row {grid-template-columns:34px 1fr auto;gap:14px;padding:10px 4px;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.copy-episodes .offline-row::before,.copy-episodes .offline-row::after {display:none}
+.copy-episodes .offline-row+.offline-row {border-top:1px solid var(--line)}
+.copy-episodes .offline-title {font-size:16px}
+.offline-body progress {width:100%;accent-color:white}
+.offline-actions .btn {min-height:44px;height:auto;white-space:normal}
+[data-screen=tv] .screening {width:min(90vw,780px);font-size:22px}
+@media(max-width:620px){
+  .copies .offline-row,.copy-head {grid-template-columns:52px minmax(0,1fr);gap:12px}
+  .copies .copy-episodes .offline-row {grid-template-columns:34px minmax(0,1fr)}
+  .copies .offline-actions {grid-column:1/-1;display:flex;flex-direction:row;justify-content:center;gap:8px;flex-wrap:wrap}
+  .player .sync-state {font-size:12px}
+}

@@ -1,0 +1,48 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+const load=name=>createRequire(import.meta.url)('../web/js/'+name+'.js');
+const {ordered,upNext,seasonName,seasonCount,shuffled,queue,mark}=load('episodes');
+const ep=(season,n,o={})=>({id:'e'+season+n,season,ep:n,seen:0,lastPlayed:0,...o});
+test('bonus videos come after the seasons, never before the first episode',()=>{
+  const list=ordered([ep(0,1),ep(2,1),ep(1,2),ep(1,1)]);
+  assert.deepEqual(list.map(e=>e.id),['e11','e12','e21','e01']);
+  assert.equal(upNext(list).id,'e11');
+});
+test('the next episode follows the last one watched, not the first one skipped',()=>{
+  const list=[ep(1,1),ep(1,2,{seen:1,lastPlayed:5}),ep(1,3),ep(0,1)];
+  assert.equal(upNext(list).id,'e13');
+});
+test('an episode left half-way comes back first, even when seen before',()=>{
+  assert.equal(upNext([ep(1,1,{seen:1,lastPlayed:2}),ep(1,2,{seen:.4,lastPlayed:3}),ep(1,3)]).id,'e12');
+});
+test('a series seen to its end starts again; a skipped episode is offered before that',()=>{
+  assert.equal(upNext([ep(1,1,{seen:1,lastPlayed:1}),ep(1,2,{seen:1,lastPlayed:2})]).id,'e11');
+  assert.equal(upNext([ep(1,1),ep(1,2,{seen:1,lastPlayed:2})]).id,'e11');
+  assert.equal(upNext([]),null);
+});
+test('a whole season marked at once leads to the following season',()=>{
+  const list=[ep(1,1),ep(1,2),ep(2,1)];
+  assert.equal(upNext(mark(list,['e11','e12'],true,9)).id,'e21');
+  const undone=mark(mark(list,['e11'],true,9),['e11'],false,10);
+  assert.deepEqual([undone[0].seen,undone[0].lastPlayed],[0,0]);
+  assert.equal(list[0].seen,0);
+});
+test('seasons keep their own names, generic ones are said in French',()=>{
+  assert.equal(seasonName(0,'Specials'),'Bonus');
+  assert.equal(seasonName(2,'Season 2'),'Saison 2');
+  assert.equal(seasonName(1,'Livre I'),'Livre I');
+  assert.equal(seasonName(3),'Saison 3');
+});
+test('the count is right for one episode',()=>{
+  assert.equal(seasonCount([ep(1,1)]),'1 épisode');
+  assert.equal(seasonCount([ep(1,1),ep(1,2,{seen:1})]),'1 sur 2 vu');
+  assert.equal(seasonCount([ep(1,1,{seen:1})]),'Tout est vu');
+});
+test('random play goes through every episode once, and back',()=>{
+  const list=[ep(1,1),ep(1,2),ep(1,3),ep(0,1)];
+  const q=queue(list,()=>0);
+  assert.deepEqual([...q.list].map(String).sort(),['1,1','1,2','1,3']);
+  assert.equal(q.at,0);
+  assert.deepEqual([...shuffled(list,()=>.99)],list);
+});

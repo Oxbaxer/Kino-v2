@@ -168,5 +168,21 @@
 .upnext-count { margin-top: 4px !important; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .upnext .btn { grid-column: 1 / -1; justify-content: center; height: 44px; }
 .player.is-idle .upnext:not([hidden]) { opacity: 1; }
+.film.is-cut { opacity: 0; transition: opacity 150ms linear; }
+.player-watch { margin-left: auto; align-self: center; }
+.player.is-trailer-end .player-watch { background: #fff; color: #0b0b0d; }
+.player.is-trailer-end .film { filter: brightness(.55); }
 .player.is-switching .film { opacity: 0; transition: opacity 260ms var(--ease-io); }
 @media (max-width: 720px) { .upnext { bottom: 200px; right: 16px; } }
+/* The volume: a button, and a slider beside it with a mouse. Phones and televisions have their own keys for it. */
+.dock-start { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.volume { display: flex; align-items: center; gap: 4px; }
+.volume input { width: 84px; height: 24px; margin: 0; background: none; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.volume input::-webkit-slider-runnable-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, #fff calc(var(--v, 1) * 100%), rgb(255 255 255 / .28) 0); }
+.volume input::-moz-range-track { height: 4px; border-radius: 4px; background: linear-gradient(90deg, #fff calc(var(--v, 1) * 100%), rgb(255 255 255 / .28) 0); }
+.volume input::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border: 0; border-radius: 50%; background: #fff; }
+.volume input::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; }
+.volume input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 8px; }
+html[data-screen="tv"] .volume, .player.is-casting .volume { display: none; }
+@media (hover: none) { .volume { display: none; } }
+@media (max-width: 900px) { .volume input { display: none; } }

@@ -7,26 +7,25 @@
   const { poster, esc } = window.KinoArt;
   const dialog = document.getElementById('search');
   const input = dialog.querySelector('input');
+  dialog.querySelector('.search-close').addEventListener('click', () => dialog.close());
   const list = dialog.querySelector('.search-results');
 
-  const fold = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-
-  function results(q) {
-    const f = fold(q.trim());
-    if (!f) return titles.slice(0, 6);
-    return titles.filter((t) => fold(`${t.title} ${t.by} ${t.genres.join(' ')} ${t.year}`).includes(f)).slice(0, 8);
-  }
+  const results = q => window.KinoExplore.search(titles.filter(window.KinoRights.allowed), q);
 
   function paint() {
     const found = results(input.value);
+    list.scrollTop = 0;
     list.innerHTML = found.length
       ? found.map((t) => `<li><a href="#/titre/${t.id}" data-focus>
           <img src="${poster(t)}" alt="" width="40" height="60"><span><b>${esc(t.title)}</b><small>${t.year} · ${esc(t.by)}</small></span></a></li>`).join('')
       : `<li class="search-empty">Rien pour « ${esc(input.value)} ».</li>`;
+    // A real server: the same words in the catalogue of what can be asked for.
+    const q = input.value.trim();
+    if (q && window.KinoLive?.access.ask) list.insertAdjacentHTML('beforeend', `<li class="search-more"><a href="#/souhaits/recherche/${encodeURIComponent(q)}" data-focus>Chercher « ${esc(q)} » hors de ta bibliothèque</a></li>`);
   }
 
   function open() {
-    if (dialog.open) return;
+    if (window.KinoLive?.offline || dialog.open || document.documentElement.classList.contains('account-only')) return;
     input.value = '';
     paint();
     dialog.showModal();

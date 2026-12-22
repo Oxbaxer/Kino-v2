@@ -1,0 +1,93 @@
+name: kino-v2-lab
+x-node: &node
+  image: node:24-alpine
+  command: ["node", "/app/server.mjs"]
+  environment: &env
+    KINO_URL: http://kino:8096
+    TZ: Europe/Paris
+  depends_on: [kino]
+
+services:
+  kino:
+    image: jellyfin/jellyfin:12.4
+    environment:
+      TZ: Europe/Paris
+    volumes:
+      - config:/config
+      - cache:/cache
+      - media:/media:ro
+
+  web:
+    image: nginx:1.29-alpine
+    ports: ["127.0.0.1:18765:80"]
+    networks: [default, front]
+    depends_on: [kino, keys, backup, cleanup, requests, ratings]
+    volumes:
+      - ../web:/site:ro
+      - ../gestion:/opt/gestion:ro
+      - ./lab.conf:/etc/nginx/conf.d/default.conf:ro
+      - ratings:/ratings:ro
+
+  keys:
+    <<: *node
+    volumes:
+      - ../services/keys:/app:ro
+      - keys:/kino-keys
+
+  backup:
+    <<: *node
+    environment:
+      <<: *env
+      BACKUP_DIR: /data
+    volumes:
+      - ../services/backup:/app:ro
+      - ../services/keys:/keys:ro
+      - keys:/kino-keys:ro
+      - backup:/data
+      - config:/kino-config
+
+  cleanup:
+    <<: *node
+    environment:
+      <<: *env
+      CLEANUP_DIR: /kino-cache/transcodes
+    volumes:
+      - ../services/cleanup:/app:ro
+      - ../services/keys:/keys:ro
+      - keys:/kino-keys:ro
+      - cache:/kino-cache
+
+  requests:
+    <<: *node
+    volumes:
+      - ../services/requests:/app:ro
+      - ../services/keys:/keys:ro
+      - keys:/kino-keys:ro
+      - requests:/data
+      - media:/media
+
+  ratings:
+    <<: *node
+    command: ["node", "/app/ratings.mjs"]
+    environment:
+      <<: *env
+      RATINGS_DIR: /data
+    volumes:
+      - ../services/ratings:/app:ro
+      - ../services/keys:/keys:ro
+      - keys:/kino-keys:ro
+      - ratings:/data
+
+networks:
+  default:
+    internal: true
+  front: {}
+
+volumes:
+  config:
+  cache:
+  media:
+  keys:
+  ratings:
+  backup:
+  requests:

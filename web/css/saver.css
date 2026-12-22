@@ -1,0 +1,28 @@
+/* Kino v2 mockup: the screensaver (saver.js): the library's pictures pass slowly, with a title and the time. */
+
+.saver { position: fixed; inset: 0; z-index: 90; background: #000; opacity: 0; transition: opacity 500ms var(--ease-out); cursor: none; }
+.saver.is-on { opacity: 1; }
+.saver[hidden] { display: none; }
+.saver-art { position: absolute; inset: -4%; background: center / cover no-repeat; opacity: 0; transition: opacity 1.6s ease; }
+.saver-art.is-on { opacity: 1; animation: saver-drift 10s linear both; }
+@keyframes saver-drift { from { transform: scale(1) translate(0, 0); } to { transform: scale(1.08) translate(-1.5%, -1%); } }
+.saver-shade { position: absolute; inset: 0; background: linear-gradient(to top, rgb(0 0 0 / .78), transparent 55%), linear-gradient(to right, rgb(0 0 0 / .45), transparent 60%); }
+
+.saver-copy { position: absolute; left: clamp(24px, 6vw, 96px); bottom: clamp(40px, 9vh, 110px); max-width: min(720px, 80vw); opacity: 0; transform: translateY(10px);
+  transition: opacity 900ms ease, transform 900ms var(--ease-out); }
+.saver-copy.is-in { opacity: 1; transform: none; }
+.saver-by { margin: 0 0 8px; color: var(--ink-2); font: 600 clamp(12px, 1.2vw, 15px)/1.2 var(--font-text); letter-spacing: .14em; text-transform: uppercase; }
+.saver-title { margin: 0; font: 700 clamp(36px, 6vw, 84px)/1 var(--font); letter-spacing: -.03em; text-wrap: balance; }
+.saver-line { margin: 12px 0 0; color: var(--ink-2); font: 400 clamp(15px, 1.5vw, 20px)/1.4 var(--font-text); }
+
+.saver-clock { position: absolute; top: clamp(20px, 5vh, 56px); right: clamp(24px, 5vw, 72px); margin: 0; font: 300 clamp(36px, 5vw, 72px)/1 var(--font);
+  letter-spacing: -.02em; font-variant-numeric: tabular-nums; text-shadow: 0 2px 24px rgb(0 0 0 / .5); }
+.saver-hint { position: absolute; right: clamp(24px, 5vw, 72px); bottom: clamp(40px, 9vh, 110px); margin: 0; color: var(--ink-3); font: 500 13px/1 var(--font-text);
+  animation: saver-hint 4s ease 1s both; }
+@keyframes saver-hint { 0%, 100% { opacity: 0; } 15%, 70% { opacity: 1; } }
+
+.saver-try { margin-top: 10px; }
+
+html[data-motion="off"] .saver-art.is-on { animation: none; }
+html[data-motion="off"] .saver-art, html[data-motion="off"] .saver-copy { transition-duration: 200ms; }
+@media (max-width: 720px) { .saver-hint { display: none; } }

@@ -1,0 +1,74 @@
+/* Kino v2 mockup: « Télé » screen mode, for a remote at three metres. Everything is larger, the poster in focus is
+   unmistakable (it grows, glows in the room's colour, its neighbours step back), the pointer and hover effects are
+   gone, and a short legend says which keys do what. Chosen in Ambiance, or by itself on a TV box. */
+
+html[data-screen="tv"] {
+  --t-hero: clamp(56px, 6vw, 120px);
+  --t-title: clamp(44px, 4.4vw, 80px);
+  --t-h: 28px;
+  --t-body: 20px;
+  --t-small: 17px;
+  --pad: 5vw;
+  --gap: 26px;
+  --card-w: clamp(170px, 14.5vw, 280px);
+  --r-card: 22px;
+}
+/* The pointer hides only on a real TV (no hover), so a computer can always click back to « Ordinateur ». */
+@media (hover: none) { html[data-screen="tv"] { cursor: none; } }
+html[data-screen="tv"] body { font-size: var(--t-body); }
+/* Bigger controls only on a wide screen: in a phone-sized window they would not fit in the bottom bar. */
+@media (min-width: 721px) {
+  html[data-screen="tv"] .tab { padding: 12px 24px; font-size: 19px; }
+  html[data-screen="tv"] .round { width: 54px; height: 54px; }
+  html[data-screen="tv"] .btn { height: 62px; padding: 0 30px; font-size: 19px; }
+  html[data-screen="tv"] .btn--icon { width: 62px; padding: 0; }
+  html[data-screen="tv"] .filter { height: 48px; padding: 0 22px; font-size: 17px; }
+}
+html[data-screen="tv"] .card-name { font-size: 18px; }
+html[data-screen="tv"] .card-meta { font-size: 15px; }
+html[data-screen="tv"] .hero-line, html[data-screen="tv"] .detail-line { font-size: 22px; }
+html[data-screen="tv"] .track { padding-block: 28px 40px; }
+
+/* No hover at a distance: only focus counts. */
+html[data-screen="tv"] .card-link:hover:not(:focus-visible) .card-art,
+html[data-screen="tv"] .resume-link:hover:not(:focus-visible) .resume-art,
+html[data-screen="tv"] .ep-link:hover:not(:focus-visible) .ep-art { transform: none; }
+
+/* The focus, seen from the sofa: a thicker ring, a lift, a glow in the room's colour. */
+html[data-screen="tv"] :focus-visible { outline-width: 4px; outline-offset: 5px; }
+html[data-screen="tv"] .card-link:focus-visible .card-art,
+html[data-screen="tv"] .resume-link:focus-visible .resume-art,
+html[data-screen="tv"] .ep-link:focus-visible .ep-art {
+  transform: translateY(-10px) scale(1.12);
+  outline: 4px solid #fff;
+  outline-offset: 5px;
+  box-shadow: 0 30px 70px -14px color-mix(in oklab, var(--amb2) 70%, transparent);
+}
+html[data-screen="tv"] .card-link:focus-visible .card-name { color: var(--ink); font-weight: 600; }
+
+/* The neighbours of the poster in focus step back, so the eye finds it at once. */
+html[data-screen="tv"] .track:has(:focus-visible) .card-link:not(:focus-visible) .card-art,
+html[data-screen="tv"] .track:has(:focus-visible) .resume-link:not(:focus-visible) .resume-art { opacity: .55; scale: .96; }
+html[data-screen="tv"] .card-art, html[data-screen="tv"] .resume-art { transition: transform var(--spring-bouncy-d, 300ms) var(--spring-bouncy), opacity var(--d-normal), scale var(--d-normal); }
+
+/* Which key does what, at the bottom right. */
+.tv-legend { display: none; }
+html[data-screen="tv"] .tv-legend {
+  position: fixed;
+  right: var(--pad);
+  bottom: 28px;
+  z-index: 20;
+  display: flex;
+  gap: 22px;
+  padding: 12px 22px;
+  border-radius: var(--r-pill);
+  font: 500 16px/1 var(--font-text);
+  color: var(--ink-2);
+}
+.tv-legend kbd { margin-right: 8px; padding: 5px 9px; font-size: 14px; color: var(--ink); }
+html[data-screen="tv"] .player:not([hidden]) ~ .tv-legend { display: none; }
+
+/* No legend in a phone-sized window: it would cover the content. */
+@media (max-width: 720px) {
+  html[data-screen="tv"] .tv-legend { display: none; }
+}

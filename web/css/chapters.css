@@ -1,0 +1,39 @@
+/* Kino v2 mockup: chapters in the player (chapters.js): gaps on the bar, a still when hovering it, a strip to jump. */
+
+.scrub-marks { position: absolute; inset: 0; pointer-events: none; }
+.scrub-marks i { position: absolute; top: 50%; width: 3px; height: 10px; margin: -5px 0 0 -1.5px; border-radius: 2px; background: rgb(12 13 16 / .85); }
+
+.scrub-peek { position: absolute; bottom: 34px; left: 0; z-index: 2; display: grid; gap: 4px; width: 180px; padding: 6px 6px 8px; border-radius: 14px;
+  background: rgb(12 13 16 / .86); box-shadow: 0 10px 30px rgb(0 0 0 / .5); transform: translateX(-50%) translateY(6px) scale(.96); opacity: 0; pointer-events: none;
+  transition: opacity var(--d-fast), transform var(--d-fast) var(--ease-out); }
+.scrub-peek.is-on { opacity: 1; transform: translateX(-50%); }
+.scrub-peek-pic { aspect-ratio: 16 / 9; border-radius: 9px; background: center / cover no-repeat; }
+.scrub-peek b { padding: 0 4px; font: 600 13px/1.2 var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scrub-peek-time { padding: 0 4px; color: var(--ink-2); font: 500 12px/1 var(--font-text); font-variant-numeric: tabular-nums; }
+.player.is-scrubbing .scrub-peek { opacity: 0; }
+
+.chapters-sheet { position: absolute; z-index: 3; left: 0; right: 0; bottom: 160px; width: min(940px, calc(100% - 32px)); margin-inline: auto; padding: 16px 0 14px; border-radius: var(--r-panel);
+  transition: opacity var(--d-fast), transform var(--spring-gentle-d, 400ms) var(--spring-gentle), display var(--d-fast) allow-discrete;
+  transition-behavior: allow-discrete; }
+.chapters-sheet[hidden] { display: none; }
+@starting-style { .chapters-sheet { opacity: 0; transform: translateY(14px) scale(.97); } }
+.chapters-sheet .ambiance-title { margin: 0 18px 10px; }
+.chapters-strip { display: flex; gap: 12px; padding: 4px 18px 6px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding: 0 18px; scrollbar-width: none; }
+.chapters-strip::-webkit-scrollbar { display: none; }
+.chapter { flex: 0 0 176px; display: grid; gap: 8px; padding: 0; scroll-snap-align: start; color: var(--ink-2); text-align: left; }
+.chapter-pic { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; background: center / cover no-repeat; box-shadow: inset 0 0 0 1px var(--line);
+  transition: transform var(--spring-snappy-d, 300ms) var(--spring-snappy), box-shadow var(--d-fast); }
+.chapter:hover .chapter-pic, .chapter:focus-visible .chapter-pic { transform: scale(1.04); }
+.chapter:focus-visible { outline: none; }
+.chapter:focus-visible .chapter-pic { box-shadow: 0 0 0 3px #fff; }
+.chapter[aria-current="true"] { color: var(--ink); }
+.chapter[aria-current="true"] .chapter-pic { box-shadow: 0 0 0 2px #fff, 0 8px 24px rgb(0 0 0 / .4); }
+.chapter-time { position: absolute; right: 6px; bottom: 6px; padding: 3px 6px; border-radius: 6px; font: 600 11px/1 var(--font-text); background: rgb(0 0 0 / .6); font-variant-numeric: tabular-nums; }
+.chapter-name { display: flex; gap: 8px; align-items: baseline; font: 600 14px/1.25 var(--font); }
+.chapter-n { color: var(--ink-3); font: 600 12px/1 var(--font-text); font-variant-numeric: tabular-nums; }
+[data-p="chapters"] svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; }
+
+@media (max-width: 720px) {
+  .chapters-sheet { bottom: 210px; }
+  .chapter { flex-basis: 140px; }
+}

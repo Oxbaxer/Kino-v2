@@ -1,19 +1,33 @@
 // Kino v2 mockup: the demo catalogue. Artwork is generated (art.js) from each title's palette and motif,
 // so the mockup ships no third-party image. Synopses are short originals written for the mockup.
-// API: window.KinoData = { titles, byId(id), rows }
+// API: window.KinoData = { titles, byId(id), rows, progressOf(t) }
 (function () {
   'use strict';
+  if (window.KinoLive) return;
 
   const T = (id, title, year, by, mins, genres, palette, motif, line, extra = {}) =>
     ({ id, title, year, by, mins, genres, palette, motif, line, kind: 'film', ...extra });
 
+  // Titles for all ages: the only ones a profile set to « tout public seulement » sees.
+  const ALL_AGES = new Set(['chihiro', 'playtime', 'arrival', 'amelie', 'frieren']);
   const titles = [
+    T('signal','Orbite · Le Signal',2018,'Lise Ardent',106,['Science-fiction'],['#146582','#0a1125','#92f7ee'],'orbit',
+      'Iris capte un appel venu de sa propre station, daté de trente ans plus tôt.',{tech:['4K','HDR10','VF'],demo:true}),
+    T('aube','Orbite · Avant l’aube',2020,'Lise Ardent',94,['Science-fiction'],['#c34b37','#1b1229','#ffcbb1'],'rings',
+      'Avant le départ de la station, Sol et June enregistrent un message pour leurs successeurs.',{tech:['4K','VF'],demo:true}),
+    T('echo','Orbite · Les Échos',2023,'Lise Ardent',98,['Science-fiction'],['#614678','#11131e','#f3c1a8'],'horizon',
+      'Alors que la station dérive, Iris retrouve la trace de June dans les archives du bord.',{tech:['4K','VF'],demo:true}),
+    T('blade82','Blade Runner',1982,'Ridley Scott',117,['Science-fiction','Thriller'],['#23556d','#0d172e','#ee7864'],'stripes',
+      'Dans les rues de Los Angeles, Deckard traque des réplicants qui cherchent à prolonger leur vie.',{tech:['4K','HDR10','VF','VOSTFR']}),
+    T('dune2','Dune · Deuxième partie',2024,'Denis Villeneuve',166,['Science-fiction','Aventure'],['#b74925','#201516','#ffb46e'],'sun',
+      'Auprès de Chani et des Fremen, Paul doit choisir entre son amour et le destin qui lui est promis.',{tech:['4K','Dolby Vision','Atmos','VF','VOSTFR']}),
     T('mood', 'In the Mood for Love', 2000, 'Wong Kar-wai', 98, ['Drame', 'Romance'], ['#7a1020', '#e0a04a', '#1a0a10'], 'arch',
       'Hong Kong, 1962. Deux voisins découvrent que leurs conjoints se fréquentent, et apprennent à se taire ensemble.',
       { progress: 0.42, tech: ['4K', 'HDR10', 'VOSTFR'] }),
     T('bladerunner', 'Blade Runner 2049', 2017, 'Denis Villeneuve', 164, ['Science-fiction'], ['#d9651e', '#2a1408', '#f2c37a'], 'sun',
       'Un officier découvre un secret enfoui qui pourrait renverser l’ordre fragile entre humains et répliquants.',
-      { progress: 0.71, tech: ['4K', 'Dolby Vision', 'Atmos', 'VF', 'VOSTFR'] }),
+      { progress: 0.71, tech: ['4K', 'Dolby Vision', 'Atmos', 'VF', 'VOSTFR'],
+        versions: [{ label: '4K · Dolby Vision', detail: 'Le meilleur, pour la télé · 71 Go' }, { label: 'Full HD', detail: 'Plus léger, hors de la maison · 14 Go' }] }),
     T('chihiro', 'Le Voyage de Chihiro', 2001, 'Hayao Miyazaki', 125, ['Animation', 'Fantastique'], ['#2f7d8c', '#f0d7a1', '#b5452f'], 'bath',
       'Perdue dans un monde d’esprits, une fillette doit travailler dans un établissement de bains pour sauver ses parents.',
       { tech: ['1080p', 'VF', 'VOSTFR'] }),
@@ -28,7 +42,8 @@
       { tech: ['4K', 'VOSTFR'] }),
     T('dune', 'Dune', 2021, 'Denis Villeneuve', 155, ['Science-fiction', 'Aventure'], ['#c98a4b', '#3a2414', '#efd9b4'], 'dune',
       'Héritier d’une grande maison, un jeune homme arrive sur la planète la plus dangereuse de l’univers.',
-      { tech: ['4K', 'Dolby Vision', 'Atmos', 'VF', 'VOSTFR'] }),
+      { tech: ['4K', 'Dolby Vision', 'Atmos', 'VF', 'VOSTFR'],
+        versions: [{ label: '4K · Dolby Vision', detail: 'Le meilleur, pour la télé · 66 Go' }, { label: 'Full HD', detail: 'Plus léger, hors de la maison · 12 Go' }] }),
     T('her', 'Her', 2013, 'Spike Jonze', 126, ['Romance', 'Science-fiction'], ['#e2553f', '#f6c2a2', '#5b1d1a'], 'orbit',
       'Un écrivain solitaire tombe amoureux de la voix d’un système d’exploitation.',
       { tech: ['1080p', 'VF', 'VOSTFR'] }),
@@ -68,7 +83,14 @@
     T('dark', 'Dark', 2017, 'Baran bo Odar', 55, ['Série', 'Science-fiction', 'Mystère'], ['#2f3b3a', '#b8c4b0', '#0a0d0c'], 'rings',
       'Dans une petite ville allemande, la disparition d’un enfant révèle une boucle de trente-trois ans.',
       { kind: 'serie', seasons: 3, episodes: [10, 8, 8], at: [3, 2, 0.3], progress: 0.3, tech: ['4K', 'HDR10', 'VF'] }),
-  ];
+  ].map((t) => (ALL_AGES.has(t.id) ? { ...t, age: 'tous' } : t));
+
+  // All runtime displays follow the current profile's cut.
+  for (const t of titles) {
+    if (window.KinoCollection.editions(t.id).length) {
+      Object.defineProperty(t,'mins',{enumerable:true,get:()=>window.KinoCollection.selected(t.id).mins});
+    }
+  }
 
   const byId = (id) => titles.find((t) => t.id === id) || null;
   const pick = (...ids) => ids.map(byId).filter(Boolean);
@@ -81,5 +103,8 @@
     { id: 'classics', title: 'Grands classiques', items: pick('stalker', 'playtime', 'paris', 'mood', 'akira', 'mulholland') },
   ];
 
-  window.KinoData = { titles, byId, rows };
+  /** How far the profile in use is in a title (0 to 1). The demo's progress belongs to the owner's profile. */
+  const progressOf = (t) => (window.KinoStore.profile() === window.KinoStore.OWNER ? t.progress || 0 : 0);
+
+  window.KinoData = { titles, byId, rows, progressOf };
 })();

@@ -142,6 +142,9 @@ main:focus { outline: none; }
 .detail-poster { width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 22px; box-shadow: 0 40px 80px -20px rgb(0 0 0 / .8), inset 0 0 0 1px rgb(255 255 255 / .15); view-transition-name: hero-poster; }
 .detail-title { font-size: var(--t-title); }
 .detail-by { margin: 12px 0 0; font-size: 17px; color: var(--ink-2); }
+.detail-original { margin: 6px 0 0; font-size: var(--t-small); color: var(--ink-2); }
+.btn--icon[data-fav][aria-pressed="true"] svg { fill: currentColor; }
+.btn--icon[aria-busy="true"] { opacity: .6; }
 .detail-by b { color: var(--ink); font-weight: 600; }
 .panel { margin-top: 28px; padding: 18px 20px; border-radius: var(--r-panel); display: grid; gap: 14px; max-width: 640px; }
 .panel-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
@@ -169,3 +172,220 @@ main:focus { outline: none; }
 /* Lists carry no bullets; progress sits under the poster, never over its title. */
 .track, .grid { list-style: none; margin: 0; }
 .card .progress { position: static; display: block; margin: 10px 2px 0; height: 3px; }
+
+/* Dragging with the mouse: a hand to grab, no hover lift while the row moves. */
+@media (hover: hover) and (pointer: fine) {
+  .track { cursor: grab; }
+  .track.is-dragging { cursor: grabbing; }
+  .track.is-dragging .card-art, .track.is-dragging .ep-art { transform: none; }
+  .track.is-dragging a, .track.is-dragging button { cursor: grabbing; }
+}
+
+/* ---------- Film page ---------- */
+.timing { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 18px 0 0; font: 500 15px/1.2 var(--font-text); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.timing-bar { width: 120px; height: 4px; border-radius: 4px; background: rgb(255 255 255 / .2); overflow: hidden; }
+.timing-bar i { display: block; width: calc(var(--p) * 100%); height: 100%; border-radius: inherit; background: #fff; box-shadow: 0 0 10px var(--amb2); }
+.timing-dot { color: var(--ink-3); }
+.detail .actions { margin-top: 18px; }
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 24px;
+  max-width: 680px;
+  margin-top: 26px;
+  padding: 20px 22px;
+  border-radius: var(--r-panel);
+}
+.fact-label { margin: 0; font: 600 11px/1 var(--font-text); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+.fact-value { margin: 8px 0 0; font: 600 17px/1.25 var(--font); }
+.fact-more { margin: 3px 0 0; font-size: 13px; color: var(--ink-2); }
+.fact--wide { grid-column: 1 / -1; padding-top: 16px; border-top: 1px solid var(--line); }
+
+/* Version: two plain-language choices, the chosen one lit like the menu lens. */
+.versions { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin-top: 10px; }
+.version {
+  display: grid;
+  gap: 3px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  text-align: left;
+  background: rgb(0 0 0 / .22);
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: background-color var(--d-fast), color var(--d-fast), transform var(--spring-bouncy-d, 300ms) var(--spring-bouncy);
+}
+.version b { font-weight: 600; }
+.version small { font-size: 13px; color: var(--ink-3); transition: color var(--d-fast); }
+.version:hover { background: rgb(255 255 255 / .08); }
+.version:active { transform: scale(.98); }
+.version[aria-pressed="true"] { background: color-mix(in oklab, #fff 90%, var(--amb2)); color: #0b0b0d; box-shadow: 0 8px 24px -10px var(--amb2); }
+.version[aria-pressed="true"] small { color: rgb(11 11 13 / .62); }
+
+@media (max-width: 720px) {
+  .facts { grid-template-columns: 1fr 1fr; }
+}
+
+/* ---------- Films and Séries pages ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.library-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
+.library-count { margin: 0; font: 500 15px/1 var(--font-text); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.library-pick { margin-left: auto; align-self: center; height: 42px; }
+.library-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; margin-top: 22px; }
+.library-bar .filters { margin-top: 0; }
+.library-sort { display: flex; align-items: center; gap: 12px; }
+.filters--genres { margin-top: 12px; }
+.filters--genres .filter { height: 32px; padding: 0 13px; font-size: 13px; }
+
+.card-seen {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / .92);
+  color: #0b0b0d;
+  box-shadow: 0 4px 12px rgb(0 0 0 / .35);
+}
+.card-seen svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* « Au hasard »: the chosen poster rises and glows in the room's colour before its page opens. */
+.card.is-picked .card-art { transform: translateY(-8px) scale(1.08); box-shadow: 0 0 0 3px #fff, 0 20px 60px -6px var(--amb2); }
+
+.library-empty { display: grid; justify-items: start; gap: 14px; padding: 8px var(--pad) 40px; color: var(--ink-2); }
+.library-empty p { margin: 0; font-size: 17px; }
+
+/* Changing a filter or the order: the page stays put, each poster glides to its new place, newcomers grow in. */
+html.is-sorting::view-transition-old(root), html.is-sorting::view-transition-new(root) { animation: none; }
+::view-transition-group(*.lib-card) { animation-duration: var(--spring-gentle-d, 520ms); animation-timing-function: var(--spring-gentle, var(--ease-out)); }
+::view-transition-new(*.lib-card):only-child { animation: lib-in var(--spring-gentle-d, 520ms) var(--spring-gentle, var(--ease-out)) both; }
+::view-transition-old(*.lib-card):only-child { animation: lib-out 220ms var(--ease-out) both; }
+@keyframes lib-in { from { opacity: 0; transform: scale(.86); } }
+@keyframes lib-out { to { opacity: 0; transform: scale(.9); } }
+
+@media (max-width: 720px) {
+  .library-pick { margin-left: 0; }
+  .library-bar { flex-direction: column; align-items: stretch; }
+  .library-bar .filters, .filters--genres { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: calc(var(--pad) * -1); padding-inline: var(--pad); }
+  .library-bar .filters .filter, .filters--genres .filter { flex: none; }
+  .library-sort .segmented { flex: 1; }
+}
+/* Every card keeps the room for the progress line, so names stay aligned in a row whether a film is started or not. */
+.card-art + .card-name { margin-top: 19px; }
+.card .progress + .card-name { margin-top: 6px; }
+
+/* ---------- Ma liste ---------- */
+.mylist-tonight { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.mylist-tonight .filters { margin: 0; }
+.mylist-hint { margin: 0; font-size: var(--t-small); color: var(--ink-3); }
+.mylist-hint .on-touch { display: none; }
+@media (hover: none) { .mylist-hint .on-mouse { display: none; } .mylist-hint .on-touch { display: inline; } }
+.mylist-item { position: relative; transition: opacity var(--d-normal), filter var(--d-normal), scale var(--spring-gentle-d, 500ms) var(--spring-gentle); }
+.mylist-item.is-dim { opacity: .28; filter: saturate(.3); scale: .96; }
+@media (hover: hover) and (pointer: fine) { .mylist .card-link { cursor: grab; } }
+
+/* Remove: a small glass × on the poster, shown on hover or focus (always on touch screens). */
+.mylist-remove { position: absolute; top: 8px; right: 8px; z-index: 2; width: 34px; height: 34px; opacity: 0; scale: .8; transition: opacity var(--d-fast), scale var(--spring-bouncy-d, 300ms) var(--spring-bouncy); }
+.mylist-remove svg { width: 16px; height: 16px; }
+.mylist-item:hover .mylist-remove, .mylist-item:focus-within .mylist-remove, .mylist-remove:focus-visible { opacity: 1; scale: 1; }
+@media (hover: none) { .mylist-remove { opacity: 1; scale: 1; } }
+
+/* « Ranger »: arrows under each poster. */
+.mylist-move { display: none; justify-content: center; gap: 10px; margin-top: 10px; }
+.mylist-move .round { width: 40px; height: 40px; }
+.mylist-move svg { width: 18px; height: 18px; }
+.mylist.is-arranging .mylist-move { display: flex; }
+.mylist.is-arranging .mylist-item:first-child [data-move="-1"], .mylist.is-arranging .mylist-item:last-child [data-move="1"] { visibility: hidden; }
+
+/* The poster being dragged rises above the others and follows the hand. */
+.mylist-item.is-lifted { z-index: 5; transition: none; pointer-events: none; }
+.mylist-item.is-lifted .card-art { box-shadow: 0 40px 70px -20px rgb(0 0 0 / .85), 0 0 0 2px rgb(255 255 255 / .6); }
+.mylist.is-sorting .card-link { cursor: grabbing; }
+.mylist.is-sorting .card-link:hover .card-art { transform: none; }
+
+/* A short message at the bottom, with its action. */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 10px 10px 10px 20px;
+  border-radius: var(--r-pill);
+  font-size: 15px;
+  translate: -50% 0;
+  transition: opacity var(--d-normal), translate var(--spring-gentle-d, 500ms) var(--spring-gentle);
+}
+@starting-style { .toast { opacity: 0; translate: -50% 20px; } }
+.toast.is-leaving { opacity: 0; translate: -50% 20px; }
+.toast .btn { height: 40px; }
+@media (max-width: 720px) { .toast { bottom: 92px; } }
+
+/* ---------- Home: featured titles take turns ---------- */
+.hero-copy { transition: opacity var(--d-fast) var(--ease-out), translate var(--d-fast) var(--ease-out); }
+.hero-copy.is-leaving { opacity: 0; translate: 0 -10px; }
+.hero-dots { display: flex; gap: 8px; margin-top: 34px; }
+.hero-dot { position: relative; width: 34px; height: 22px; padding: 0; background: none; }
+.hero-dot::before { content: ''; position: absolute; inset: 9px 0; border-radius: 2px; background: rgb(255 255 255 / .28); transition: background-color var(--d-fast); }
+.hero-dot:hover::before { background: rgb(255 255 255 / .5); }
+.hero-dot i { position: absolute; inset: 9px auto 9px 0; width: 100%; border-radius: 2px; background: #fff; transform: scaleX(0); transform-origin: left; }
+.hero-dot[aria-pressed="true"] i { animation: dot-fill 8s linear forwards; box-shadow: 0 0 10px var(--amb2); }
+/* Paused while read: the pointer on it, or the keyboard / remote inside it (a clicked dot keeps focus but no ring). */
+html:not([data-screen="tv"]) .hero:hover .hero-dot i, .hero:has(:focus-visible) .hero-dot i { animation-play-state: paused; }
+@keyframes dot-fill { to { transform: scaleX(1); } }
+/* Reduced motion: no turns by themselves; the dots still choose. */
+[data-motion="off"] .hero-dot[aria-pressed="true"] i { animation: none; transform: scaleX(1); }
+@media (prefers-reduced-motion: reduce) { .hero-dot[aria-pressed="true"] i { animation: none; transform: scaleX(1); } }
+
+/* ---------- Home: « Reprendre » as wide stills ---------- */
+.track--wide { --wide-w: clamp(260px, 26vw, 400px); }
+.resume { position: relative; flex: none; width: var(--wide-w); scroll-snap-align: start; }
+.resume-link { display: block; width: 100%; padding: 0; text-align: left; color: inherit; font: inherit; background: none; border-radius: var(--r-card); }
+.resume-art { position: relative; display: block; aspect-ratio: 16 / 9; border-radius: var(--r-card); overflow: hidden; background: #111; transition: transform var(--spring-bouncy-d, 300ms) var(--spring-bouncy); }
+.resume-art img { width: 100%; height: 100%; object-fit: cover; }
+.resume-art::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14), inset 0 1px 0 rgb(255 255 255 / .25); }
+.resume-link:hover .resume-art, .resume-link:focus-visible .resume-art { transform: translateY(-5px) scale(1.04); }
+.resume-link:focus-visible { outline: none; }
+.resume-link:focus-visible .resume-art { outline: 3px solid var(--focus); outline-offset: 4px; }
+
+.resume .progress { position: static; display: block; margin: 10px 2px 0; height: 3px; }
+.resume-name { display: block; margin: 8px 2px 0; font: 600 15px/1.3 var(--font); }
+.resume-meta { display: block; margin: 3px 2px 0; font-size: 13px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.resume-info { position: absolute; top: 10px; right: 10px; padding: 6px 12px; border-radius: var(--r-pill); font: 600 12px/1 var(--font-text); color: var(--ink); background: rgb(0 0 0 / .45); opacity: 0; transition: opacity var(--d-fast); }
+.resume:hover .resume-info, .resume:focus-within .resume-info { opacity: 1; }
+@media (hover: none) { .resume-info { opacity: 1; } }
+@media (max-width: 720px) { .track--wide { --wide-w: 78vw; } }
+.resume-art .ep-play { opacity: .92; transform: none; }
+.resume-link:hover .ep-play, .resume-link:focus-visible .ep-play { transform: scale(1.1); }
+
+/* ---------- Qui regarde ? ---------- */
+.profiles { display: grid; justify-items: center; gap: 34px; min-height: 80dvh; align-content: center; padding: 120px var(--pad) 40px; text-align: center; }
+.profiles-title { margin: 0; font: 650 var(--t-title)/1 var(--font); letter-spacing: -.04em; }
+.profiles-list { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(18px, 4vw, 48px); margin: 0; padding: 0; list-style: none; }
+.profile { display: grid; justify-items: center; gap: 14px; padding: 0; color: var(--ink-2); font: inherit; background: none; border-radius: 24px; }
+.profile-face {
+  display: grid;
+  place-items: center;
+  width: clamp(96px, 11vw, 150px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  font: 650 clamp(38px, 4.4vw, 60px)/1 var(--font);
+  color: #0b0b0d;
+  box-shadow: 0 24px 50px -18px rgb(0 0 0 / .7), inset 0 0 0 1px rgb(255 255 255 / .4);
+  transition: transform var(--spring-bouncy-d, 300ms) var(--spring-bouncy), box-shadow var(--d-fast);
+}
+.profile-name { font: 600 18px/1.2 var(--font); }
+.profile:hover .profile-face, .profile:focus-visible .profile-face { transform: scale(1.08); }
+.profile:hover, .profile:focus-visible { color: var(--ink); }
+.profile:focus-visible { outline: none; }
+.profile:focus-visible .profile-face { box-shadow: 0 0 0 4px var(--room), 0 0 0 7px #fff, 0 24px 50px -18px rgb(0 0 0 / .7); }
+.profile[aria-pressed="true"] .profile-name::after { content: ' ·  en cours'; color: var(--ink-3); font-weight: 500; }
+.profiles-note, .admin-locked { margin: 0; color: var(--ink-3); }
+.admin-locked { margin: 14px 0 22px; font-size: 18px; }
+::view-transition-group(me-avatar) { animation-duration: var(--spring-gentle-d, 500ms); animation-timing-function: var(--spring-gentle); z-index: 50; }

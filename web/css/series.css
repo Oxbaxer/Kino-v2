@@ -62,19 +62,31 @@
 .ep-link:focus-visible { outline: none; box-shadow: none; }
 .ep-link:focus-visible .ep-art { outline: 3px solid var(--focus); outline-offset: 4px; }
 
+/* Seen or not: a round check on the picture, white once seen. It waits for the pointer, and stays in reach under a finger. */
+.ep { position: relative; }
 .ep-seen {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: 6px;
+  right: 6px;
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
-  background: rgb(255 255 255 / .9);
-  color: #0b0b0d;
+  color: #fff;
 }
-.ep-seen svg { width: 16px; height: 16px; stroke-width: 2.4; }
+.ep-seen::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: rgb(12 13 16 / .62); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .6); transition: background-color var(--d-fast); }
+.ep-seen svg { position: relative; width: 16px; height: 16px; stroke-width: 2.4; }
+.ep-seen[aria-pressed="true"] { color: #0b0b0d; }
+.ep-seen[aria-pressed="true"]::before { background: rgb(255 255 255 / .92); box-shadow: none; }
+.ep-seen:focus-visible { outline: 3px solid var(--focus); outline-offset: -4px; }
+@media (hover: hover) {
+  html:not([data-screen="tv"]) .ep-seen[aria-pressed="false"] { opacity: 0; transition: opacity var(--d-fast); }
+  html:not([data-screen="tv"]) .ep:is(:hover, :focus-within) .ep-seen { opacity: 1; }
+}
+.ep-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.ep-actions .btn { height: 40px; padding: 0 16px; font-size: 14px; }
+.ep-line { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin: 6px 2px 0 calc(1.4em + 12px); font-size: 13px; line-height: 1.45; color: var(--ink-2); }
 
 /* « À suivre »: the next episode is lit by the series' own colour. */
 .ep.is-next .ep-art { box-shadow: 0 0 0 2px color-mix(in oklab, var(--amb2) 70%, #fff), 0 18px 40px -14px var(--amb2); }
@@ -100,6 +112,8 @@
 @media (max-width: 720px) {
   .ep-track { --ep-w: 72vw; }
   .season-count { margin-left: 0; width: 100%; }
+  .ep-actions { flex-wrap: nowrap; }
+  .ep-actions .btn { padding: 0 13px !important; white-space: nowrap; }
 }
 
 /* A series' picture and sound: one quiet line, no panel. */

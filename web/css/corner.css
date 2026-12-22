@@ -1,0 +1,31 @@
+/* « Réduire »: the film in a corner of Kino (player.js). The page behind stays in use. */
+.player.is-corner { inset: auto max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) auto; width: clamp(280px, 27vw, 440px); aspect-ratio: 16 / 9;
+  border-radius: 20px; box-shadow: 0 0 0 1px rgb(255 255 255 / .22), 0 24px 60px -12px #000; animation: none; }
+.player.is-corner.is-leaving { animation: player-out 260ms var(--ease-io) both; }
+.player.is-corner > :is(.player-top, .player-dock, .film-shade, .upnext, .sheet, .cast-sheet, .chapters-sheet) { display: none; }
+.player.is-corner .film { inset: 0; }
+.player.is-corner .stream-status { top: 40%; margin: 0; font-size: 14px; }
+.player.is-corner .subtitle { bottom: 14px !important; max-width: 94%; font-size: 14px; }
+
+.corner-tools { display: none; }
+.is-corner > .corner-tools { position: absolute; inset: 0; z-index: 2; display: flex; justify-content: flex-end; align-items: flex-start; gap: 6px; padding: 10px; }
+.is-corner .corner-tools .round { position: relative; width: 44px; height: 44px; background-color: rgb(12 13 16 / .72); }
+.is-corner .corner-tools .round svg { width: 20px; height: 20px; }
+.corner-back { position: absolute; inset: 0; border-radius: inherit; cursor: pointer; }
+.is-corner .corner-back:focus-visible { outline: 3px solid var(--focus); outline-offset: -4px; border-radius: 20px; }
+.corner-line { position: absolute; inset: auto 0 0; height: 3px; background: #fff; transform-origin: left; transform: scaleX(var(--pos, 0)); pointer-events: none; }
+/* With a mouse the controls wait for it; under a finger they stay in reach. */
+@media (hover: hover) {
+  .is-corner .corner-tools .round { opacity: 0; transition: opacity var(--d-fast); }
+  .is-corner:is(:hover, :focus-within, .is-paused) .corner-tools .round { opacity: 1; }
+}
+/* Reduced while another screen plays: the corner is its remote control. */
+.is-corner.is-casting .cast-card { padding: 0 14px 26px; gap: 2px; background: none; box-shadow: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.is-corner.is-casting .cast-card :is(svg, .admin-sub) { display: none; }
+.is-corner.is-casting .cast-name { font-size: 17px; }
+.is-corner.is-casting .corner-tools .round { opacity: 1; }
+@media (max-width: 720px) {
+  .player.is-corner { right: 12px; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 70px); width: min(62vw, 300px); }
+  .is-corner > .corner-tools { gap: 4px; padding: 6px; }
+}
+.is-corner.is-casting .cast-card::before, .is-corner.is-casting .cast-card::after { display: none; }

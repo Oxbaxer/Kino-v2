@@ -1,0 +1,265 @@
+// Kino inside its Android app (phones, tablets, TV): films play in the app's own player, the pages stay these ones.
+// The app gives window.KinoNative; it answers through window.__kinoNativeEvent and asks window.KinoSpatial.back() on Back.
+// API: window.KinoNativePlayer = { takes(opts), open(t, ep, opts, back), active(), leave(), control(command) }
+(function(){
+  'use strict';
+  /** The simpler form to ask the server for after a failure; null: the page's own player takes over. */
+  function fallback(type,profile){
+    if(profile==='native-hls')return null;
+    return type==='no-audio'&&profile==='native'?'native-aac':'native-hls';
+  }
+  /** What the app's player shows: a film, an episode, a copy the app keeps. */
+  const takes=o=>!o.web&&!o.group&&!o.together?.length&&!o.trailer&&o.extra==null&&(!o.copy||o.copy.store==='app');
+
+  const rgb=hex=>/^#[0-9a-f]{6}$/i.test(hex||'')?[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)):null;
+  const hex=c=>'#'+c.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+  const light=([r,g,b])=>(.2126*r+.7152*g+.0722*b)/255;
+  /** The film's own colours for the app's controls: an accent light enough to read, a shade almost black. */
+  function tint(palette=[]){
+    let accent=rgb(palette[1])||[243,226,205];
+    while(light(accent)<.56)accent=accent.map(v=>v+(255-v)*.12+.5);
+    return {id:'kino2',accent:hex(accent.map(v=>Math.min(255,v))),shade:hex((rgb(palette[0])||[20,16,14]).map(v=>v*.1))};
+  }
+  const SHORT={0:'Auto',10:'1080p',4:'720p',1.5:'Éco'};
+  function payload({title,eyebrow,byline,palette,info,settings,at,limit,prefs,chapters,hasNext,hasPrev,mini,headers}){
+    const local=info.mode==='local';
+    const {qualities}=typeof window==='undefined'?require('./live-media.js'):window.KinoLiveMedia;
+    const list=local?[]:qualities(info.sourceWidth,limit).map(q=>({mbit:q.index/1e6,short:SHORT[q.index/1e6],label:q.label}));
+    const quality=list.find(q=>q.mbit*1e6===settings.maxBitrate)||list[0]||{mbit:0,short:'Auto'};
+    const audio=info.audioTracks.find(a=>a.index===settings.audioIndex)||info.audioTracks[0];
+    const sub=info.subtitleTracks.find(s=>s.index===settings.subtitleIndex);
+    const named=t=>({index:t.index,label:t.label,lang:t.lang||''});
+    return {url:info.url,mimeType:info.mimeType||'',title,subtitle:eyebrow,eyebrow,byline,theme:tint(palette),
+      subtitleStyle:{color:prefs.look==='yellow'?'yellow':'white',edge:prefs.look==='shadow'?'shadow':'outline',bg:prefs.bg,size:prefs.size,font:prefs.font,position:prefs.position},
+      startMs:Math.round(at*1000),expectAudio:info.audioTracks.length>0,
+      audioLang:audio?.lang||'',selectedAudioIndex:audio?.index??-1,audioTracks:info.audioTracks.map(named),
+      subLang:sub?.lang||'',selectedSubIndex:sub?.index??-1,subForced:/forc/i.test(sub?.label||''),subDisabled:!sub,
+      allSubtitles:info.subtitleTracks.map(named),
+      subtitles:info.subtitleTracks.filter(s=>s.isExternal&&s.vttUrl).map(s=>({...named(s),url:s.vttUrl,selected:s===sub})),
+      chapters:chapters.map(c=>({name:c.name,startMs:Math.round(c.at*1000)})),
+      qualities:list,selectedQualityMbit:quality.mbit,selectedQualityShort:quality.short,
+      hasNext:!!hasNext,hasPrev:!!hasPrev,mini:!!mini,headers};
+  }
+  /** The list the app shows for « Diffuser ». An « info » line only explains. */
+  function castChoices(kinos,chromecasts,google){
+    const hint=label=>({kind:'info',id:'',name:'',label});
+    return [
+      ...(kinos.length?kinos.map(k=>({kind:'cast-plus',id:k.sessionId,name:k.name,label:k.name+' · qualité d’origine'})):[hint('Ouvre Kino sur ta télé pour l’envoyer là-bas')]),
+      ...(chromecasts.length?chromecasts.map(c=>({kind:'cast-classic',id:c.id,name:c.name,label:c.name+' · Chromecast'})):google?[hint('Aucun Chromecast trouvé sur ce Wi-Fi')]:[])];
+  }
+  /** What the Back button does now. locked: the sign-in pages, which have nothing behind them. */
+  function backStep({saver,dialog,layer,route,pages,locked}){
+    if(saver)return 'saver';
+    if(dialog)return 'dialog';
+    if(layer)return 'layer';
+    if(locked||/^#?\/?$/.test(route||''))return 'leave';
+    return pages>1?'page':'home';
+  }
+  if(typeof window==='undefined'){module.exports={fallback,takes,tint,payload,castChoices,backStep};return;}
+
+  const app=window.KinoNative,html=document.documentElement;
+  if(!app)return;
+  /** Asked by the app. False: nothing to close and nothing behind, the app may leave. */
+  function back(){
+    const dialogs=document.querySelectorAll('dialog[open]'),dialog=dialogs[dialogs.length-1];
+    const layer=document.querySelector('#player:not([hidden], .is-corner), .ambiance:not([hidden])');
+    const step=backStep({saver:document.querySelector('#saver:not([hidden])'),dialog,layer,route:location.hash,pages:history.length,
+      locked:html.classList.contains('account-only')});
+    if(step==='saver')window.KinoSaver.hide();
+    if(step==='dialog'&&dialog.dispatchEvent(new Event('cancel',{cancelable:true})))dialog.close();
+    if(step==='saver'||step==='dialog')return true;
+    // Panels, menus and the page's player already answer to Escape.
+    const free=(document.activeElement||document.body).dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+    if(!free||step==='layer')return true;
+    if(step==='page')history.back();
+    if(step==='home')location.hash='#/';
+    return step!=='leave';
+  }
+  window.KinoSpatial={back};
+
+  const live=window.KinoLive;
+  if(!live||!app.isNativePlayerAvailable?.())return;
+  const PB=window.KinoPlayback,M=window.KinoLiveMedia,plus=window.KinoCastPlus;
+  const {esc}=window.KinoArt;
+  const ignore=()=>{};
+  let session=null,seq=0;
+  const front=()=>html.classList.toggle('player-open',!!session&&!session.mini);   // the page behind rests
+
+  async function open(t,ep,opts,back){
+    const id=++seq,item=ep||t,copy=opts.copy;
+    // Asked again for what plays in the corner: it comes back full size where it was.
+    if(session?.mini&&!opts.corner&&!opts.restart&&opts.startAt==null&&session.item.id===item.id)opts={...opts,startAt:session.pos};
+    let stream;
+    try{stream=copy?await window.KinoCopies.local(copy):await M.prepare(t,ep,opts.restart,{...opts,profile:opts.profile||'native'});}
+    catch{
+      if(id!==seq)return;
+      live.say('Ce titre est indisponible. Réessaie dans un instant.');
+      if(session){home();app.stop();}
+      return;
+    }
+    const {info}=stream;
+    if(id!==seq){M.stop(info);return;}
+    if(session)finish();
+    const settings=copy?{subtitleIndex:stream.preferred}:{...M.options(t),...stream.tracks};
+    settings.audioIndex??=(info.audioTracks.find(a=>a.isDefault)||info.audioTracks[0])?.index;
+    settings.subtitleIndex??=-1;
+    const S=window.KinoSeries,queue=opts.queue;
+    let after=null,before=null;
+    if(copy)after=window.KinoCopies.next(copy);
+    else if(queue){after=queue.list[queue.at+1]||null;before=queue.list[queue.at-1]||null;}
+    else if(ep){after=S.next(t,ep.season,ep.ep);before=S.previous(t,ep.season,ep.ep);}
+    const at=opts.startAt??stream.pos;
+    session={t,ep,item,info,settings,opts,back,after,before,copy,profile:opts.profile||'native',pos:at,dur:info.durationTicks/1e7||item.seconds||0,mini:!!opts.corner,started:false};
+    const token=window.KinoServer.current()?.token;
+    app.play(JSON.stringify(payload({
+      title:ep?ep.title:t.title,eyebrow:ep?t.title+' · '+(ep.season?'S'+ep.season+' · É'+ep.ep:'Bonus '+ep.ep):copy?t.by:String(t.year||''),
+      byline:!ep&&!copy&&t.by?'Un film de '+t.by:'',palette:t.palette,info,settings,at,limit:PB.allowedWidth(),prefs:window.KinoPrefs.read(),
+      chapters:stream.chapters,hasNext:after,hasPrev:before,mini:opts.corner,
+      headers:token&&!copy?{Authorization:PB.authHeader(token)}:{}})));
+    front();
+  }
+  /** The film stops here: the server, the copy and the journal know where. Resolves once the server does. */
+  function finish(ended=false){
+    const s=session;
+    if(!s)return Promise.resolve();
+    session=null;
+    front();
+    const pos=ended?s.dur||s.pos:s.pos;
+    if(s.copy){window.KinoDownloads.savePosition(s.item.id,ended?0:pos);return Promise.resolve();}
+    const done=s.started?PB.reportStopped(s.info,PB.secondsToTicks(pos)).catch(ignore):Promise.resolve();
+    M.stop(s.info);
+    if(s.started&&!s.ep){
+      window.KinoStore.write('kino2.stop.'+s.t.id,{pos,until:Date.now()+86400000});
+      if(s.dur&&pos/s.dur>=.9)live.journal.watched(s.t);
+    }
+    return done;
+  }
+  /** Back to the page: what was seen shows there, unless the viewer is already reading further down. */
+  function home(ended){
+    const {mini,back,copy}=session;
+    finish(ended).then(()=>copy?null:live.load()).then(()=>{
+      if(!copy&&!session&&!(mini&&scrollY>0))dispatchEvent(new Event('kino:refreshed'));
+    }).catch(ignore);
+    if(!mini&&back?.isConnected)back.focus({preventScroll:true});
+  }
+  function leave(){
+    if(!session)return;
+    finish();
+    app.stop();
+  }
+  const place=s=>s.ep?{season:s.ep.season,ep:s.ep.ep}:{};
+  /** The same title again from the same place, after a choice made in the app or a failure. */
+  function again(change){
+    const s=session;
+    const opts={...s.opts,...place(s),restart:false,startAt:s.pos,corner:s.mini,profile:s.profile,audioIndex:s.settings.audioIndex,subtitleIndex:s.settings.subtitleIndex,...change};
+    if(opts.web){leave();window.KinoPlayer.open(s.t.id,{...opts,back:s.back,profile:undefined,random:false});return;}
+    open(s.t,s.ep,opts,s.back);
+  }
+  function jump(by){
+    const s=session,to=by>0?s.after:s.before;
+    if(!to)return false;
+    const common={back:s.back,corner:s.mini};
+    if(s.copy)window.KinoPlayer.open(to.filmId,{...common,copy:to});
+    else window.KinoPlayer.open(s.t.id,{...common,season:to[0],ep:to[1],restart:true,queue:s.opts.queue&&{...s.opts.queue,at:s.opts.queue.at+by}});
+    return true;
+  }
+  function failed(type){
+    const s=session;
+    if(s.copy){
+      finish();
+      app.stop();
+      window.KinoDownloads.markBroken(s.item.id,'Cette copie ne se lit pas. Retire-la, puis télécharge-la à nouveau.');
+      location.hash='#/telecharges';
+      return;
+    }
+    const profile=fallback(type,s.profile);
+    again(profile?{profile}:{web:true});
+  }
+  async function screens(){
+    const allowed=window.KinoSharing.flags().cast;
+    const kinos=allowed?await plus.listTargets():[];
+    let chromecasts=[];
+    try{chromecasts=JSON.parse(app.getCastDevices?.()||'[]');}catch{/* none */}
+    if(session)app.showCastChoices(JSON.stringify(allowed?castChoices(kinos,chromecasts,app.isClassicCastAvailable?.()):
+      [{kind:'info',id:'',name:'',label:'La diffusion n’est pas permise sur ce profil'}]));
+  }
+  /** The film goes on on another screen; a small bar over the pages stays its remote control. */
+  async function send(kind,id,name){
+    const s=session,{audioIndex,subtitleIndex}=s.settings,startTicks=PB.secondsToTicks(s.pos);
+    const title=s.ep?s.t.title+' · '+s.ep.title:s.t.title;
+    home();
+    app.stop();
+    try{
+      if(kind==='cast-plus'){
+        await plus.sendPlay(id,{itemId:s.item.id,startTicks,audioIndex,subtitleIndex});
+        remote(name,title,command=>plus.sendCommand(id,{pause:'Pause',play:'Unpause',stop:'Stop'}[command]));
+      }else{
+        const info=await PB.getPlaybackInfo(s.item.id,{...M.options(s.t),audioIndex,subtitleIndex,startTicks,profile:'cast'});
+        app.startClassicCast(JSON.stringify({routeId:id,url:info.url,mimeType:info.mimeType||'video/mp4',title,subtitle:'',image:s.t.poster||'',startMs:Math.round(s.pos*1000)}));
+        remote(name,title,async command=>app.controlClassicCast(command));
+      }
+    }catch{live.say('Cet écran ne répond pas. Vérifie sa connexion.');}
+  }
+  function remote(name,title,command){
+    document.querySelector('.screen-remote')?.remove();
+    const bar=document.createElement('section');
+    bar.className='screen-remote glass';
+    bar.setAttribute('aria-label','Télécommande');
+    bar.innerHTML='<p><small>Sur '+esc(name)+'</small><b>'+esc(title)+'</b></p><button type="button" class="btn glass" data-focus data-toggle>Pause</button><button type="button" class="btn glass" data-focus data-stop>Arrêter</button>';
+    let paused=false;
+    const toggle=bar.querySelector('[data-toggle]');
+    const failed=()=>live.say('Cet écran ne répond pas. Vérifie sa connexion.');
+    toggle.onclick=()=>command(paused?'play':'pause').then(()=>{paused=!paused;toggle.textContent=paused?'Reprendre':'Pause';}).catch(failed);
+    bar.querySelector('[data-stop]').onclick=()=>{bar.remove();command('stop').catch(failed);};
+    document.body.append(bar);
+  }
+
+  window.__kinoNativeEvent=ev=>{
+    const s=session;
+    if(!s||!ev)return;
+    s.mini=!!ev.mini;
+    s.pos=Math.max(0,(Number(ev.positionMs)||0)/1000)||(s.started?0:s.pos);
+    s.dur=(Number(ev.durationMs)||0)/1000||s.dur;
+    front();
+    const positionTicks=PB.secondsToTicks(s.pos);
+    switch(ev.type){
+      case 'start':
+        if(s.started)return;
+        s.started=true;
+        if(!s.copy)PB.reportStart(s.info,positionTicks).catch(ignore);
+        break;
+      case 'progress':case 'pause':case 'playing':
+        if(s.copy)window.KinoDownloads.savePosition(s.item.id,s.pos);
+        else if(s.started)PB.reportProgress(s.info,{positionTicks,isPaused:!!ev.paused,audioIndex:s.settings.audioIndex,subtitleIndex:s.settings.subtitleIndex}).catch(ignore);
+        break;
+      case 'error':case 'no-audio':failed(ev.type);break;
+      case 'switch-tracks':{
+        const audioIndex=ev.audioIndex>=0?ev.audioIndex:s.settings.audioIndex,subtitleIndex=Number.isInteger(ev.subIndex)?ev.subIndex:-1;
+        if(!s.copy)M.save(s.t,{...s.settings,audioIndex,subtitleIndex});
+        again({audioIndex,subtitleIndex});
+        break;
+      }
+      case 'switch-quality':
+        M.save(s.t,{...s.settings,maxBitrate:Number(ev.qualityMbit)*1e6||undefined});
+        again();
+        break;
+      case 'subtitle-pos':if(ev.position)window.KinoPrefs.set({position:ev.position});break;
+      case 'next':jump(1);break;
+      case 'prev':jump(-1);break;
+      case 'ended':
+        s.pos=s.dur||s.pos;
+        if(!(window.KinoPrefs.read().autoNext&&jump(1)))home(true);
+        break;
+      case 'open-cast':screens();break;
+      case 'cast-plus':case 'cast-classic':if(ev.id)send(ev.type,String(ev.id),String(ev.name||'l’autre écran'));break;
+      case 'closed':seq++;home();break;
+    }
+  };
+  /** A command from another Kino (Cast+). True when the app's player took it. */
+  function control({command,seekTicks}){
+    if(!session)return false;
+    app.controlPlayer(command,Math.round((seekTicks||0)/1e4));
+    return true;
+  }
+  window.KinoNativePlayer={takes,open,active:()=>!!session,leave,control};
+})();

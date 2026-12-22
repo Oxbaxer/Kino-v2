@@ -1,0 +1,82 @@
+﻿/* A miniature programme of paired posters, with colour from the first film. */
+.cycles-preview { margin: 36px var(--pad) 44px; }
+.cycles-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.cycles-heading h2 { margin: 0; }
+.explore-all, .by-link { color: inherit; text-decoration: none; }
+.by-link { text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #ffffff65; }
+.explore-all { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--t-small); font-weight: 600; }
+.explore-all:hover, .by-link:hover { text-decoration: underline; }
+.explore-index { margin: 20px var(--pad); }
+.cycles-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; }
+.cycle-tile {
+  position: relative; display: flex; align-items: center; justify-content: space-between;
+  padding: 22px; min-height: 162px; gap: 16px; border-radius: var(--r-card);
+  color: #fff; text-decoration: none; background: linear-gradient(110deg,#090a10e8,#06070a80),var(--wash);
+  box-shadow: inset 0 0 0 1px #ffffff24;
+}
+.cycle-text { order: -1; display: grid; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
+.cycle-text strong { font: 650 clamp(20px,1.65vw,32px)/1.08 var(--font); letter-spacing: -.025em; text-wrap: balance; }
+.cycle-text small { font-size: var(--t-small); line-height: 1.4; color: #fffd; text-wrap: pretty; }
+.cycle-art { display: flex; align-items: center; padding-right: 4px; flex: none; }
+.cycle-art img { width: clamp(54px,5vw,95px); aspect-ratio: 2/3; border-radius: 6px; box-shadow: 0 12px 24px #0007; transform: rotate(7deg); }
+.cycle-art img + img { margin-left: clamp(-55px,-3vw,-32px); transform: rotate(-6deg); }
+.cycle-art img:nth-child(3) { transform: rotate(-12deg); }
+.cycle-art img:only-child { transform: rotate(3deg); }
+.cycle-tile:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+@media (prefers-reduced-motion:no-preference) {
+  html[data-motion="on"] .cycle-art img { transition: transform 230ms var(--ease-out); }
+  html[data-motion="on"] .cycle-tile:is(:hover,:focus-visible) img:last-child { transform: rotate(2deg) translate(5px,-5px); }
+}
+.explore-modes { display: flex; gap: 8px; margin-top: 22px; flex-wrap: wrap; }
+.explore-modes a { display: grid; place-items: center; min-height: 44px; border-radius: 24px; background: #10101688; color: white; text-decoration: none; padding: 0 18px; }
+.explore-modes [aria-current] { color: #111; background: #fff; }
+.explore-head p, .cycle-meta { margin: 16px 0 0; color: #fffd; }
+.cycle-head { position: relative; isolation: isolate; padding-top: 102px; }
+.cycle-head h1 { margin-top: 12px; text-wrap: balance; }
+.cycle-background { position: absolute; z-index: -1; inset: 0 0 -160px; background: center / cover; mask-image: linear-gradient(#000,transparent); }
+.cycle-head .cycle-note { text-shadow: 0 1px 5px #0009; }
+.cycle-background::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg,#090a10eb, #090a10bc 52%,#090a1055); }
+.cycle-note { font-size: clamp(18px,1.5vw,25px); max-width: 58ch; line-height: 1.48; text-wrap: pretty; margin-bottom: 0; }
+.cycle-meta { font-variant-numeric: tabular-nums; }
+.double-bill { position: relative; isolation: isolate; }
+@media (min-width: 900px) {
+  .double-bill {
+    display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.08fr); gap: 5vw;
+    align-items: center; padding: 116px var(--pad) 52px; min-height: min(94svh,900px);
+  }
+  .double-bill .cycle-head { position: static; isolation: auto; padding: 0; }
+  .double-bill .cycle-background { inset: 0; z-index: -1; }
+  .double-bill .cycle-background::after { background: linear-gradient(90deg,#090a10e8,#090a105e); }
+  .double-bill .cycle-films { padding: 0; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; }
+  .double-bill .page-title { font-size: clamp(42px,4.7vw,84px); }
+  .double-bill .cycle-note { line-height: 1.52; }
+}
+.cycle-by { display: block; font-size: var(--t-small); color: #fffd; margin-top: 6px; }
+.cycle-films { grid-template-columns: repeat(auto-fill,minmax(min(21vw,220px),1fr)); }
+.library-title .explore-link + [data-pick] { margin-left: 0; }
+html[data-screen="tv"] .cycle-tile { min-height: 180px; }
+html[data-screen="tv"] .cycle-text strong { font-size: 26px; }
+@media (max-width: 1100px) {
+  .explore-index { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .cycle-tile { padding: 16px; min-height: 144px; }
+  .cycles-preview .cycle-tile { flex-direction: column; align-items: flex-start; }
+  .cycles-preview .cycle-art { align-self: flex-end; }
+}
+@media (max-width: 720px) {
+  .cycles-grid { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .cycles-preview .cycle-tile { flex-direction: row; align-items: center; }
+  .cycles-preview .cycle-art { align-self: center; }
+  .cycles-preview { margin-block: 22px; }
+  .cycles-heading .explore-all { font-size: 13px; white-space: nowrap; }
+  .cycle-tile { min-height: 120px; }
+  .cycle-text { gap: 6px; }
+  .explore-modes { display: grid; grid-template-columns: 1fr 1fr; }
+  .cycle-head { padding-top: 80px; }
+  .cycle-films { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .library-title:has(.explore-link) .library-count { flex: 1; }
+  .library-title a.explore-link { flex: none; }
+  .library-title:has(.explore-link) [data-pick] { font-size: 0; justify-content: center; width: 42px; padding: 0; gap: 0; }
+}
+@media (max-width: 365px) {
+  .library-title:has(.explore-link) .library-count { flex-basis: 100%; order: 4; }
+}

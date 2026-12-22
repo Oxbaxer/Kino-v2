@@ -6,13 +6,13 @@
 
   const SELECTOR = '[data-focus], .card-link, .filter, .btn';
   const visible = (el) => {
-    if (el.closest('[hidden], [inert]')) return false;
+    if (el.matches(':disabled') || getComputedStyle(el).visibility === 'hidden' || el.closest('[hidden], [inert]')) return false;
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0;
   };
 
   function candidates() {
-    const dialog = document.querySelector('dialog[open], .sheet:not([hidden]), .ambiance:not([hidden]), .player:not([hidden])');
+    const dialog = document.querySelector('dialog[open], .sheet:not([hidden]), .ambiance:not([hidden]), .player:not([hidden], .is-corner)');
     const scope = dialog || document;
     return [...scope.querySelectorAll(SELECTOR)].filter(visible);
   }
@@ -39,19 +39,69 @@
     const [dx, dy] = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] }[dir];
     const list = candidates();
     const current = list.includes(document.activeElement) ? document.activeElement : null;
-    const next = current ? nearest(current, dx, dy, list) : list[0];
+    let next;
+    const tvForm = document.documentElement.dataset.screen === 'tv' && current?.closest('.studio,.admin-tabs,.studio-open');
+    if(tvForm && dy){
+      const controls=list.filter(el=>el.closest('.studio,.admin-tabs,.studio-open'));
+      if(current.closest('.admin-tabs') && dy>0)next=controls.find(el=>el.matches('.studio-open'));
+      else next=controls[controls.indexOf(current)+dy];
+    }
+    // An episode: left and right follow the strip, up reaches its « vu » check, then the seasons above.
+    const ep = current?.closest('.ep');
+    if (ep) {
+      const kind = current.matches('.ep-seen') ? '.ep-seen' : '.ep-link';
+      if (dx) {
+        next = (dx > 0 ? ep.nextElementSibling : ep.previousElementSibling)?.querySelector(kind);
+        if (!next) return true;
+      } else if (kind === '.ep-link' && dy < 0) next = ep.querySelector('.ep-seen');
+      else if (kind === '.ep-seen') next = dy > 0 ? ep.querySelector('.ep-link') : list.find((el) => el.matches('.seasons [aria-pressed="true"]')) || list.find((el) => el.closest('.ep-actions'));
+    }
+    const grid = current?.closest('.grid');
+    if (grid && current.matches('.card-link') && grid.previousElementSibling?.matches('.library-head') && !grid.classList.contains('mylist')) {
+      const cards = list.filter(el => el.matches('.card-link') && grid.contains(el));
+      const index = window.KinoGridStep(cards.map(el => el.parentElement.offsetTop), cards.indexOf(current), dir);
+      if (index !== null) next = cards[index];
+      if (next === current) return true;
+    }
+    next ??= current ? nearest(current, dx, dy, list) : list[0];
     if (!next) return false;
+    if (!ep && next.matches('.ep-seen')) next = next.closest('.ep').querySelector('.ep-link');
     next.focus({ preventScroll: true });
-    next.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: window.KinoSpring.reduced() ? 'auto' : 'smooth' });
-    if (dy && next.closest('.shelf')) next.closest('.shelf').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    // On a TV the element in focus stays near the middle of its row, so what comes next is always in view.
+    const tv = document.documentElement.dataset.screen === 'tv';
+    next.scrollIntoView({ block: 'nearest', inline: tv && next.closest('.track') ? 'center' : 'nearest', behavior: window.KinoSpring.reduced() ? 'auto' : 'smooth' });
+    if (dy && next.closest('.shelf')) next.closest('.shelf').scrollIntoView({ block: 'center', behavior: window.KinoSpring.reduced() ? 'auto' : 'smooth' });
     return true;
   }
 
-  const first = (root) => root.querySelector(SELECTOR)?.focus({ preventScroll: true });
+  /** Focuses the first control of `root`; returns it (or null). */
+  function first(root) {
+    const preferred = root.querySelector('.detail [data-play], .disc-order [aria-current], .explore-modes [aria-current], .cycle-films .card-link');
+    const el = preferred || [...root.querySelectorAll(SELECTOR)].find(visible) || null;
+    el?.focus({ preventScroll: true, focusVisible: true });
+    return el;
+  }
 
   document.addEventListener('keydown', (e) => {
-    if (e.target.matches('input, textarea')) return;
+    if(e.defaultPrevented || e.altKey || e.ctrlKey)return;
+    const remote=document.documentElement.dataset.screen==='tv' && e.target.closest('.studio,.account-form,.screening');
+    if(remote && e.key==='Enter' && e.target.matches('select') && e.target.showPicker){
+      try{e.target.showPicker();e.preventDefault();}catch{} // Native fallback.
+      return;
+    }
+    if(remote && e.key==='Enter' && e.target.matches('input[type=checkbox]')){
+      e.preventDefault();e.target.click();return;
+    }
+    if(e.target.matches('input, textarea, select')){
+      if(!remote || e.target.matches('textarea'))return;
+      if(!['ArrowUp','ArrowDown'].includes(e.key)){
+        if(e.target.matches('select') && e.key.startsWith('Arrow'))e.preventDefault();
+        return;
+      }
+      e.preventDefault();
+    }
     const dir = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' }[e.key];
+    if (dir) document.documentElement.classList.add('remote-used');
     if (dir && !e.altKey && !e.ctrlKey && move(dir)) e.preventDefault();
   });
 

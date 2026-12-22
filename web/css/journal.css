@@ -1,0 +1,79 @@
+/* Kino v2 mockup: « Journal » (journal.js). Figures of the year, the wall of posters, the months. */
+
+.library-pick + .library-pick { margin-left: 0; }
+.profiles-journal { margin-top: 6px; }
+
+.journal-head .library-count { margin: 12px 0 0; }
+
+/* The year in a few figures. */
+.journal-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: var(--gap); padding: 26px var(--pad) 0; }
+.journal-stat { margin: 0; padding: 20px 22px; border-radius: var(--r-card); display: grid; gap: 6px; align-content: start;
+  animation: journal-in var(--d-slow) var(--spring-gentle) both; animation-delay: calc(var(--i) * 60ms); }
+.journal-stat b { font: 650 clamp(24px, 2.4vw, 34px)/1.05 var(--font); letter-spacing: -.03em; }
+.journal-stat span { color: var(--ink-2); font: 500 var(--t-small)/1.3 var(--font-text); }
+
+/* The wall: the year's posters, oldest first. */
+.journal-wall { padding: 40px var(--pad) 0; }
+.wall { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 8px; }
+.wall li { animation: wall-in var(--d-normal) var(--spring-bouncy) both; animation-delay: calc(var(--i) * 35ms); }
+.wall a { display: block; border-radius: 8px; overflow: hidden; aspect-ratio: 2 / 3; box-shadow: 0 8px 20px -10px rgb(0 0 0 / .7);
+  transition: transform var(--d-normal) var(--spring-bouncy), box-shadow var(--d-fast); }
+.wall img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.wall a:hover, .wall a:focus-visible { transform: translateY(-4px) scale(1.12); box-shadow: 0 16px 30px -10px rgb(0 0 0 / .8); position: relative; z-index: 1; }
+
+/* The months. */
+.journal-month { padding: 44px var(--pad) 0; }
+.journal-month:last-child { padding-bottom: 80px; }
+.journal-month-title { margin: 0 0 14px; font: 650 var(--t-h)/1.2 var(--font); }
+.journal-month-title span { margin-left: 8px; color: var(--ink-3); font: 500 var(--t-small)/1 var(--font-text); }
+.entries { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; max-width: 920px; }
+.entry { display: grid; grid-template-columns: 54px 64px 1fr; gap: 18px; align-items: start; padding: 14px 18px 14px 14px; border-radius: var(--r-card);
+  animation: journal-in var(--d-slow) var(--spring-gentle) both; animation-delay: calc(min(var(--i), 8) * 45ms); }
+.entry-day { display: grid; justify-items: center; padding-top: 6px; }
+.entry-day b { font: 650 28px/1 var(--font); letter-spacing: -.03em; }
+.entry-day span { color: var(--ink-3); font: 500 12px/1.4 var(--font-text); }
+.entry-poster { display: block; border-radius: 8px; overflow: hidden; aspect-ratio: 2 / 3; }
+.entry-poster img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform var(--d-normal) var(--spring-snappy); }
+.entry-poster:hover img { transform: scale(1.06); }
+.entry-body { min-width: 0; display: grid; gap: 6px; }
+.entry-title { margin: 2px 0 0; font: 650 18px/1.2 var(--font); }
+.entry-title a { color: inherit; text-decoration: none; }
+.entry-title a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.entry-meta { margin: 0; color: var(--ink-3); font: 500 var(--t-small)/1.3 var(--font-text); }
+
+/* Stars: lit up to the chosen one; pointing at one shows what it would give. */
+.stars { display: flex; gap: 2px; margin: 2px 0 0 -6px; }
+.stars button { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; color: rgb(255 255 255 / .28); transition: color var(--d-fast), transform var(--d-fast) var(--spring-snappy); }
+.stars button svg { width: 20px; height: 20px; fill: currentColor; }
+.stars button[data-on] { color: #f2c94c; }
+.stars:hover button { color: rgb(255 255 255 / .28); }
+.stars button:hover, .stars button:has(~ button:hover) { color: #f7d872; }
+.stars button:active { transform: scale(.85); }
+
+.entry-note { width: 100%; min-height: 36px; field-sizing: content; resize: none; padding: 8px 12px; border: 0; border-radius: 12px; color: var(--ink);
+  font: 400 14px/1.45 var(--font-text); background: rgb(255 255 255 / .05); box-shadow: inset 0 0 0 1px var(--line); transition: background-color var(--d-fast), box-shadow var(--d-fast); }
+.entry-note::placeholder { color: var(--ink-3); }
+.entry-note:focus { outline: none; background: rgb(255 255 255 / .09); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .6); }
+
+@keyframes journal-in { from { opacity: 0; transform: translateY(14px); } }
+@keyframes wall-in { from { opacity: 0; transform: scale(.6) rotate(-4deg); } }
+html[data-motion="off"] .journal-stat, html[data-motion="off"] .wall li, html[data-motion="off"] .entry { animation: none; }
+@media (prefers-reduced-motion: reduce) { .journal-stat, .wall li, .entry { animation: none; } }
+
+@media (max-width: 720px) {
+  .journal-stats { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .journal-stat { padding: 14px 16px; }
+  .journal-stat b { font-size: 20px; }
+  .entry { grid-template-columns: 40px 52px 1fr; gap: 12px; padding: 12px; }
+  .entry-day b { font-size: 22px; }
+  .wall { grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; }
+}
+
+/* On the film page: the latest entry of this film. */
+.journal-note { display: inline-grid; gap: 4px; margin: 4px 0 18px; padding: 12px 16px; border-radius: 16px; color: inherit; text-decoration: none; max-width: 560px;
+  animation: journal-in var(--d-slow) var(--spring-gentle) both; }
+.journal-note-head { color: var(--ink-2); font: 600 var(--t-small)/1.3 var(--font-text); }
+.journal-note-stars { color: #f2c94c; letter-spacing: 2px; }
+.journal-note-stars span { color: rgb(255 255 255 / .25); }
+.journal-note-text { font: italic 400 15px/1.4 var(--font-text); }
+html[data-motion="off"] .journal-note { animation: none; }

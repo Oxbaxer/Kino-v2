@@ -28,7 +28,12 @@ JavaScript (fixed in v2026.12.12). So:
 ## Proposed layout of this repository
 
 ```
-web/        the interface (today: the mockup)
+web/          the interface
+gestion/      scripts shared by the pages and the administration
+services/     the Node services
+android-tv/   the Android and TV app
+installation/ the complete Docker installation
+docker/       the laboratory, and v2 beside v1
 core/       kino-core, the Rust services (to come)
 desktop/    the Tauri app (later)
 docs/       DESIGN.md, ARCHITECTURE.md

@@ -5,8 +5,6 @@
 
   const { titles, byId, rows } = window.KinoData;
   const { poster, backdrop, esc } = window.KinoArt;
-  const myList = new Set(JSON.parse(localStorage.getItem('kino2.list') || '["dune","her","frieren"]'));
-  const saveList = () => localStorage.setItem('kino2.list', JSON.stringify([...myList]));
 
   const ICON = {
     play: '<svg class="fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z"/></svg>',
@@ -19,101 +17,55 @@
   const metaOf = (t) => (t.kind === 'serie' ? `${t.seasons} saison${t.seasons > 1 ? 's' : ''}` : duration(t.mins));
   const words = (text) => text.split(' ').map((w, i) => `<span class="w" style="--i:${i}">${esc(w)}</span>`).join(' ');
 
-  function card(t) {
-    const progress = t.progress ? `<span class="progress"><i style="--p:${t.progress}"></i></span>` : '';
+  function card(t, credit = false, caption = t.by) {
+    if (!window.KinoRights.allowed(t)) return '';   // « tout public seulement »: the other titles are not shown
+    const seen = window.KinoFilm?.isSeen(t.id);
+    const p = window.KinoData.progressOf(t);
+    const progress = p && !seen ? `<span class="progress"><i style="--p:${p}"></i></span>` : '';
+    const seenMark = seen ? '<span class="card-seen" title="Vu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg><span class="sr-only">Vu</span></span>' : '';
     return `<li class="card">
       <a class="card-link" href="#/titre/${t.id}" data-id="${t.id}">
-        <div class="card-art"><img src="${poster(t)}" alt="" loading="lazy" decoding="async" width="400" height="600"></div>${progress}
+        <div class="card-art"><img src="${poster(t)}" alt="" loading="lazy" decoding="async" width="400" height="600">${seenMark}</div>${progress}
         <p class="card-name">${esc(t.title)}</p>
-        <p class="card-meta">${t.year} · ${metaOf(t)}</p>
+        <p class="card-meta">${[t.year, metaOf(t), t.rating?.imdb != null && window.KinoLibraryFacts.ratingText({ imdb: t.rating.imdb })[0]].filter(Boolean).join(' · ')}</p>
+        ${credit === true ? `<span class="cycle-by">${esc(caption)}</span>` : ''}
       </a></li>`;
   }
 
-  const shelf = (row) => `<section class="shelf" aria-labelledby="row-${row.id}">
+  const shelf = (row) => (!row.items.some(window.KinoRights.allowed) ? '' : `<section class="shelf" aria-labelledby="row-${row.id}">
       <div class="shelf-head"><h2 class="shelf-title" id="row-${row.id}">${esc(row.title)}</h2></div>
-      <ul class="track" role="list">${row.items.map(card).join('')}</ul></section>`;
+      <ul class="track" role="list">${row.items.map(card).join('')}</ul></section>`);
 
   function heroCopy(t) {
     return `<p class="eyebrow"><span>${t.kind === 'serie' ? 'Série' : 'Film'}</span><span>${t.year}</span><span>${esc(t.genres.filter((g) => g !== 'Série').join(' · '))}</span><span>${metaOf(t)}</span></p>
       <h1 class="hero-title">${words(t.title)}</h1>
       <p class="hero-line">${esc(t.line)}</p>
       <div class="actions">
-        <button class="btn glass glass--prime" type="button" data-play="${t.id}">${ICON.play}${t.progress ? 'Reprendre' : 'Lecture'}</button>
+        <button class="btn glass glass--prime" type="button" data-play="${t.id}">${ICON.play}${window.KinoData.progressOf(t) ? 'Reprendre' : 'Lecture'}</button>
         <a class="btn glass" href="#/titre/${t.id}">${ICON.info}Plus d’infos</a>
       </div>`;
   }
 
-  // ---------- Home ----------
-  function home() {
-    const featured = byId('bladerunner');
-    const html = `<section class="hero">
-        <div class="hero-art" aria-hidden="true"><div class="is-on" style="background-image:url('${backdrop(featured)}')"></div><div></div></div>
-        <div class="hero-copy" data-hero>${heroCopy(featured)}</div>
-      </section>${rows.map(shelf).join('')}`;
-    return { html, ambient: featured, mount: mountHome };
-  }
+  // ---------- Home: home.js ----------
+  const home = () => window.KinoHome.page();
 
-  /** Focusing or hovering a card retints the room after a short pause (no flicker while sweeping). */
-  function mountHome(view, setAmbient, signal) {
-    let timer = 0;
-    signal?.addEventListener('abort', () => clearTimeout(timer));
-    const onCard = (e) => {
-      const link = e.target.closest('.card-link');
-      if (!link) return;
-      clearTimeout(timer);
-      timer = setTimeout(() => setAmbient(byId(link.dataset.id)), 260);
-    };
-    view.addEventListener('focusin', onCard);
-    view.addEventListener('pointerover', onCard);
-    enableDrag(view, signal);
-  }
-
-  /** Mouse drag on the shelves, with a glide on release; a drag never opens a title. */
-  function enableDrag(view, signal) {
-    view.querySelectorAll('.track').forEach((track) => {
-      let x0 = 0, left0 = 0, moved = false, down = false, vx = 0, lastX = 0, lastT = 0;
-      track.addEventListener('pointerdown', (e) => {
-        if (e.pointerType !== 'mouse' || e.button !== 0) return;
-        down = true; moved = false; x0 = lastX = e.clientX; left0 = track.scrollLeft; lastT = performance.now(); vx = 0;
-      });
-      window.addEventListener('pointermove', (e) => {
-        if (!down) return;
-        const dx = e.clientX - x0;
-        if (!moved && Math.abs(dx) > 6) { moved = true; track.style.scrollSnapType = 'none'; track.setPointerCapture?.(e.pointerId); }
-        if (!moved) return;
-        const now = performance.now();
-        vx = (e.clientX - lastX) / Math.max(1, now - lastT); lastX = e.clientX; lastT = now;
-        track.scrollLeft = left0 - dx;
-      }, { signal });
-      window.addEventListener('pointerup', () => {
-        if (!down) return;
-        down = false;
-        if (!moved) return;
-        track.scrollBy({ left: -vx * 320, behavior: 'smooth' });
-        setTimeout(() => { track.style.scrollSnapType = ''; }, 420);
-      }, { signal });
-      track.addEventListener('click', (e) => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
-      track.addEventListener('dragstart', (e) => e.preventDefault());
-    });
-  }
+  /** Mouse drag on the shelves, with a glide that always lands on a poster (drag.js). */
+  const enableDrag = (view, signal) => window.KinoDrag.enable(view, signal);
 
   // ---------- Title page ----------
   function detail(id) {
     const t = byId(id);
     if (!t) return { html: '<p class="empty">Ce titre n’existe pas.</p>' };
-    const inList = myList.has(t.id);
-    const related = titles.filter((o) => o.id !== t.id && o.genres.some((g) => t.genres.includes(g))).slice(0, 10);
+    if (!window.KinoRights.allowed(t)) return { html: '<section class="page-head"><h1 class="page-title">Pas pour ce profil</h1><p class="admin-locked">Ce profil ne montre que les films et séries tout public.</p><a class="btn glass" href="#/">Revenir à l’accueil</a></section>' };
+    const inList = window.KinoMyList.has(t.id);
     const serie = t.kind === 'serie';
+    const F = window.KinoFilm;
+    const sameDirector = serie ? [] : F.byDirector(t);
+    const related = titles.filter((o) => o.id !== t.id && window.KinoRights.allowed(o) && !sameDirector.includes(o) && o.genres.some((g) => t.genres.includes(g))).slice(0, 10);
     const S = window.KinoSeries;
-    const [cs, ce] = serie ? S.current(t) : [];
+    const [cs, ce, cp] = serie ? S.current(t) : [];
     const playAttrs = serie ? ` data-season="${cs}" data-ep="${ce}"` : '';
-    const playText = serie ? S.playLabel(t) : t.progress ? 'Reprendre' : 'Lecture';
-    const version = serie ? '' : `<div class="panel-row"><span class="panel-label">Version</span>
-                <div class="segmented" data-setting="version">
-                  <span class="segmented-lens" aria-hidden="true"></span>
-                  <button type="button" data-value="cine" data-focus aria-pressed="true">Cinéma</button>
-                  <button type="button" data-value="real" data-focus aria-pressed="false">Version longue</button>
-                </div></div>`;
+    const playText = serie ? S.playLabel(t) : window.KinoData.progressOf(t) ? 'Reprendre' : 'Lecture';
     const html = `<article class="detail">
         <div class="detail-art" aria-hidden="true"><div style="background-image:url('${backdrop(t)}')"></div></div>
         <div class="detail-grid">
@@ -121,30 +73,40 @@
           <div>
             <p class="eyebrow"><span>${t.kind === 'serie' ? 'Série' : 'Film'}</span><span>${t.year}</span><span>${metaOf(t)}</span></p>
             <h1 class="detail-title">${esc(t.title)}</h1>
-            <p class="detail-by">${t.kind === 'serie' ? 'Créée par' : 'Un film de'} <b>${esc(t.by)}</b></p>
+            <p class="detail-by" ${t.by ? "" : "hidden"}>${t.kind === 'serie' ? 'Créée par' : 'Un film de'} <b>${serie ? esc(t.by) : `<a class="by-link" data-focus href="${window.KinoExplore.url('auteurs',t.by)}">${esc(t.by)}</a>`}</b></p>
+            ${t.original && t.original !== t.title ? `<p class="detail-original">Titre d’origine : ${esc(t.original)}</p>` : ''}
+            ${t.demo ? '<small class="fiction">Film fictif · Démonstration</small>' : ''}
             <p class="detail-line">${esc(t.line)}</p>
+            ${t.rating ? `<p class="tech-line ratings" aria-label="Notes des critiques">${window.KinoLibraryFacts.ratingText(t.rating).map((x) => `<span class="chip">${x}</span>`).join('')}</p>` : ''}
+            ${serie ? '' : F.timing(t) + window.KinoDisc.cuts(t)}
+            ${serie ? '' : window.KinoJournal.noteFor(t)}
             <div class="actions">
               <button class="btn glass glass--prime" type="button" data-play="${t.id}"${playAttrs}>${ICON.play}${playText}</button>
+              ${serie || (t.live && t.progress) ? `<button class="btn glass" type="button" data-play="${t.id}" data-restart${playAttrs}${serie && !cp ? ' hidden' : ''}>Depuis le début</button>` : ''}
               <button class="btn btn--icon glass" type="button" data-list="${t.id}" aria-pressed="${inList}" aria-label="${inList ? 'Retirer de ma liste' : 'Ajouter à ma liste'}">${inList ? ICON.check : ICON.plus}</button>
+              ${F.favButton(t)}
+              ${serie ? '' : F.seenButton(t)}
+              <button class="btn glass" type="button" ${t.live?"hidden":""} data-trailer="${t.id}">${ICON.play}Bande-annonce</button>
+              ${!t.live||window.KinoSharing.flags().join?window.KinoTogether.button(t):''}
+              ${t.live&&window.KinoSharing.flags().download?'<button type="button" class="btn glass" data-focus data-keep="'+t.id+'">Télécharger</button>':''}
+              ${window.KinoRights.feature('map') ? `<a class="btn glass" data-focus href="${window.KinoLinks.url('titre', t.id)}">Carte des liens</a>` : ''}
+              ${serie && t.live && window.KinoLive.access.ask && /^\d+$/.test(t.tmdbId) ? `<a class="btn glass" data-focus href="#/souhaits/titre/tv-${t.tmdbId}">Demander d’autres épisodes</a>` : ''}
+              ${serie || t.live ? '' : window.KinoOffline.button(t)}
             </div>
-            <div class="${serie ? 'tech-line' : 'panel glass'}">
-              ${version}
-              <div class="panel-row"><span class="panel-label">Image et son</span>${t.tech.map((x) => `<span class="chip">${esc(x)}</span>`).join('')}</div>
-            </div>
+            ${serie ? `<div class="tech-line">${t.tech.map((x) => `<span class="chip">${esc(x)}</span>`).join('')}</div>` : F.facts(t)}
           </div>
         </div>
       </article>
-      ${serie ? S.section(t) : ''}
+      ${serie ? S.section(t) + window.KinoDisc.cast(t) : window.KinoDisc.sections(t)}
+      ${sameDirector.length ? shelf({ id: 'director', title: `Du même réalisateur · ${t.by}`, items: sameDirector }) : ''}
       ${related.length ? shelf({ id: 'related', title: 'Dans le même esprit', items: related }) : ''}`;
-    return { html, ambient: t, mount: (view, _set, signal) => { enableDrag(view, signal); mountList(view); if (serie) S.mount(view, t, signal); } };
+    return { html, ambient: t, mount: (view, _set, signal) => { enableDrag(view, signal); mountList(view); F.mountFav(view, t, signal); if (serie) S.mount(view, t, signal); else { F.mount(view, t, signal); window.KinoDisc.mount(view,t,signal); if(!t.live) window.KinoOffline.mountButton(view, t, signal); } } };
   }
 
   function mountList(view) {
     view.querySelectorAll('[data-list]').forEach((b) => b.addEventListener('click', () => {
       const id = b.dataset.list;
-      const now = !myList.has(id);
-      now ? myList.add(id) : myList.delete(id);
-      saveList();
+      const now = window.KinoMyList.toggle(id);
       b.setAttribute('aria-pressed', String(now));
       b.setAttribute('aria-label', now ? 'Retirer de ma liste' : 'Ajouter à ma liste');
       b.innerHTML = now ? ICON.check : ICON.plus;
@@ -152,37 +114,10 @@
     }));
   }
 
-  // ---------- Grids ----------
-  function grid(kind) {
-    const pool = titles.filter((t) => t.kind === kind);
-    const genres = [...new Set(pool.flatMap((t) => t.genres))].filter((g) => g !== 'Série');
-    const title = kind === 'serie' ? 'Séries' : 'Films';
-    const html = `<header class="page-head"><h1 class="page-title">${title}</h1>
-        <div class="filters" role="group" aria-label="Genre">
-          <button class="filter" type="button" aria-pressed="true" data-genre="">Tout</button>
-          ${genres.map((g) => `<button class="filter" type="button" aria-pressed="false" data-genre="${esc(g)}">${esc(g)}</button>`).join('')}
-        </div></header>
-      <ul class="grid" role="list">${pool.map(card).join('')}</ul>`;
-    return { html, ambient: pool[0], mount: (view) => mountFilters(view, pool) };
-  }
+  // ---------- Films and Séries pages: library.js ----------
+  const grid = (kind) => window.KinoLibrary.page(kind);
 
-  function mountFilters(view, pool) {
-    const list = view.querySelector('.grid');
-    view.querySelectorAll('.filter').forEach((f) => f.addEventListener('click', () => {
-      view.querySelectorAll('.filter').forEach((o) => o.setAttribute('aria-pressed', String(o === f)));
-      const g = f.dataset.genre;
-      const shown = pool.filter((t) => !g || t.genres.includes(g));
-      const swap = () => { list.innerHTML = shown.map(card).join(''); };
-      document.startViewTransition && !window.KinoSpring.reduced() ? document.startViewTransition(swap) : swap();
-    }));
-  }
+  const list = () => window.KinoMyList.page();   // mylist.js
 
-  function list() {
-    const items = [...myList].map(byId).filter(Boolean);
-    const html = `<header class="page-head"><h1 class="page-title">Ma liste</h1></header>
-      ${items.length ? `<ul class="grid" role="list">${items.map(card).join('')}</ul>` : '<p class="empty">Ta liste est vide. Ajoute un titre depuis sa page avec le bouton +.</p>'}`;
-    return { html, ambient: items[0] || byId('mood') };
-  }
-
-  window.KinoViews = { home, detail, grid, list, heroCopy };
+  window.KinoViews = { home, detail, grid, list, heroCopy, card, shelf };
 })();

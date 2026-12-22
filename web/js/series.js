@@ -1,31 +1,79 @@
 // Kino v2 mockup: series. Seasons and episodes of a demo series, where you are in it, and its section on the
 // title page (season picker, episode strip, « À suivre »).
-// API: window.KinoSeries = { episodes(t, season), episode(t, season, ep), current(t), next(t, season, ep),
+// Episodes and seasons can be marked as seen; random play shuffles the whole series (episodes.js).
+// API: window.KinoSeries = { all(t), nameOf(t, season), episodes(t, season), episode(t, season, ep), current(t), next(t, season, ep), previous(t, season, ep),
 //                            markPlayed(t, season, ep, progress), playLabel(t), section(t), mount(view, t, signal) }
 (function () {
   'use strict';
 
   const { still, esc } = window.KinoArt;
-  const saved = JSON.parse(localStorage.getItem('kino2.series') || '{}');
-  const save = () => localStorage.setItem('kino2.series', JSON.stringify(saved));
+  // Where each series is, for the profile in use. The owner's profile starts from the demo's places, the others
+  // from the first episode.
+  const E = window.KinoEpisodes;
+  let saved, marks;   // marks: the demo's episodes marked by hand, { series: { '1-2': 1 } }
+  const load = () => { saved = window.KinoStore.read('kino2.series', () => ({})); marks = window.KinoStore.read('kino2.epseen', () => ({})); };
+  load();
+  addEventListener('kino:profile', load);
+  const save = () => window.KinoStore.write('kino2.series', saved);
+  const isOwner = () => window.KinoStore.profile() === window.KinoStore.OWNER;
 
   /** Where the viewer is: [season, episode, progress of that episode]. */
-  const current = (t) => saved[t.id] || t.at || [1, 1, 0];
+  const current = (t) => t.live ? t.at || [1,1,0] : saved[t.id] || (isOwner() && t.at) || [1, 1, 0];
 
   /** One episode: number, length (a little different each time) and how much of it was seen. */
   function episode(t, season, ep) {
+    if(t.live)return t.episodeList.find(x=>x.season===season&&x.ep===ep);
     const [cs, ce, cp] = current(t);
     const mins = Math.max(18, t.mins + ((season * 7 + ep * 13) % 11) - 5);
-    const seen = season < cs || (season === cs && ep < ce) ? 1 : season === cs && ep === ce ? cp : 0;
-    return { season, ep, mins, seen, title: `Épisode ${ep}` };
+    const reached = season < cs || (season === cs && ep < ce) ? 1 : season === cs && ep === ce ? cp : 0;
+    const seen = marks[t.id]?.[`${season}-${ep}`] ?? reached;
+    return { id: `${season}-${ep}`, season, ep, mins, seen, title: `Épisode ${ep}` };
   }
 
-  const episodes = (t, season) => Array.from({ length: t.episodes[season - 1] || 0 }, (_, i) => episode(t, season, i + 1));
+  const episodes = (t, season) => t.live ? t.episodeList.filter(x=>x.season===season) : Array.from({ length: t.episodes[season - 1] || 0 }, (_, i) => episode(t, season, i + 1));
+
+  const seasonsOf = (t) => t.seasonNumbers || t.episodes.map((_, i) => i + 1);
+  const all = (t) => (t.live ? t.episodeList : seasonsOf(t).flatMap((s) => episodes(t, s)));
+  const nameOf = (t, season) => E.seasonName(season, t.live && episodes(t, season).find((x) => x.seasonName)?.seasonName);
+
+  /** Marks episodes as seen, or not any more: on the server, else in this profile's demo. Throws when refused. */
+  async function setSeen(t, list, on) {
+    if (t.live) {
+      for (let i = 0; i < list.length; i += 6) {   // a few at a time: a season can hold many
+        await Promise.all(list.slice(i, i + 6).map((x) => window.KinoServer.api(`/UserPlayedItems/${encodeURIComponent(x.id)}?userId=${encodeURIComponent(window.KinoLive.uid)}`, { method: on ? 'POST' : 'DELETE' })));
+      }
+      t.episodeList = E.mark(t.episodeList, list.map((x) => x.id), on);
+      t.at = window.KinoLive.place(t.episodeList);
+      t.played = t.episodeList.every((x) => x.seen >= 1 || !x.season);
+      return;
+    }
+    marks = { ...marks, [t.id]: { ...marks[t.id], ...Object.fromEntries(list.map((x) => [x.id, on ? 1 : 0])) } };
+    window.KinoStore.write('kino2.epseen', marks);
+    const [cs, ce] = current(t);
+    if (on && episode(t, cs, ce).seen >= 1) {   // « À suivre » moves past what is now seen
+      const rest = all(t);
+      const from = rest.findIndex((x) => x.season === cs && x.ep === ce);
+      const next = rest.slice(from).find((x) => x.seen < 1);
+      if (next) { saved = { ...saved, [t.id]: [next.season, next.ep, 0] }; save(); }
+    }
+  }
 
   /** The episode after this one, across seasons; null at the end of the series. */
   function next(t, season, ep) {
+    if(t.live){
+      const index=t.episodeList.findIndex(x=>x.season===season&&x.ep===ep);
+      const n=t.episodeList[index+1];
+      return n && index>=0 && Boolean(n.season)===Boolean(season)?[n.season,n.ep]:null;
+    }
     if (ep < t.episodes[season - 1]) return [season, ep + 1];
     return season < t.episodes.length ? [season + 1, 1] : null;
+  }
+
+  /** The episode before this one, across seasons; null at the start. */
+  function previous(t, season, ep) {
+    const list = all(t).filter((x) => Boolean(x.season) === Boolean(season));
+    const p = list[list.findIndex((x) => x.season === season && x.ep === ep) - 1];
+    return p ? [p.season, p.ep] : null;
   }
 
   function markPlayed(t, season, ep, progress) {
@@ -35,24 +83,28 @@
 
   function playLabel(t) {
     const [s, e, p] = current(t);
+    if(t.live)return t.at ? (p?'Reprendre':episode(t,s,e)?.seen===1?'Revoir':'Lire')+(s?' · S'+s+' É'+e:' · Bonus '+e) : 'Aucun épisode';
     const started = s > 1 || e > 1 || p > 0;
     return `${started ? 'Reprendre' : 'Commencer'} · S${s} É${e}`;
   }
 
   function epCard(t, x, upNext) {
     const left = x.seen > 0 && x.seen < 1 ? `Il reste ${Math.round(x.mins * (1 - x.seen))} min` : `${x.mins} min`;
-    return `<li class="ep${x.seen >= 1 ? ' is-seen' : ''}${upNext ? ' is-next' : ''}">
-      <button class="ep-link" type="button" data-play="${t.id}" data-season="${x.season}" data-ep="${x.ep}"
-        aria-label="${esc(`Lire l’${x.title.toLowerCase()} de la saison ${x.season}${x.seen >= 1 ? ', déjà vu' : ''}`)}">
+    const seen = x.seen >= 1;
+    return `<li class="ep${seen ? ' is-seen' : ''}${upNext ? ' is-next' : ''}">
+      <button class="ep-link" type="button" data-focus data-play="${t.id}" data-season="${x.season}" data-ep="${x.ep}"
+        aria-label="${esc(`Lire l’épisode ${x.ep}, ${nameOf(t, x.season)} : ${x.title}${seen ? ', déjà vu' : ''}`)}">
         <span class="ep-art"><img src="${still(t, x.season, x.ep)}" alt="" loading="lazy" decoding="async" width="640" height="360">
           <span class="ep-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></span>
-          ${x.seen >= 1 ? '<span class="ep-seen" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7"/></svg></span>' : ''}
           ${upNext ? '<span class="ep-badge">À suivre</span>' : ''}
         </span>
         ${x.seen > 0 && x.seen < 1 ? `<span class="progress"><i style="--p:${x.seen}"></i></span>` : ''}
         <span class="ep-name"><b>${x.ep}</b>${esc(x.title)}</span>
         <span class="ep-meta">${left}</span>
-      </button></li>`;
+        ${x.line ? `<span class="ep-line">${esc(x.line)}</span>` : ''}
+      </button>
+      <button class="ep-seen" type="button" data-focus data-ep-seen="${esc(x.id)}" aria-pressed="${seen}" title="${seen ? 'Marquer comme non vu' : 'Marquer comme vu'}"
+        aria-label="${esc(`${seen ? 'Marquer comme non vu' : 'Marquer comme vu'} : épisode ${x.ep}, ${x.title}`)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg></button></li>`;
   }
 
   function strip(t, season) {
@@ -61,39 +113,58 @@
   }
 
   function seasonCount(t, season) {
-    const list = episodes(t, season);
-    const seen = list.filter((x) => x.seen >= 1).length;
-    return seen === list.length ? 'Saison vue' : seen ? `${seen} sur ${list.length} vus` : `${list.length} épisodes`;
+    return E.seasonCount(episodes(t, season));
   }
+  const isSeasonSeen = (t, season) => episodes(t, season).every((x) => x.seen >= 1);
+  const seasonButton = (t, season) => (isSeasonSeen(t, season) ? 'Tout marquer non vu' : 'Tout marquer vu');
 
   function section(t) {
     const [cs] = current(t);
-    const seasons = t.episodes.map((_, i) => i + 1);
+    const seasons = seasonsOf(t);
+    if (!all(t).length) return '';
     const picker = seasons.length > 1
       ? `<div class="segmented seasons" role="group" aria-label="Saison">
           <span class="segmented-lens" aria-hidden="true"></span>
-          ${seasons.map((s) => `<button type="button" data-season-pick="${s}" data-focus aria-pressed="${s === cs}">Saison ${s}</button>`).join('')}
+          ${seasons.map((s) => `<button type="button" data-season-pick="${s}" data-focus aria-pressed="${s === cs}">${esc(nameOf(t, s))}</button>`).join('')}
         </div>`
-      : '<p class="season-solo">Saison 1</p>';
+      : `<p class="season-solo">${esc(nameOf(t, seasons[0]))}</p>`;
     return `<section class="episodes" aria-labelledby="ep-title">
         <div class="episodes-head">
           <h2 class="shelf-title" id="ep-title">Épisodes</h2>
           ${picker}
           <span class="season-count" aria-live="polite">${seasonCount(t, cs)}</span>
+          <div class="ep-actions">
+            ${all(t).length > 2 ? '<button class="btn glass" type="button" data-random>Lecture aléatoire</button>' : ''}
+            <button class="btn glass" type="button" data-season-seen>${seasonButton(t, cs)}</button>
+          </div>
         </div>
         <ul class="track ep-track" role="list" data-season="${cs}">${strip(t, cs)}</ul>
       </section>`;
   }
 
   /** Changing season slides the strip in the direction of travel; « À suivre » is brought into view. */
+  const SWAP_MS = 1000;   // the slide (520 ms) plus its stagger
+
   function mount(view, t, signal) {
+    let swapTimer = 0;
+    signal?.addEventListener('abort', () => clearTimeout(swapTimer));
     const track = view.querySelector('.ep-track');
+    if (!track) return;
     const count = view.querySelector('.season-count');
-    const reveal = () => {
+    // Brings « À suivre » to the start of the strip. On arrival and on a season change it is placed at once,
+    // before anything shows (cards are still hidden by their entrance); after watching it glides there.
+    // The entrance is staggered from the first card in view, not from episode 1.
+    const reveal = (glide) => {
+      const cards = [...track.children];
       const upNext = track.querySelector('.is-next');
-      track.scrollTo({ left: upNext ? Math.max(0, upNext.offsetLeft - track.offsetLeft - 40) : 0 });
+      const first = Math.max(0, cards.indexOf(upNext));
+      cards.forEach((li, i) => li.style.setProperty('--i', String(Math.max(0, i - first))));
+      const pad = parseFloat(getComputedStyle(track).scrollPaddingLeft) || 0;   // the exact snap position
+      const left = upNext ? Math.max(0, upNext.offsetLeft - track.offsetLeft - pad) : 0;
+      const smooth = glide && !window.KinoSpring.reduced() && document.documentElement.dataset.motion !== 'off';
+      track.scrollTo({ left, behavior: smooth ? 'smooth' : 'instant' });
     };
-    requestAnimationFrame(reveal);
+    reveal(false);
     // After watching, the strip, the counter and the main button follow where the viewer now is.
     addEventListener('kino:progress', (e) => {
       if (e.detail.id !== t.id) return;
@@ -104,9 +175,51 @@
         play.dataset.ep = String(ce);
         play.lastChild.textContent = playLabel(t);
       }
+      const again = view.querySelector('.detail [data-restart]');
+      if (again) { again.hidden = !current(t)[2]; again.dataset.season = String(cs); again.dataset.ep = String(ce); }
       view.querySelector(`[data-season-pick="${cs}"]`)?.click();
-      if (Number(track.dataset.season) === cs) { track.innerHTML = strip(t, cs); count.textContent = seasonCount(t, cs); reveal(); }
+      if (Number(track.dataset.season) === cs) { track.innerHTML = strip(t, cs); count.textContent = seasonCount(t, cs); reveal(true); }
     }, { signal });
+    /** Draws the season on screen again where it is, the focus staying on the same button. */
+    const redraw = () => {
+      const shown = Number(track.dataset.season), id = document.activeElement?.dataset.epSeen, left = track.scrollLeft;
+      track.classList.remove('is-swapping');
+      track.innerHTML = strip(t, shown);
+      track.scrollTo({ left, behavior: 'instant' });
+      if (id) track.querySelector(`[data-ep-seen="${CSS.escape(id)}"]`)?.focus({ preventScroll: true });
+      count.textContent = seasonCount(t, shown);
+      seasonSeen.textContent = seasonButton(t, shown);
+    };
+    const seasonSeen = view.querySelector('[data-season-seen]');
+    let saving = false;
+    async function change(list, on) {
+      if (saving || !list.length) return;
+      saving = true;
+      try { await setSeen(t, list, on); }
+      catch {
+        window.KinoLive?.say('Le serveur n’a pas enregistré ce changement. Réessaie dans un instant.');
+        await window.KinoLive?.load().then(() => dispatchEvent(new Event('kino:refreshed'))).catch(() => {});   // some may have gone through
+        return;
+      } finally { saving = false; }
+      if (signal?.aborted) return;
+      const [s, e] = current(t);
+      const play = view.querySelector('.detail [data-play]');
+      play.dataset.season = String(s);
+      play.dataset.ep = String(e);
+      play.lastChild.textContent = playLabel(t);
+      const again = view.querySelector('.detail [data-restart]');
+      if (again) again.hidden = true;
+      redraw();
+    }
+    seasonSeen.addEventListener('click', () => {
+      const shown = Number(track.dataset.season), on = !isSeasonSeen(t, shown);
+      change(episodes(t, shown).filter((x) => (x.seen >= 1) !== on), on);
+    }, { signal });
+    track.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-ep-seen]');
+      if (b) change(all(t).filter((x) => x.id === b.dataset.epSeen), b.getAttribute('aria-pressed') !== 'true');
+    }, { signal });
+    view.querySelector('[data-random]')?.addEventListener('click', () => window.KinoPlayer.open(t.id, { random: true }), { signal });
     view.querySelector('.seasons')?.addEventListener('click', (e) => {
       const b = e.target.closest('[data-season-pick]');
       if (!b) return;
@@ -114,14 +227,19 @@
       if (from === to) return;
       track.dataset.season = String(to);
       track.style.setProperty('--dir', to > from ? '1' : '-1');
+      // Snapping is off while the cards slide in: the browser would follow them and cancel the slide.
+      clearTimeout(swapTimer);
+      track.style.scrollSnapType = 'none';
       track.classList.remove('is-swapping');
       void track.offsetWidth;   // restart the slide
       track.innerHTML = strip(t, to);
       track.classList.add('is-swapping');
+      swapTimer = setTimeout(() => { track.style.scrollSnapType = ''; }, SWAP_MS);
       count.textContent = seasonCount(t, to);
-      reveal();
+      seasonSeen.textContent = seasonButton(t, to);
+      reveal(false);
     }, { signal });
   }
 
-  window.KinoSeries = { episodes, episode, current, next, markPlayed, playLabel, section, mount };
+  window.KinoSeries = { all, nameOf, episodes, episode, current, next, previous, markPlayed, playLabel, section, mount };
 })();

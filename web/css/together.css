@@ -1,0 +1,62 @@
+/* Kino v2 mockup: « Regarder ensemble » (together.js). The invite sheet, then the bar and reactions in the player. */
+
+.together { width: min(560px, calc(100vw - 24px)); }
+.together-body { position: relative; padding: 34px 32px 30px; display: grid; gap: 14px; }
+.together-title { margin: 0; font: 650 clamp(26px, 3vw, 36px)/1.05 var(--font); letter-spacing: -.03em; }
+.together-note { margin: 0; color: var(--ink-2); font: 400 15px/1.5 var(--font-text); }
+.together-people { list-style: none; margin: 8px 0 4px; padding: 0; display: grid; gap: 8px; }
+.together-person { width: 100%; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 14px; padding: 10px 16px 10px 10px;
+  border-radius: 18px; color: inherit; text-align: left; background: rgb(255 255 255 / .05); box-shadow: inset 0 0 0 1px var(--line);
+  transition: background-color var(--d-fast), box-shadow var(--d-fast), transform var(--d-fast) var(--spring-snappy); }
+.together-person:not(:disabled):hover { background: rgb(255 255 255 / .1); }
+.together-person:active:not(:disabled) { transform: scale(.98); }
+.together-person[aria-pressed="true"] { background: rgb(255 255 255 / .14); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .7); }
+.together-person:disabled { opacity: .45; cursor: default; }
+.together-person .profile-face { width: 44px; font-size: 18px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .4); }
+.together-name { font: 600 16px/1.2 var(--font); }
+.together-state { color: var(--ink-3); font: 500 var(--t-small)/1 var(--font-text); }
+.together-person.is-waiting .together-state { animation: waiting 1.2s ease-in-out infinite; }
+.together-person.is-ready { box-shadow: inset 0 0 0 1.5px #7fd6a4; }
+.together-person.is-ready .together-state { color: #9be3b9; animation: none; }
+.together-person.is-ready .profile-face { animation: ready-pop 520ms var(--spring-bouncy) both; }
+.together .actions { margin-top: 6px; }
+@keyframes waiting { 50% { opacity: .35; } }
+@keyframes ready-pop { 40% { transform: scale(1.18); } }
+
+/* In the player: who watches, and quick reactions. */
+.together-bar { margin-left: auto; display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 10px; border-radius: var(--r-pill); }
+.together-faces { display: flex; }
+.together-faces .profile-face { width: 30px; font-size: 13px; margin-left: -8px; box-shadow: 0 0 0 2px rgb(0 0 0 / .45); }
+.together-faces .profile-face:first-child { margin-left: 0; }
+.together-label { font: 600 13px/1 var(--font-text); color: var(--ink-2); }
+.together-reacts { display: flex; gap: 2px; padding-left: 6px; border-left: 1px solid var(--line); }
+.together-reacts button { width: 36px; height: 36px; border-radius: 50%; font-size: 18px; line-height: 1; transition: transform var(--d-fast) var(--spring-bouncy), background-color var(--d-fast); }
+.together-reacts button:hover { background: rgb(255 255 255 / .12); transform: scale(1.18); }
+.together-reacts button:active { transform: scale(.9); }
+.player.is-idle .together-bar { opacity: 0; }
+
+.together-float { position: absolute; right: calc(var(--pad) + 40px); bottom: 150px; width: 1px; height: 1px; pointer-events: none; }
+.together-reaction { position: absolute; bottom: 0; left: var(--x); display: grid; justify-items: center; gap: 4px; font-size: 40px; line-height: 1;
+  animation: float-up 3.2s var(--ease-out) forwards; }
+.together-reaction .profile-face { width: 24px; font-size: 11px; }
+@keyframes float-up {
+  0% { opacity: 0; transform: translateY(20px) scale(.5); }
+  12% { opacity: 1; transform: translateY(0) scale(1.1); }
+  25% { transform: translateY(-40px) scale(1); }
+  100% { opacity: 0; transform: translate(calc(var(--x) * .6), -420px) scale(.9); }
+}
+html[data-motion="off"] .together-reaction { animation: none; }
+
+.together-notice { position: absolute; top: calc(max(20px, env(safe-area-inset-top)) + 70px); left: 50%; margin: 0; padding: 10px 18px; border-radius: var(--r-pill);
+  font: 600 14px/1 var(--font-text); background: rgb(0 0 0 / .55); opacity: 0; transform: translate(-50%, -6px); pointer-events: none; white-space: nowrap; }
+.together-notice.is-on { animation: notice 2.2s var(--ease-out); }
+@keyframes notice { 10%, 80% { opacity: 1; transform: translate(-50%, 0); } }
+
+@media (max-width: 720px) {
+  .together-body { padding: 30px 20px 24px; }
+  .player-top:has(.together-bar) { flex-wrap: wrap; }
+  .together-bar { margin-left: 0; }
+  .together-label { display: none; }
+  .together-notice { top: calc(max(20px, env(safe-area-inset-top)) + 130px); }
+  .together-reacts button { width: 32px; height: 32px; font-size: 16px; }
+}

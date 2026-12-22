@@ -1,0 +1,9 @@
+/* Kino inside its Android app: the remote control of a film sent to another screen (live-native.js). */
+.screen-remote { position: fixed; z-index: 40; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 8px;
+  max-width: min(460px, calc(100vw - 24px)); padding: 10px 10px 10px 18px; border-radius: 22px; }
+.screen-remote p { flex: 1; min-width: 0; margin: 0 6px 0 0; }
+.screen-remote :is(small, b) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.screen-remote small { color: var(--ink-2); }
+@media (max-width: 720px) { .screen-remote { inset-inline: 12px; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 70px); max-width: none; } }
+.app-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+[data-app-card] b { overflow-wrap: anywhere; }

@@ -1,0 +1,108 @@
+.studio,.studio-menu,.studio-note {margin:16px var(--pad) 0}
+.studio-note {color:var(--ink-2);line-height:1.55;border-left:3px solid #ffce90;padding:4px 14px}
+.studio-menu:not([hidden])+.studio-note {display:none}
+.studio-menu {padding-bottom:100px}
+.studio :is(.adm-section,.adm-users,.adm-libraries,.adm-users-panel,.adm-keys,.adm-programs-page,.adm-health,.adm-backup,.adm-update,.adm-readonly-list,[data-users-policy]) {display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.studio .adm-card+.adm-card {margin-top:0}
+.studio :is(.adm-advanced,.adm-users-group,.adm-feature) {padding:14px 0}
+.studio .adm-advanced[open]>summary {margin-bottom:16px}
+.studio .adm-tab.is-active {background:white;color:#17181b}
+.studio .adm-avatar {display:grid;place-items:center;background:linear-gradient(130deg,#ffdfb8,#dc9386);color:#251812;font-weight:700}
+.studio .adm-users-badges {display:flex;gap:6px;flex-wrap:wrap}
+.studio .adm-users-who {gap:9px}
+.studio .adm-users-who a {font-weight:650;text-decoration:none}
+.studio :is(.adm-toggle,.adm-field,.adm-advanced)+:is(.adm-toggle,.adm-field,.adm-advanced) {margin-top:8px}
+.studio .adm-switch-input[type=checkbox] {flex-shrink:0}
+.studio .adm-header-actions .btn {padding:12px 17px}
+@media(min-width:940px){
+  .studio[data-section=overview] .adm-section {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .studio[data-section=overview] .adm-section>:is(:first-child,:nth-child(n+4)) {grid-column:1/-1}
+  .studio[data-section=overview] .adm-stats div {display:flex;flex-direction:column;justify-content:center;min-height:110px}
+  .studio[data-section=overview] .adm-stats {grid-template-columns:repeat(3,1fr)}
+  .studio[data-section=overview] .adm-stats dd {font-size:2.2em}
+}
+@media(max-width:900px){
+  .studio .adm-table-wrap {max-height:none;overflow:visible}
+  .studio .adm-table :is(tbody,tr),.studio .adm-table {display:block}
+  .studio .adm-table thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .studio .adm-table tr {background:#ffffff0b;padding:12px 16px;border-radius:20px;margin-bottom:12px}
+  .studio .adm-table td {display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:9px 0;border:0}
+  .studio .adm-table td:not([data-label=""]):before {content:attr(data-label);color:var(--ink-2);font-size:.87em;min-width:32%}
+  .studio .adm-table td:empty {display:none}
+  .studio .adm-users-who {width:100%}
+  .studio .adm-users-who a {font-size:1.1em}
+  .studio .adm-users-who .adm-users-badges {flex:1 0 100%}
+}
+/* V2 server cards and tools, scoped away from the demo and the player. */
+.studio-open {margin-left:auto}
+.studio-menu:not([hidden]) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:18px;align-items:start}
+.studio-menu a {display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;text-decoration:none;color:inherit;font-weight:550;min-height:48px}
+.studio-menu a:is(:hover,[aria-current]) {background:#ffffff1a}
+.studio-menu a[aria-current] {background:white;color:#17181b}
+.studio-menu svg,.studio svg,.adm-dialog svg {width:22px;height:22px;flex:none}
+.studio:not([hidden]),.adm-dialog-body,.adm-picker-list,.adm-form,.adm-features,.adm-card-body,.adm-programs,.adm-health-list,.adm-field {display:grid;grid-template-columns:minmax(0,1fr);gap:18px;align-content:start}
+.studio,.adm-dialog {line-height:1.5;overflow-wrap:anywhere;color-scheme:dark;padding-bottom:24px}
+.studio :where(p,h2,h3,dl,dd,ul),.adm-dialog :where(p,h2,ul) {margin:0}
+.studio :where(ul,ol),.adm-dialog ul {padding-inline-start:1.2em}
+.studio :where(.adm-list,.adm-health-list,.adm-lib-folders,.adm-backup-list),.adm-picker-list {list-style:none;padding:0}
+.studio .adm-title,.adm-dialog-title {font:650 clamp(22px,2vw,32px)/1.15 var(--font);letter-spacing:-.03em}
+.studio .adm-card-title {font:620 1.22em/1.3 var(--font);letter-spacing:-.015em}
+.studio .adm-card {min-width:0;gap:16px}
+.studio :is(.adm-card-intro,.adm-intro,.adm-muted,.muted,.adm-hint,.adm-table-empty,dt),.adm-dialog .adm-hint {color:var(--ink-2);font-size:.94em}
+.adm-header,.adm-header-actions,.adm-actions,.adm-dialog-actions,.adm-savebar,.adm-savebar-actions,.adm-card-footer,.adm-form-actions,.adm-users-actions,.adm-program-head,.adm-pager,.adm-update-command,.adm-tabs,.adm-error-actions,.adm-picker-bar,.adm-picker-manual,.adm-invite-field,.adm-invites-actions,.adm-users-who,.adm-health-row,.adm-backup-row {display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.adm-header,.adm-savebar,.adm-program-head,.adm-backup-row {justify-content:space-between}
+.adm-header-text,.adm-health-text,.adm-backup-text,.adm-update-command code {flex:1 1 260px;min-width:0}
+.adm-header-text p {margin-top:6px}
+.adm-card-footer,.adm-dialog-actions {padding-top:16px;border-top:1px solid #ffffff24}
+.adm-dialog-actions {justify-content:flex-end}
+.adm-card-body>*,.adm-form>*,.studio * {min-width:0}
+:is(.studio,.adm-dialog) :is(.adm-btn,.adm-tab,button:not(.btn),.adm-picker-item) {cursor:pointer;max-width:100%;height:auto;min-height:44px;padding:10px 18px;font:600 .94em/1.3 var(--font-text);white-space:normal;text-align:center;border-radius:var(--r-pill);margin:0;align-self:center;text-decoration:none}
+:is(.studio,.adm-dialog) button:not(.glass),.adm-dialog .adm-btn {background:#ffffff17;color:inherit;border:1px solid #ffffff20}
+:is(.studio,.adm-dialog) :is(.adm-btn--primary,.adm-tab[aria-selected=true]) {background:white;color:#141418}
+:is(.studio,.adm-dialog) :is(.adm-btn--danger,.adm-btn--danger-solid),.adm-toast--bad {background:#702838;color:#fff}
+:is(.studio,.adm-dialog) :disabled {opacity:.55;cursor:default}
+:is(.studio,.adm-dialog) :where(a:not(.btn),summary) {color:inherit;text-underline-offset:4px;cursor:pointer}
+.adm-field {gap:7px}
+.adm-label,.adm-toggle-name {font-weight:620}
+.adm-toggle-label {display:flex;gap:18px;align-items:center;justify-content:space-between;cursor:pointer;min-height:50px}
+.adm-toggle-text {flex:1}
+:is(.studio,.adm-dialog) :is(input:not([type=checkbox],[type=radio]),select,textarea) {font:inherit;font-size:max(16px,1em);width:100%;max-width:100%;min-height:48px;border-radius:15px;background:#0a0a1099;color:white;padding:11px 15px;border:1px solid #ffffff35}
+:is(.studio,.adm-dialog) input:is([type=checkbox],[type=radio]) {width:22px;height:22px;accent-color:#95ecbe;flex:none}
+:is(.studio,.adm-dialog) .adm-switch-input[type=checkbox] {appearance:none;width:50px;height:30px;border-radius:30px;background:#ffffff35;padding:3px;cursor:pointer}
+.adm-switch-input:before {display:block;content:'';background:white;width:24px;height:24px;border-radius:100%}
+.studio .adm-switch-input[type=checkbox]:checked {background:#298d60}
+.adm-switch-input:checked:before {transform:translateX(20px)}
+.adm-switch {display:none}
+.adm-stats,.dl-kpis {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:12px}
+.adm-stats div,.dl-kpi,.adm-program,.adm-health-row,.adm-backup-row,.adm-update-command,.adm-note,.adm-readonly,.adm-error,.adm-empty {padding:16px;background:#ffffff0b;border-radius:18px}
+.adm-stats dd,.dl-kpi-val {display:block;font:650 1.8em var(--font)}
+.adm-facts,.adm-lib-facts {display:grid;grid-template-columns:minmax(90px,30%) 1fr;gap:10px}
+.adm-badge,.adm-health-state {display:inline-flex;padding:4px 11px;background:#ffffff15;border-radius:16px;font-size:.86em;font-weight:600}
+.adm-badge--good,.adm-health-row--ok .adm-health-state {color:#99f2c0}
+.adm-badge--warn,.adm-warn,.adm-health-row--warn .adm-health-state {color:#ffd69b}
+.adm-badge--bad,.adm-required,.adm-health-row--bad .adm-health-state {color:#ffb1b1}
+.adm-table-wrap,.adm-log,.studio pre {overflow:auto;max-width:100%;max-height:65vh;overscroll-behavior:contain}
+.adm-table {border-collapse:collapse;width:100%;text-align:left}
+.adm-table :is(td,th) {padding:13px 10px;border-bottom:1px solid #ffffff20;min-width:90px;vertical-align:middle}
+.adm-table th {color:var(--ink-2);font-size:.92em}
+.adm-avatar {width:44px;height:44px;object-fit:cover;border-radius:50%}
+.adm-savebar {position:sticky;bottom:calc(18px + env(safe-area-inset-bottom));background:#212128f7;border-radius:22px;box-shadow:0 12px 40px #0007;padding:15px;z-index:5}
+.adm-dialog {color:white;background:#1a1b22f7;border:1px solid #ffffff30;border-radius:var(--r-panel);width:min(540px,94vw);max-height:88dvh;padding:24px;margin:auto}
+.adm-dialog--wide {width:min(800px,94vw)}
+.adm-dialog::backdrop {background:#02030abc;backdrop-filter:blur(8px)}
+.adm-toasts {position:fixed;inset:auto 5vw 12vh;z-index:999;display:grid;justify-items:center;gap:10px;pointer-events:none}
+.adm-toast {border-radius:24px;background:#282931;padding:14px 22px;box-shadow:0 10px 36px #0009}
+.adm-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+:is(.studio,.studio-menu,.adm-dialog) [hidden],.studio[hidden],.studio-menu[hidden] {display:none!important}
+:is(.studio,.studio-menu,.adm-dialog) :focus-visible {outline:3px solid white;outline-offset:3px;scroll-margin-block:110px}
+[data-screen="tv"] :is(.studio,.studio-menu,.adm-dialog) {font-size:clamp(18px,1.35vw,30px)}
+@media(max-width:720px){
+  .studio-open {margin-left:0}
+  .studio .adm-card,.adm-dialog {padding:16px}
+  .adm-stats {grid-template-columns:1fr 1fr}
+  .adm-savebar {bottom:calc(86px + env(safe-area-inset-bottom))}
+  .adm-table-wrap {padding:4px}
+  .adm-dialog-actions,.adm-savebar-actions {width:100%}
+  .adm-savebar-actions .btn {flex:1}
+  .studio {padding-bottom:100px}
+}

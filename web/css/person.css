@@ -1,0 +1,20 @@
+/* A person of the collection (person.js): the photo over the initials, the card on their page; the shield's light. */
+.monogram { position: relative; overflow: hidden; }
+.monogram img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.portrait { display: flex; align-items: center; gap: 24px; max-width: 980px; margin-top: 22px; }
+.links-map ~ .portrait, .page-head + .portrait { margin-inline: var(--pad); }
+.portrait .monogram { align-self: flex-start; width: clamp(96px, 11vw, 168px); font-size: 34px; box-shadow: 0 0 0 3px rgb(255 255 255 / .85), 0 20px 50px -14px var(--amb2); }
+.portrait-text { min-width: 0; }
+.portrait-text p { margin: 0; }
+.portrait-life { font: 600 var(--t-body)/1.3 var(--font-text); font-variant-numeric: tabular-nums; }
+.portrait-text .portrait-bio { margin-top: 8px; max-width: 68ch; color: var(--ink-2); font: 500 var(--t-body)/1.55 var(--font-text); white-space: pre-line; text-wrap: pretty; }
+.portrait-bio.is-short { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.portrait .link-btn { min-height: 44px; }
+.health-light { position: absolute; right: -1px; bottom: -1px; width: 13px; height: 13px; border-radius: 50%; background: #ffc46b; box-shadow: 0 0 0 2px rgb(0 0 0 / .5); }
+.health-light[data-level="bad"] { background: #ff6b6b; }
+.studio-menu a { position: relative; }
+.studio-menu .health-light { position: static; flex: none; margin-left: 8px; display: inline-block; }
+@media (max-width: 620px) {
+  .portrait { align-items: flex-start; gap: 16px; }
+  .portrait .monogram { width: 84px; font-size: 26px; }
+}

@@ -1,0 +1,90 @@
+﻿/* Give the artwork its own light, keeping faces and controls readable on bright frames. */
+.hero-art::before, .detail-art::before {
+  content: ''; position: absolute; inset: 0; z-index: 1;
+  background: radial-gradient(ellipse at 68% 42%, transparent 28%, #05060966 98%);
+  pointer-events: none;
+}
+.hero-copy { text-shadow: 0 2px 20px #0006; }
+.hero-copy .actions { text-shadow: none; }
+.hero-title .w { animation-duration: 440ms; animation-delay: calc(var(--i) * 32ms); }
+.hero .hero-dots { align-items: center; gap: 5px; }
+.hero .hero-dot { height: 44px; width: clamp(32px, 3.8vw, 56px); }
+.hero .hero-dot::before, .hero .hero-dot i { inset-block: 20px; }
+.hero .hero-dot[aria-pressed=true]::before { background: #ffffff85; }
+.rotation {
+  display: grid; place-items: center; width: 42px; height: 42px; margin-right: 9px;
+  color: white; border-radius: 50%; border: 1px solid #ffffff50; background: #0c0b1159;
+  transition: background-color 160ms ease;
+}
+.rotation svg { width: 16px; height: 16px; fill: currentColor; stroke: none; }
+.rotation:hover, .rotation:focus-visible { background: #101015bc; }
+.hero.still .hero-dot i, .hero.still .hero-art > div, .hero-art > div:not(.is-on),
+.player-open .detail-art div, .player-open .hero-art > div { animation-play-state: paused !important; }
+.hero:has(.rotation:focus):not(.still) .hero-dot[aria-pressed=true] i { animation-play-state: running; }
+.hero-copy.is-leaving { pointer-events: none; }
+#row-resume { color: var(--ink); }
+.shelf:has(#row-resume), .shelf:focus-within { animation: none; }
+.hero + .shelf { padding-top: 8px; }
+.detail-title, .hero-title { text-shadow: 0 3px 28px #0004; }
+.detail .actions .btn:not(.glass--prime):not([aria-pressed=true]) { background-color: #12101665; }
+.detail .actions .btn:hover:not(.glass--prime):not([aria-pressed=true]) { background-color: #121016aa; }
+.detail .actions .btn:active, .hero .actions .btn:active { scale: .97; }
+.detail .actions .btn, .hero .actions .btn { transition: scale 130ms ease, background-color 180ms ease; }
+
+/* Quiet pause titles. All layers leave room for the original subtitle band. */
+.player { overflow: clip; }
+.player-top { text-shadow: 0 2px 14px #000b; }
+.player .film-shade { background: linear-gradient(#030409ae, transparent 30%, transparent 61%, #030409c2); }
+.player .film { transition: filter 240ms ease-out; }
+.player .player-dock.glass { background-color: #101015b8; border: 1px solid #ffffff36; }
+.player-dock .time { color: #fffffff0; font-size: 14px; }
+.player .player-title { min-width: 0; }
+.pause-info { display: none; }
+.is-paused:not(.is-casting) .pause-info:not(:empty) {
+  display: block; margin-top: 10px; color: #fffc; line-height: 1.4; font-size: 16px;
+  text-wrap: balance; animation: reveal-caption 220ms ease-out both;
+}
+@keyframes reveal-caption { from { opacity: 0; transform: translateY(5px); } }
+.player.is-paused .player-top { align-items: start; }
+.player-top [data-p="close"] { flex-shrink: 0; }
+.player .sheet, .player .chapters-sheet, .player .cast-sheet { max-height: calc(100dvh - 220px); overflow-y: auto; }
+@media (min-width: 721px) {
+  .player .player-dock { width: min(94vw, 1100px); }
+  .player .dock-row { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); }
+  .player .dock-end { gap: clamp(3px, .7vw, 12px); }
+  .player .dock-end .round { flex-shrink: 0; }
+}
+@media (min-width: 721px) and (max-width: 940px) {
+  .player .dock-end .time { display: none; }
+}
+@media (max-width: 720px) {
+  .hero .hero-line { font-size: 16px; line-height: 1.48; }
+  .hero .hero-dots { margin-top: 12px; }
+  .hero .hero-title { font-size: clamp(37px,10.8vw,58px); }
+  .hero .eyebrow { font-size: 11px; gap: 6px 10px; }
+  .player .player-dock { padding: 6px 14px 10px; bottom: max(14px, env(safe-area-inset-bottom)); }
+  .player .dock-end { gap: 3px; }
+  .player .dock-end .round { width: 44px; height: 44px; }
+  .player.is-paused .pause-info:not(:empty) { font-size: 14px; }
+  .player .upnext { grid-template-columns: 31% 1fr; }
+  .player .upnext img { width: 100%; }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  .player .player-top { top: 10px; }
+  .player .player-dock { bottom: 8px; padding-block: 2px 6px; }
+  .player .player-title h2 { font-size: 18px; }
+  .player .sheet, .player .chapters-sheet, .player .cast-sheet { inset-block: 8px auto; max-height: calc(100dvh - 16px); z-index: 5; background-color: #101116fa; }
+  .player .subtitle { bottom: 38%; }
+  .player.is-idle .subtitle { bottom: 9%; }
+}
+@media (min-width: 721px) {
+  html[data-screen="tv"] .hero .hero-dots { margin-top: 16px; }
+  html[data-screen="tv"] .rotation { width: 48px; height: 48px; }
+  html[data-screen="tv"] .player.is-paused .pause-info:not(:empty) { font-size: 21px; }
+  html[data-screen="tv"] .player-dock .time { font-size: 17px; }
+  html[data-screen="tv"] .player-dock button:focus-visible { outline-offset: 1px; }
+}
+html[data-motion="off"] :is(.pause-info, .hero-title .w, .player, .shelf) { animation: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .pause-info, .hero-title .w, .player, .shelf, .film, .hero-art > div, .detail-art div { animation: none !important; }
+}

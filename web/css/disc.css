@@ -1,0 +1,54 @@
+﻿.cut-time { display: block; margin-top: 5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.disc-choice[aria-pressed=true] .cut-time { font-weight: 600; }
+@media (max-width: 720px) {
+  .explore-modes a { padding-inline: 5px; text-align: center; font-size: 14px; }
+  .explore-modes a:last-child { grid-column: 1 / -1; }
+}
+@media (min-width: 721px) and (max-width: 1150px) {
+  .explore-modes a { padding-inline: 12px; }
+}
+/* Disc menus and credits. Artwork comes from the same palette as the film. */
+.disc { margin: 30px var(--pad) 44px; }
+.disc h2 { margin-top: 32px; }
+.disc h2 small, .fiction { color: var(--ink-2); font-size: var(--t-small); font-weight: 500; }
+.fiction { display: block; margin-top: 12px; }
+.disc-row, .cuts { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,255px),1fr)); gap: 14px; }
+.disc-row { max-width: 1240px; }
+.cuts { grid-template-columns: repeat(2,minmax(0,1fr)); margin-top: 18px; gap: 8px; }
+.disc-order { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.disc-choice, .credit, .disc-extra, .disc-collection {
+  min-width: 0; border-radius: 20px; border: 1px solid #ffffff30; background: #10111799;
+  color: #fff; padding: 16px; text-align: left; text-decoration: none; font-size: var(--t-body);
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+.disc-choice { border-radius: 16px; padding: 13px 15px; font-size: 15px; }
+.disc-choice[aria-pressed=true], .disc-choice[aria-current] { background: #fff9f0; color: #141216; }
+.disc-order .disc-choice { border-radius: 50px; }
+.disc :is(button,a):hover, .disc-choice:hover { border-color: #ffffffa0; }
+.disc :is(button,a):focus-visible, .disc-choice:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+.disc strong, .disc-choice strong { display: block; font-weight: 600; line-height: 1.25; }
+.disc small, .disc-choice small { display: block; font-size: var(--t-small); opacity: .84; line-height: 1.35; }
+.credit small, .disc-choice small { margin-top: 5px; }
+.credit, .disc-collection, .disc-extra { display: flex; gap: 14px; align-items: center; }
+.monogram { display: grid; flex: none; place-items: center; width: 54px; aspect-ratio: 1; border-radius: 50%; background: linear-gradient(145deg,#fff7, transparent),var(--amb); box-shadow: inset 0 0 0 1px #fff4; text-shadow: 0 1px 5px #000; font-weight: 650; }
+.disc-collection { width: fit-content; max-width: 100%; padding: 12px 20px; background: linear-gradient(100deg,#101117a0,#1011175e); }
+.disc-collection strong, .disc-extra strong { margin-top: 5px; }
+.disc-stack { display: flex; flex: none; }
+.disc-stack img { width: 34px; border-radius: 5px; box-shadow: 0 4px 12px #0006; }
+.disc-stack img + img { margin-left: -14px; }
+.disc-extra { overflow: hidden; padding: 0 14px 0 0; }
+.disc-extra img { width: 31%; object-fit: cover; align-self: stretch; min-height: 110px; }
+.disc-extra span { padding: 14px 0; }
+html[data-screen=tv] .disc-choice { font-size: 19px; }
+@media (max-width:720px) {
+  .disc { margin-top: 20px; }
+  .cuts { margin-top: 8px; }
+  .disc-row { gap: 10px; }
+  .disc-choice { padding: 12px; }
+  .credit { padding: 10px 14px; }
+  .monogram { width: 46px; }
+  .disc-collection { width: 100%; padding: 12px; }
+  .disc-collection span:last-child { margin-left: auto; }
+  .disc-extra img { min-height: 90px; }
+}
+@media (max-width: 359px) { .cuts { grid-template-columns: 1fr; } }

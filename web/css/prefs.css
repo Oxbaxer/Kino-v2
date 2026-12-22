@@ -1,0 +1,38 @@
+/* Kino v2 mockup: « Mes préférences » (prefs.js), and the subtitle sizes and styles the player shares with it. */
+
+.subtitle[data-size="s"] { font-size: clamp(16px, 1.8vw, 26px); }
+.subtitle[data-size="l"] { font-size: clamp(26px, 3.2vw, 46px); }
+.subtitle[data-size="xl"] { font-size: clamp(32px, 4vw, 58px); }
+.subtitle[data-look="yellow"] { color: #ffe14d; }
+.subtitle:is([data-look="outline"], [data-look="yellow"]) { text-shadow: 2px 0 #000, -2px 0 #000, 0 2px #000, 0 -2px #000, 0 2px 6px rgb(0 0 0 / .8); }
+.subtitle:is([data-bg="light"], [data-bg="strong"]):not(:empty) { padding: 4px 14px; border-radius: 8px; background: rgb(0 0 0 / .45); }
+.subtitle[data-bg="strong"]:not(:empty) { background: rgb(0 0 0 / .8); text-shadow: none; }
+.subtitle[data-font="atkinson"] { font-family: 'Atkinson Hyperlegible', var(--font-text); font-weight: 700; }
+.subtitle[data-font="lexend"] { font-family: Lexend, var(--font-text); font-weight: 500; }
+.subtitle[data-font="serif"] { font-family: Georgia, 'Times New Roman', serif; }
+
+.prefs-lead { margin: 6px 0 0; font-size: 15px; flex-basis: 100%; }
+.prefs-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); align-items: start; }
+.prefs-card { gap: 12px; }
+.prefs-card .filters { margin-top: 0; }
+.prefs-preview { position: relative; height: 170px; border-radius: 16px; overflow: hidden; background-size: cover; background-position: center;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .15); }
+.prefs-preview .prefs-sub { bottom: 18px; max-width: 92%; transition: font-size var(--d-normal) var(--ease-out), color var(--d-fast), background-color var(--d-fast); }
+
+.profiles-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+/* The preview is a small picture: the same three sizes, scaled to it. */
+.prefs-preview .prefs-sub { white-space: nowrap; font-size: 19px; }
+.prefs-preview .prefs-sub[data-size="s"] { font-size: 15px; }
+.prefs-preview .prefs-sub[data-size="l"] { font-size: 25px; }
+.prefs-preview .prefs-sub[data-size="xl"] { font-size: 31px; }
+.prefs-preview .prefs-sub[data-lift="1"] { bottom: 50px; }
+.prefs-preview .prefs-sub[data-lift="2"] { bottom: 82px; }
+
+.home-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.home-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; border-radius: 14px; }
+.home-rows .round { width: 44px; height: 44px; }
+.home-rows .round svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; }
+.home-rows .round:disabled { opacity: .25; }
+.home-rows .is-off .switch > span:last-child { color: var(--ink-3); }
+.home-order > .btn { justify-self: start; }
+.prefs-col { display: grid; gap: inherit; align-content: start; }

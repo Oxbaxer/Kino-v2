@@ -1,0 +1,31 @@
+# Runs Kino's tests (web client and services) on every push and pull request, so a change that breaks something
+# shows a red cross on GitHub before it reaches a release. Node only, no dependency to install.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24   # the version of the services' image (installation/)
+
+      # Patterns, not folders: Node 24 does not look inside a folder given to --test (Node 26 does).
+      - name: Run the tests
+        run: node --test "tests/**/*.test.mjs" "gestion/tests/**/*.test.mjs" "services/**/*.test.mjs"

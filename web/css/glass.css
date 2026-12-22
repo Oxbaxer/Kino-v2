@@ -12,7 +12,11 @@
   transition: background-color var(--d-slow) var(--ease-out);
 }
 
-/* Specular sheen: a soft light that follows the pointer (--mx, --my set by app.js) and a lit top edge. */
+/* A lit top edge, always; and a soft light that follows the pointer while it is over the glass (--mx, --my and
+   .is-lit set by app.js), fading out when the pointer leaves. The fade changes the light's strength (--lit), painted
+   with the glass, rather than the opacity of a layer of its own: such a layer over the blurred backdrop could leave a
+   bright stripe on the tile just left. */
+@property --lit { syntax: '<number>'; inherits: true; initial-value: 0; }
 .glass::before {
   content: '';
   position: absolute;
@@ -21,10 +25,13 @@
   pointer-events: none;
   z-index: -1;
   background:
-    radial-gradient(120px 80px at var(--mx, 30%) var(--my, 0%), rgb(255 255 255 / .22), transparent 70%),
+    radial-gradient(120px 80px at var(--mx, 50%) var(--my, 0%), rgb(255 255 255 / calc(.22 * var(--lit))), transparent 70%),
     linear-gradient(180deg, rgb(255 255 255 / .14), transparent 38%);
   opacity: .9;
+  transition: --lit var(--d-normal) var(--ease-out);
 }
+.glass.is-lit { --lit: 1; }
+.glass.is-lit::before { transition-duration: var(--d-fast); }
 
 /* A brighter, solid surface for the one action that matters on a screen (Lecture). */
 .glass--prime {
@@ -33,6 +40,14 @@
   border-color: rgb(255 255 255 / .9);
 }
 .glass--prime::before { opacity: .4; }
+
+/* Tiles that are content, not controls (journal, server cards, people, requests): blurred glass like the rest, but no
+   light following the pointer. Repainting that light over many large blurred tiles left bright stripes on them in
+   Chromium as the pointer went from one to the next; app.js does not light them. */
+:is(.entry, .journal-stat, .journal-note, .admin-card, .person, .invite, .request, .offline-row, .offline-space, .tonight-banner).glass::before {
+  background: linear-gradient(180deg, rgb(255 255 255 / .14), transparent 38%);
+  transition: none;
+}
 
 /* Intense: real refraction through an SVG displacement filter (Chromium only, tested in app.js). */
 [data-glass="intense"] { --glass-blur: 16px; --glass-sat: 210%; --glass-fill: color-mix(in oklab, var(--amb) 12%, rgb(255 255 255 / .04)); }

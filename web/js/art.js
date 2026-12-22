@@ -52,6 +52,7 @@
   const memo = (key, make) => (cache.has(key) ? cache.get(key) : (cache.set(key, make()), cache.get(key)));
 
   function poster(t) {
+    if(t.poster) return t.poster;
     return memo(`p:${t.id}`, () => {
       const [main, accent, deep] = t.palette;
       const w = 400, h = 600;
@@ -68,6 +69,7 @@
   }
 
   function backdrop(t) {
+    if(t.backdrop) return t.backdrop;
     return memo(`b:${t.id}`, () => {
       const [main, accent, deep] = t.palette;
       const w = 1600, h = 900;
@@ -79,6 +81,8 @@
 
   /** A 16:9 still for one episode: the series' motif, framed differently for each episode and season. */
   function still(t, season, ep) {
+    const real=t.episodeList?.find(e=>e.season===season&&e.ep===ep);
+    if(real?.image)return real.image;
     return memo(`s:${t.id}:${season}:${ep}`, () => {
       const p = t.palette, r = (season - 1) % 3;   // each season gets its own light
       const [main, accent, deep] = [p[r], p[(r + 1) % 3], p[(r + 2) % 3]];

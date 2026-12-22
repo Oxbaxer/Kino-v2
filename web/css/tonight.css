@@ -1,0 +1,38 @@
+/* Kino v2 mockup: « Que regarder ce soir ? » (tonight.js): the home banner and the three-question sheet. */
+
+.tonight-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px;
+  margin: 8px var(--pad) 0; padding: 20px 24px; border-radius: var(--r-panel); }
+.tonight-banner-title { margin: 0 0 4px; font: 650 clamp(20px, 2vw, 26px)/1.1 var(--font); letter-spacing: -.02em; }
+.tonight-banner .admin-sub { margin: 0; font-size: 15px; }
+.tonight-banner .btn { height: 48px; }
+
+.tonight { width: min(620px, calc(100vw - 24px)); }
+.tonight-step { animation: tonight-in 420ms var(--spring-bouncy, var(--ease-out)) both; }
+@keyframes tonight-in { from { opacity: 0; transform: translateX(28px); } }
+html[data-motion="off"] .tonight-step { animation: none; }
+
+.tonight-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 6px; }
+.tonight-option { min-height: 64px; padding: 14px 18px; border-radius: 18px; color: inherit; font: 600 16px/1.25 var(--font); text-align: left;
+  background: rgb(255 255 255 / .06); box-shadow: inset 0 0 0 1px var(--line);
+  transition: background-color var(--d-fast), box-shadow var(--d-fast), transform var(--d-fast) var(--spring-snappy); }
+.tonight-option:hover { background: rgb(255 255 255 / .12); }
+.tonight-option:active { transform: scale(.97); }
+.tonight-option[aria-pressed="true"] { background: rgb(255 255 255 / .16); box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .75); }
+
+.link-btn { justify-self: start; padding: 6px 2px; color: var(--ink-3); font: 500 var(--t-small)/1.2 var(--font-text); background: none; }
+.link-btn:hover { color: var(--ink); }
+
+.tonight-result { grid-template-columns: 150px 1fr; align-items: end; gap: 24px; padding-top: 110px; }
+.tonight-poster { width: 100%; height: auto; aspect-ratio: 2 / 3; border-radius: 16px; box-shadow: 0 30px 60px -20px rgb(0 0 0 / .8), inset 0 0 0 1px rgb(255 255 255 / .15); }
+.tonight-copy { display: grid; gap: 8px; min-width: 0; }
+.tonight-copy .admin-sub { margin: 0; }
+.tonight-reasons { margin: 6px 0 4px; padding: 0; list-style: none; display: grid; gap: 6px; }
+.tonight-reasons li { position: relative; padding-left: 22px; font: 500 15px/1.4 var(--font-text); color: var(--ink-2); }
+.tonight-reasons li::before { content: ''; position: absolute; left: 2px; top: .5em; width: 10px; height: 6px; border: solid #9be3b9; border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.tonight .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+
+@media (max-width: 720px) {
+  .tonight-banner .btn { width: 100%; }
+  .tonight-result { grid-template-columns: 1fr; padding-top: 90px; }
+  .tonight-poster { width: 120px; }
+}
