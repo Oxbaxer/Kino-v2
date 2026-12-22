@@ -16,13 +16,16 @@
 //   GET  /folders/look?path= (admin) the folders inside one (names only, never a file); no path: the disks
 //   POST /folders (admin) { path } gives one more to the server, read-only, and starts it again; { seen } when it already sees it
 //   DELETE /folders/:name (admin) takes one back. What may be given: folders.mjs
+//   GET  /options (admin) the optional parts of Kino, on or off, and Kino's main folder: { media, downloads, remote, nvidia, run }
+//   POST /options/(downloads|remote|nvidia) (admin) { on, vpn?, media?, name?, token? } turns one on or off (options.mjs)
 import { hostname } from "node:os";
 import { createServer, request } from "node:http";
 import { existsSync, readFileSync } from "node:fs";
 import { createAdminGate } from "../keys/auth.mjs";
 import { HttpError } from "../keys/lib.mjs";
 import { PROGRAMS, REPO, RUN_NAME, VERSION, demuxLogs, gitHead, planOf, runSpec, runView, splitImage, versionsOf } from "./lib.mjs";
-import { FOLDERS, alreadySeen, entriesOf, foldersSpec, givenOf, isFull, kinoDirOf, lookName, lookSpec, mayAdd, nameFor, partsOf, pathOf, systemOf, targetOf } from "./folders.mjs";
+import { FOLDERS, alreadySeen, entriesOf, foldersSpec, givenOf, isFull, kinoDirOf, lookName, lookSpec, mayAdd, nameFor, partsOf, pathOf, sourceOf, systemOf, targetOf } from "./folders.mjs";
+import { OPTIONS, optionJob, optionsOf, remoteSettings, vpnSettings } from "./options.mjs";
 import { remoteVersion } from "./registry.mjs";
 import { CHECK_EVERY_MS, ROLLBACK_REPO, checkDue, isNewer, isPinned, isProgram, isStamp, jobEnv, programSpec, programsOf, rollbacksOf } from "./programs.mjs";
 
@@ -43,10 +46,11 @@ const admin = createAdminGate({ kinoUrl: KINO_URL, refused: "Seuls les administr
 /** One call to the Docker Engine API through its socket. */
 function docker(method, path, body, timeout = DOCKER_TIMEOUT_MS) {
   return new Promise((resolve, reject) => {
-    const data = body === undefined ? null : Buffer.from(JSON.stringify(body));
+    const raw = Buffer.isBuffer(body);
+    const data = body === undefined ? null : raw ? body : Buffer.from(JSON.stringify(body));
     const req = request({
       socketPath: SOCKET, method, path, timeout,
-      headers: data ? { "Content-Type": "application/json", "Content-Length": data.length } : {},
+      headers: data ? { "Content-Type": raw ? "application/x-tar" : "application/json", "Content-Length": data.length } : {},
     }, (res) => {
       const chunks = [];
       res.on("data", (c) => chunks.push(c));
@@ -160,8 +164,8 @@ async function programsView() {
   }));
 }
 
-/** Starts the job built by spec(plan, programs) in kino-update-run. */
-async function start(spec, what) {
+/** Starts the job built by spec(plan, programs) in kino-update-run; file: a tar put in its /tmp first. */
+async function start(spec, what, file) {
   if ((await currentRun()).state === "running") return;   // never stop a run under way
   const plan = await currentPlan();
   const programs = await installedPrograms(plan);
@@ -172,6 +176,7 @@ async function start(spec, what) {
   }
   await dockerJson("DELETE", `/containers/${RUN_NAME}`, undefined, [204, 404]);
   await dockerJson("POST", `/containers/create?name=${RUN_NAME}`, spec(plan, programs), [201]);
+  if (file) await dockerJson("PUT", `/containers/${RUN_NAME}/archive?path=/tmp`, file);
   await dockerJson("POST", `/containers/${RUN_NAME}/start`, undefined, [204, 304]);
   console.log(`updater: update started (project ${plan.project}, ${what})`);
 }
@@ -184,7 +189,7 @@ async function status() {
 
 /** Claims the one run slot, then starts the job in the background. Checked and claimed before any wait, so two
  * clicks at once start one job. */
-async function launch(target, spec) {
+async function launch(target, spec, file) {
   if (preparing && !preparing.failed) throw new HttpError(409, "Une mise à jour est déjà en cours.");
   const claim = { at: new Date().toISOString(), failed: null, reason: null, target };
   preparing = claim;
@@ -194,7 +199,7 @@ async function launch(target, spec) {
     preparing = null;
     throw err;
   }
-  start(spec, target).then(() => { preparing = null; }, (err) => {
+  start(spec, target, file).then(() => { preparing = null; }, (err) => {
     console.error(`updater: could not start ${target} (${err.message})`);
     preparing = { ...claim, failed: new Date().toISOString(), reason: err.reason || "prepare" };
   });
@@ -289,6 +294,49 @@ async function foldersRoute(req, url) {
   return { target: targetOf(folder.name), run: await status() };
 }
 
+// ---------- Optional parts ----------
+
+/** The containers of this Kino, by service: { service: Docker's inspect }. */
+async function serviceContainers() {
+  const { project } = await currentPlan();
+  const list = await dockerJson("GET", `/containers/json?all=1&filters=${q({ label: [`com.docker.compose.project=${project}`] })}`);
+  const names = ["kino", "gluetun", "kino-requests", "caddy", "duckdns"];
+  const wanted = list.filter((c) => names.includes(c.Labels["com.docker.compose.service"]));
+  return Object.fromEntries(await Promise.all(wanted.map(async (c) => [c.Labels["com.docker.compose.service"], await dockerJson("GET", `/containers/${c.Id}/json`)])));
+}
+
+async function optionsView() {
+  const [{ given }, found] = await Promise.all([serverSetup(), serviceContainers()]);
+  return { media: given.main, ...optionsOf(found), run: await status() };
+}
+
+/** The main folder asked for, checked: { moved, settings }. */
+async function mainFolder({ system, given, kinoDir }, path) {
+  if (path === undefined || path === null || path === given.main) return { moved: false, settings: {} };
+  const parts = partsOf(system, path);
+  if (!parts || !mayAdd(system, parts, kinoDir)) throw new HttpError(400, NOT_THIS);
+  if (!(await look(system, parts))) throw new HttpError(404, GONE);
+  return { moved: true, settings: { KINO_MEDIA: sourceOf(system, pathOf(system, parts)) } };
+}
+
+async function optionRoute(req, option) {
+  const body = await readBody(req);
+  if (typeof body?.on !== "boolean") throw new HttpError(400, "Demande illisible.");
+  if ((await status()).state === "running") throw new HttpError(409, "Une mise à jour est déjà en cours.");
+  const setup = await serverSetup();
+  const was = optionsOf(await serviceContainers())[option].on;
+  let change = { moved: false, settings: {} };
+  if (option === "downloads" && body.on) {
+    const folder = await mainFolder(setup, body.media);
+    change = { moved: folder.moved, settings: { ...folder.settings, ...(await vpnSettings(body.vpn)) } };
+  }
+  // The address and its token are forgotten once turned off: links no longer use them.
+  if (option === "remote") change = { moved: false, settings: body.on ? remoteSettings(body) : { KINO_DUCKDNS_NAME: "", KINO_DUCKDNS_TOKEN: "" } };
+  const { spec, file } = optionJob(planOf(setup.labels), IMAGE, setup.labels, setup.system, { option, on: body.on, was, ...change });
+  await launch(`option:${option}`, () => spec, file);
+  return { run: await status() };
+}
+
 const isFolders = (method, path) => (path === "/folders" ? ["GET", "POST"].includes(method)
   : path === "/folders/look" ? method === "GET" : method === "DELETE" && /^\/folders\/[^/]+$/.test(path));
 
@@ -296,11 +344,14 @@ async function route(req, url) {
   if (req.method === "GET" && url.pathname === "/health") return { up: true };
   const program = /^\/programs\/([a-z]+)\/(update|rollback)$/.exec(url.pathname);
   const folders = isFolders(req.method, url.pathname);
-  const known = folders || (req.method === "GET" && ["/versions", "/programs"].includes(url.pathname))
+  const option = /^\/options\/([a-z]+)$/.exec(url.pathname)?.[1];
+  const known = folders || (req.method === "GET" && url.pathname === "/options") || (req.method === "POST" && Object.hasOwn(OPTIONS, option || "")) || (req.method === "GET" && ["/versions", "/programs"].includes(url.pathname))
     || (url.pathname === "/update" && ["GET", "POST"].includes(req.method)) || (req.method === "POST" && program);
   if (!known) throw new HttpError(404, "Adresse inconnue.");
   await admin(req);
   if (folders) return foldersRoute(req, url);
+  if (url.pathname === "/options") return optionsView();
+  if (option) return optionRoute(req, option);
   if (url.pathname === "/versions") return { versions: await versions() };
   if (url.pathname === "/programs") return { programs: await programsView(), run: await status() };
   if (program) return programRoute(req, program[1], program[2]);

@@ -224,8 +224,8 @@
   async function render(view, ctx) {
     const u = ctx.ui;
     view.innerHTML = u.loading(t('Chargement des catégories…'));
-    if (!(await R.available())) {
-      if (ctx.isCurrent()) view.innerHTML = u.header({ title: t('Catégories'), intro: INTRO }) + u.empty({ title: t('Les demandes ne sont pas activées'), text: t('Le service des demandes ne répond pas. Voir docker/README.md, « Requests and downloads ».') });
+    if (!(await R.running())) {
+      if (ctx.isCurrent()) view.innerHTML = window.KinoAdminOptions.off(u, t('Catégories'), INTRO);
       return;
     }
     try {

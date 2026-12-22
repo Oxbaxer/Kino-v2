@@ -2,10 +2,10 @@
 # Needs the NVIDIA driver on the host and GPU support in Docker
 # (Docker Desktop on Windows with WSL 2, or the NVIDIA Container Toolkit on Linux).
 #
-# Turn it on in .env:
+# Turn it on in Kino (Administration > Options), or by hand in .env:
 #   COMPOSE_FILE=compose.yaml;compose.nvidia.yaml      (Windows)
 #   COMPOSE_FILE=compose.yaml:compose.nvidia.yaml      (Linux / NAS)
-# (one COMPOSE_FILE line only: if Kino already wrote one, when a folder was added, add this file at its end)
+# (one COMPOSE_FILE line only: if Kino already wrote one, add this file at its end)
 # then run `docker compose up -d`, and in the server dashboard choose
 # Playback > Transcoding > Hardware acceleration: NVIDIA NVENC.
 

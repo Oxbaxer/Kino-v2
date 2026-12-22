@@ -113,3 +113,8 @@
 .studio .setup-folders .filters {flex:1}
 .studio .setup-folders .adm-field {display:flex;grid-template-columns:none;align-items:center;gap:10px;margin:0}
 .studio .setup-folders .adm-label {flex:none;overflow-wrap:normal}
+.studio .adm-steps {margin:0 0 14px;padding-left:1.4em;display:grid;gap:6px;line-height:1.5}
+.adm-options .adm-computer-folders li {align-items:baseline}
+.adm-options .adm-computer-folders li strong {min-width:11em}
+.adm-options,.adm-options form {display:grid;gap:20px}
+.adm-options .adm-card-body > .adm-btn {justify-self:start;width:auto}

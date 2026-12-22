@@ -1,6 +1,14 @@
 {
-  "version": "2026.12.22.6",
+  "version": "2026.12.22.7",
   "history": [
+    {
+      "version": "2026.12.22.7",
+      "items": [
+        "Nouvelle rubrique Administration › Options : active les demandes et téléchargements, l’accès depuis l’extérieur et la carte graphique NVIDIA, sans ouvrir de fichier.",
+        "Ton VPN se règle au même endroit. Kino l’essaie avant de continuer, et remet tout comme avant s’il ne se connecte pas.",
+        "Un titre téléchargé apparaît même si son dossier n’était pas encore dans une médiathèque."
+      ]
+    },
     {
       "version": "2026.12.22.6",
       "items": [

@@ -1,13 +1,13 @@
 // Kino admin: a folder of the computer Kino runs on, chosen from Médiathèques instead of written in .env. The updater service
 // (/update-api/folders, services/updater/folders.mjs) shows the disks and gives the folder to the server, which starts again;
 // then its films or series join the library of that kind, made when there is none. Page: #/admin/libraries/dossier.
-// API: window.KinoAdminFolders = { load, mount, + the pure part, for the tests }.
+// API: window.KinoAdminFolders = { load, mount, pick, fillLibraries, + the pure part, for the tests }.
 (function (root) {
   'use strict';
 
   const { t } = root.KinoI18n;
   const API = '/update-api/folders';
-  const POLL_MS = 2000;
+  const POLL_MS = 3000;   // the services accept 30 calls a minute
   const WAIT_MS = 5 * 60_000;
   const KINDS = [['movies', t('Films')], ['tvshows', t('Séries')]];
   const kindLabel = (kind) => KINDS.find(([k]) => k === kind)?.[1] || '';
@@ -106,11 +106,11 @@
   const look = (path) => call(`/look?path=${encodeURIComponent(path)}`);
   const lastName = (path) => path.split('/').filter(Boolean).pop() || path;
 
-  function pick(ui) {
+  function pick(ui, title = t('Où sont tes films ?'), hint = t('Ce sont les dossiers de l’ordinateur où Kino est installé. Ouvre celui où sont rangés tes films ou tes séries, puis choisis-le.')) {
     return ui.pickFolder({
-      title: t('Où sont tes films ?'),
+      title,
       source: {
-        hint: t('Ce sont les dossiers de l’ordinateur où Kino est installé. Ouvre celui où sont rangés tes films ou tes séries, puis choisis-le.'),
+        hint,
         placeholder: 'D:/Films',
         clean: (typed) => typed.replace(/\\/g, '/').replace(/^"|"$/g, ''),
         async list(path) {
@@ -335,5 +335,5 @@
     await refresh();
   }
 
-  root.KinoAdminFolders = { ...pure, load, mount };
+  root.KinoAdminFolders = { ...pure, load, mount, pick, fillLibraries };
 })(typeof window !== 'undefined' ? window : globalThis);

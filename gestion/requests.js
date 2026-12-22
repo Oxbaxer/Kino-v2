@@ -2,7 +2,7 @@
 // Search outside the library (TMDb), « Demander le téléchargement », the user's requests.
 // Every call carries the user's server token; the service asks the server who that is.
 // The administrator's side: sources, approval, refusal, settings, and the count of pending requests.
-// API: window.KinoRequests = { available, search, title, discover, genres, platforms, list, ask, cancel, importWishes, migrateWishes,
+// API: window.KinoRequests = { available, running, search, title, discover, genres, platforms, list, ask, cancel, importWishes, migrateWishes,
 //   statusOf, inLibrary, mineFor, forget, sources, approve, refuse, settings, saveSettings, pendingCount,
 //   paintAdminBadge, news, markNewsSeen, paintNewsBadge, paintBadges, setCategory, categories, createCategory,
 //   updateCategory, deleteCategory, orderCategories, indexers, downloads }.
@@ -59,10 +59,17 @@
   /** Whether requests and search outside the library work here (a server with the service and a TMDb key). */
   async function available() {
     if (!S.isServer()) return false;
-    if (health && Date.now() - health.at < HEALTH_MS) return health.ok;
+    // Kept only while it answers: downloads may just have been turned on.
+    if (health?.ok && Date.now() - health.at < HEALTH_MS) return true;
     const ok = await fetch(`${BASE}/health`).then((r) => r.json()).then((j) => Boolean(j?.ok && j.data.tmdb)).catch(() => false);
     health = { at: Date.now(), ok };
     return ok;
+  }
+
+  /** Whether the downloads part is turned on. Its sources, queue and categories need no TMDb key, only the requests do. */
+  async function running() {
+    if (!S.isServer()) return false;
+    return fetch(`${BASE}/health`).then((r) => r.json()).then((j) => Boolean(j?.ok)).catch(() => false);
   }
 
   const search = (q) => call('GET', `/search?q=${encodeURIComponent(q)}`);
@@ -284,7 +291,7 @@
   function forget() { mine = null; health = null; pending = null; fresh = null; }
 
   window.KinoRequests = {
-    available, search, title, discover, genres, platforms, list, ask, cancel, importWishes, migrateWishes, statusOf, inLibrary, mineFor, forget,
+    available, running, search, title, discover, genres, platforms, list, ask, cancel, importWishes, migrateWishes, statusOf, inLibrary, mineFor, forget,
     sources, packs, approve, refuse, close, settings, saveSettings, pendingCount, paintAdminBadge, news, markNewsSeen, paintNewsBadge, paintBadges,
     setCategory, categories, createCategory, updateCategory, deleteCategory, orderCategories, indexers, downloads,
   };

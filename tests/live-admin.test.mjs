@@ -41,7 +41,7 @@ test('all admin sections without classic shell or style sheets',()=>{
   assert.ok(!modules.includes('admin'));
   assert.ok(new Set(modules).size===modules.length);
   const ids=Object.values(groups).flat();
-  assert.equal(ids.length,23);
-  assert.equal(new Set(ids).size,23);
+  assert.equal(ids.length,24);
+  assert.equal(new Set(ids).size,24);
   assert.doesNotMatch(readFileSync(new URL('../web/js/live.js',import.meta.url),'utf8'),/gestion\/#\/admin/);
 });

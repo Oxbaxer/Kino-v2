@@ -35,7 +35,7 @@ export function recentlyAvailable(requests, now) {
 
 /**
  * The libraries (ItemId of /Library/VirtualFolders) to scan: those holding the folder of a recently available
- * title the server does not show, unless scanned within SCAN_MS (`lastScan`: ItemId → ms). Each one once.
+ * title the server does not show ('' when none does: Kino may see that folder under another name, « /dossiers/… »), unless scanned within SCAN_MS (`lastScan`: ItemId → ms). Each one once.
  */
 export function scansDue(requests, owned, folders, rootOf, lastScan, now) {
   const due = new Set();
@@ -46,8 +46,8 @@ export function scansDue(requests, owned, folders, rootOf, lastScan, now) {
       const l = trimSlash(loc);
       return root === l || root.startsWith(`${l}/`);
     }));
-    if (!library || now - (lastScan.get(library.ItemId) || 0) < SCAN_MS) continue;
-    due.add(library.ItemId);
+    const id = library?.ItemId || "";
+    if (now - (lastScan.get(id) || 0) >= SCAN_MS) due.add(id);
   }
   return [...due];
 }

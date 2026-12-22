@@ -79,17 +79,16 @@
     });
   }
 
-  function envCard(ui, data) {
+  function optionsCard(ui, data) {
     const remote = data.remote.name ? `${data.remote.name}.duckdns.org` : '';
     const rows = [
       [t('Accès à distance (DuckDNS)'), data.remote.set && remote ? ui.badge(remote, 'good') : ui.badge(t('Pas réglé'), 'neutral')],
-      [t('VPN des téléchargements'), data.vpn.set ? ui.badge(t('Clé WireGuard renseignée'), 'good') : ui.badge(t('Pas réglé'), 'neutral')],
+      [t('VPN des téléchargements'), data.vpn.set ? ui.badge(t('Réglé'), 'good') : ui.badge(t('Pas réglé'), 'neutral')],
     ].map(([name, value]) => `<li>${t('<strong>{name}</strong> : {value}', { name: ui.esc(name), value })}</li>`).join('');
     return ui.card({
-      title: t('Réglés dans le fichier .env'),
-      intro: t('Ces réglages décident comment les conteneurs démarrent : ils ne se lisent qu’au lancement, donc ils restent dans installation/.env.'),
-      body: `<ul>${rows}</ul>
-        <p class="adm-hint">${t('Pour les changer : modifie <code>installation/.env</code>, puis relance avec la commande habituelle (<code>docker compose … up -d</code>). Le dossier des films, les ports, le fuseau horaire et la version du serveur se règlent au même endroit.')}</p>`,
+      title: t('Réglés dans Options'),
+      body: `<ul>${rows}</ul>`,
+      footer: `<a class="btn adm-btn adm-btn--ghost" href="#/admin/options">${t('Ouvrir les options')}</a>`,
     });
   }
 
@@ -97,7 +96,7 @@
     view.innerHTML = ui.header({
       title: t('Clés et services'),
       intro: t('Les clés qui relient Kino à ses services en ligne. Une clé enregistrée ici remplace celle du fichier .env, sert tout de suite, sans redémarrer, et n’est plus jamais réaffichée.'),
-    }) + data.keys.map((k) => keyCard(ui, k)).join('') + envCard(ui, data);
+    }) + data.keys.map((k) => keyCard(ui, k)).join('') + optionsCard(ui, data);
   }
 
   function missingCard(ui) {

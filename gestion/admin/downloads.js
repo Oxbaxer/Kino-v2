@@ -477,8 +477,8 @@
   async function render(view, ctx) {
     const u = ctx.ui;
     view.innerHTML = u.loading(t('Chargement des téléchargements…'));
-    if (!(await R.available())) {
-      if (ctx.isCurrent()) view.innerHTML = u.header({ title: TITLE, intro: INTRO }) + u.empty({ title: t('Les téléchargements ne sont pas activés'), text: t('Le service des demandes ne répond pas. Voir docker/README.md, « Requests and downloads ».') });
+    if (!(await R.running())) {
+      if (ctx.isCurrent()) view.innerHTML = window.KinoAdminOptions.off(u, TITLE, INTRO);
       return;
     }
     try {

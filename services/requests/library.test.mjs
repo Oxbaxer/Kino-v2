@@ -42,9 +42,9 @@ test("a library is not scanned again within SCAN_MS; an old title is left alone"
   assert.deepEqual(scansDue([old], new Set(), folders, rootOf, new Map(), now), []);
 });
 
-test("each library once, and a folder no library holds is skipped", () => {
+test("each library once, and a folder no library holds asks for a scan too", () => {
   const other = { ...nia, id: "r2", tmdbId: 1 };
   const film = { id: "r3", kind: "movie", tmdbId: 2, status: "available", availableAt: nia.availableAt, category: "x" };
   const rootX = (r) => (r.id === "r3" ? "/media/Ailleurs" : rootOf(r));
-  assert.deepEqual(scansDue([nia, other, film], new Set(), folders, rootX, new Map(), now), ["lib-manga-series"]);
+  assert.deepEqual(scansDue([nia, other, film], new Set(), folders, rootX, new Map(), now), ["lib-manga-series", ""]);
 });

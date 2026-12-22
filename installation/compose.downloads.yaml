@@ -3,10 +3,10 @@
 # Radarr files films and Sonarr files series (episodes in their season folder), then the server
 # refreshes its library.
 #
-# Turn it on in .env, next to the files already listed there:
+# Turn it on in Kino (Administration > Options), or by hand in .env, next to the files already listed there:
 #   COMPOSE_FILE=compose.yaml;compose.downloads.yaml      (Windows; add ;compose.nvidia.yaml if you use it)
 #   COMPOSE_FILE=compose.yaml:compose.downloads.yaml      (Linux / NAS)
-# (one COMPOSE_FILE line only: if Kino already wrote one, when a folder was added, add this file at its end)
+# (one COMPOSE_FILE line only: if Kino already wrote one, add this file at its end)
 # and fill in the « Téléchargements » part of .env (see .env.example), then run `docker compose up -d`.
 #
 # The admin pages of these programs answer only on this machine (127.0.0.1), never on the network:
@@ -40,6 +40,8 @@ services:
       # wireguard (fast) or openvpn (over TCP: passes networks that block WireGuard)
       VPN_TYPE: ${KINO_VPN_TYPE:-wireguard}
       WIREGUARD_PRIVATE_KEY: ${KINO_VPN_WIREGUARD_KEY:-}
+      # Given by some providers with the key (Mullvad, Surfshark)
+      WIREGUARD_ADDRESSES: ${KINO_VPN_WIREGUARD_ADDRESS:-}
       OPENVPN_USER: ${KINO_VPN_USER:-}
       OPENVPN_PASSWORD: ${KINO_VPN_PASSWORD:-}
       OPENVPN_PROTOCOL: ${KINO_VPN_OPENVPN_PROTOCOL:-tcp}

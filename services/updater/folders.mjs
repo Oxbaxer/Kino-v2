@@ -135,12 +135,24 @@ export function composeOf(system, folders) {
   }, null, 2)}\n`;
 }
 
-/** Shell, run inside installation/: the added folders stay in every later update, whatever files Kino was first started with. */
+/** Kino's optional parts (options.mjs): once .env names the files, it alone says which are on. */
+const OPTION_FILES = ["compose.downloads.yaml", "compose.remote.yaml", "compose.nvidia.yaml"];
+
+/** Shell, run inside installation/: the added folders and the options stay in every later update, whatever files Kino was first started with. */
 export const WITH_FOLDERS = `if [ -f ${FOLDERS_FILE} ]; then
   case ":$COMPOSE_FILE:" in
     *${FOLDERS_FILE}:*) ;;
     *) export COMPOSE_FILE="$COMPOSE_FILE:$KINO_DIR/installation/${FOLDERS_FILE}" ;;
   esac
+fi
+chosen=$(grep '^COMPOSE_FILE=' .env 2>/dev/null | tail -n 1)
+if [ -n "$chosen" ]; then
+  for o in ${OPTION_FILES.join(" ")}; do
+    left=$(printf '%s\\n' "$COMPOSE_FILE" | tr ':' '\\n' | grep -v "/$o\$" | tr '\\n' ':')
+    left="\${left%:}"
+    case "$chosen" in *"$o"*) [ ! -f "$o" ] || left="$left:$KINO_DIR/installation/$o" ;; esac
+    export COMPOSE_FILE="$left"
+  done
 fi`;
 
 /**
@@ -195,7 +207,7 @@ echo "KINO_DONE"
 }
 
 /** Compose files as written in .env: a plain name for those in installation/, the whole path for another. */
-function filesLine(labels, separator) {
+export function filesLine(labels, separator) {
   const dir = String(labels["com.docker.compose.project.working_dir"] || "").replace(/\\/g, "/").replace(/\/+$/, "");
   const files = String(labels["com.docker.compose.project.config_files"] || "").split(",").map((f) => f.trim().replace(/\\/g, "/")).filter(Boolean)
     .map((f) => (f.toLowerCase().startsWith(`${dir.toLowerCase()}/`) ? f.slice(dir.length + 1) : f)).filter((f) => f !== FOLDERS_FILE);

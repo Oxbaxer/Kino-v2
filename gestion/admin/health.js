@@ -44,15 +44,15 @@
 
   async function gather(api) {
     const value = (r) => (r.status === 'fulfilled' ? r.value : null);
-    const [info, folders, storage, tasks, keys, health, details, update, , backups, autoBackup, temporary] = (await Promise.allSettled([
+    const [info, folders, storage, tasks, keys, health, details, update, , backups, autoBackup, temporary, given] = (await Promise.allSettled([
       api('/System/Info'), api('/Library/VirtualFolders'), api('/System/Info/Storage'),
       api('/ScheduledTasks', { query: { isHidden: false } }),
       service('/keys-api/keys'), service('/requests-api/health'), service('/requests-api/health/details'),
       window.KinoUpdate?.load?.(), window.KinoRatings?.load?.(), api('/Backup'), service('/backup-api/backup'),
-      service('/cleanup-api/cleanup'),
+      service('/cleanup-api/cleanup'), service('/update-api/folders'),
     ])).map(value);
     const remoteOk = keys?.remote?.set && keys.remote.name ? await reachable(keys.remote.name) : null;
-    return { info, folders, storage, tasks, keys, health, details, update, backups, autoBackup, temporary, remoteOk };
+    return { info, folders, storage, tasks, keys, health, details, update, backups, autoBackup, temporary, given, remoteOk };
   }
 
   function judge(d) {
@@ -61,7 +61,7 @@
       H.server(d.info), H.update(d.update), H.libraries(d.folders), ...H.storage(d.storage), H.tasks(d.tasks), H.backup(d.backups, Date.now(), d.autoBackup), H.temporary(d.temporary),
       ...H.keys(d.keys, { ratingsOn, requestsInstalled: Boolean(d.health) }),
       H.ratings(window.KinoRatings?.status?.() || null, { ratingsOn }),
-      ...H.downloads(d.health, d.details), ...H.requestFolders(d.health, d.folders),
+      ...H.downloads(d.health, d.details), ...H.requestFolders(d.health, d.folders, d.given),
       H.secure(location), H.remote(d.keys, d.remoteOk),
     ];
   }

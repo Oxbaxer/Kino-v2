@@ -569,9 +569,10 @@ Les notes arrivent petit à petit (environ 900 titres par jour). Le suivi est da
 ### Une carte graphique NVIDIA
 
 Si votre ordinateur a une carte graphique **NVIDIA** (GeForce, RTX…), elle rend la lecture bien plus fluide quand
-un film doit être converti pour l'écran qui le regarde (films 4K, HDR…). Suivez les instructions écrites en haut
-du fichier `C:\Kino-v2\installation\compose.nvidia.yaml` (ouvrez-le avec le Bloc-notes : clic droit › Ouvrir avec ›
-Bloc-notes).
+un film doit être converti pour l'écran qui le regarde (films 4K, HDR…).
+
+Dans Kino, **Administration** › **Options** › **Utiliser la carte NVIDIA**. Kino redémarre (une minute environ) et règle la
+conversion tout seul. Si la carte ne peut pas servir, il le dit et remet tout comme avant.
 
 ### Les demandes de films et de séries
 
@@ -598,61 +599,38 @@ endroit.
    **`http://localhost`**, et un court résumé (« Mon serveur de films personnel »). Validez.
 4. La page affiche deux codes. Copiez la **Clé d'API** (*API Key*), **la plus courte** des deux.
 
-#### b) Obtenir la clé du VPN (NordVPN)
+#### b) Obtenir le jeton de votre VPN (NordVPN)
 
 1. Connectez-vous sur https://my.nordaccount.com, cliquez sur **NordVPN**, puis sur
    **Configurer NordVPN manuellement** (*Set up NordVPN manually*). NordVPN peut vous envoyer un code par e-mail
    pour confirmer.
-2. Cliquez sur **Générer un nouveau jeton** (*Generate new token*), choisissez une durée, et **copiez le jeton**
+2. Cliquez sur **Générer un nouveau jeton** (*Generate new token*), choisissez qu'il n'expire pas, et **copiez le jeton**
    (un long code).
-3. Ouvrez PowerShell (étape 4.1), copiez-collez la commande ci-dessous et appuyez sur **Entrée**.
-   Elle vous demande le jeton : collez-le (**Ctrl + V** ou clic droit) et appuyez sur **Entrée**.
 
-   ```powershell
-   $jeton = Read-Host "Collez le jeton NordVPN"; (Invoke-RestMethod -Uri "https://api.nordvpn.com/v1/users/services/credentials" -Headers @{ Authorization = "Basic " + [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("token:$jeton")) }).nordlynx_private_key
-   ```
+*Proton VPN, Mullvad et Surfshark fonctionnent aussi : sur leur site, créez une configuration **WireGuard**, et gardez-la
+ouverte. Kino vous demandera sa clé privée, et son adresse pour Mullvad et Surfshark.*
 
-4. PowerShell affiche une longue suite de lettres et de chiffres, qui se termine souvent par `=`. C'est votre
-   **clé VPN**. Sélectionnez-la à la souris, puis appuyez sur **Entrée** : elle est copiée.
+#### c) Activer les téléchargements dans Kino
 
-#### c) Écrire la clé VPN dans le `.env`
+Dans Kino, **Administration** › **Options** › **Activer les téléchargements** :
 
-Le VPN se règle dans le fichier `.env`, car il ne lit sa clé qu'au démarrage. Ouvrez le `.env` (`notepad .env`),
-puis :
+1. **Où ranger les titres téléchargés** : cliquez sur **Choisir un dossier**. Prenez un dossier nouveau et vide (par exemple
+   `D:\Kino`), ou celui qui contient déjà vos dossiers `Film` et `serie`. Kino a le droit d'y écrire.
+2. **Ton VPN** : choisissez votre VPN et un pays, puis collez le jeton (ou la clé).
+3. **La recherche de titres** : collez la **clé TMDb**.
+4. Cliquez sur **Activer** et gardez la page ouverte.
 
-1. collez la **clé VPN** juste après **`KINO_VPN_WIREGUARD_KEY=`** ;
-2. créez un dossier **nouveau et vide** pour les films téléchargés, par exemple `D:\Kino`, et écrivez son chemin après
-   **`KINO_MEDIA=`**, avec des `/` : `KINO_MEDIA=D:/Kino`. *(Ne changez pas cette ligne si vous l'aviez déjà remplie.)*
-3. allez **tout en bas** du fichier, et ajoutez cette ligne sur une nouvelle ligne :
-
-   ```
-   COMPOSE_FILE=compose.yaml;compose.downloads.yaml
-   ```
-
-   *(Si vous utilisez aussi la carte NVIDIA, écrivez plutôt
-   `COMPOSE_FILE=compose.yaml;compose.downloads.yaml;compose.nvidia.yaml`.)*
-
-   **Une ligne `COMPOSE_FILE=` existe déjà ?** (Kino l'écrit quand vous ajoutez un dossier.) N'en ajoutez pas une deuxième :
-   écrivez `;compose.downloads.yaml` **au bout** de celle-ci, sans espace.
-4. Enregistrez (**Ctrl + S**), fermez, puis dans PowerShell :
-
-   ```powershell
-   docker compose up -d
-   ```
-
-5. Dans Kino, **Administration** › **Clés et services** : sous **Recherche hors bibliothèque (TMDb)**, cliquez sur
-   **Ajouter** et collez la **clé TMDb**. Vérifiez que la **Clé du serveur Kino** est bien là (sinon,
-   **Créer automatiquement**).
-
-Docker télécharge et installe les programmes de téléchargement (quelques minutes), puis Kino les règle et les
-relie entre eux **tout seul**. Pour votre information :
+Kino télécharge les programmes (quelques minutes la première fois), **essaie le VPN**, puis règle et relie tout **tout seul**.
+Si le VPN ne se connecte pas, il le dit et remet tout comme avant. Pour votre information :
 - les fichiers arrivent d'abord dans un dossier `Telechargements` du dossier choisi ci-dessus, puis sont rangés
   automatiquement dans `Film`, ou dans `serie\<nom de la série>\Saison 01`…, **sans prendre de place en double** ;
 - un téléchargement terminé reste partagé avec les autres pendant **2 jours**, puis il est arrêté et nettoyé
   automatiquement. Le film, lui, reste dans votre bibliothèque. Cette durée se change dans **Administration** ›
   **Téléchargements** (de 1 jour à sans limite) : partager plus longtemps ne prend aucune place en plus.
 
-#### d) Ajouter des sites de recherche (le seul réglage à faire)
+La même page permet ensuite de **changer de VPN**, ou de **désactiver** les téléchargements (vos films et vos réglages restent).
+
+#### d) Ajouter des sites de recherche
 
 Kino cherche les films sur des sites que **vous** choisissez.
 
@@ -754,7 +732,7 @@ installer de leur côté. La connexion est **chiffrée** (le petit cadenas 🔒 
 > téléchargement, eux, restent accessibles **uniquement** depuis l'ordinateur de Kino.
 
 Cela demande 4 choses, à faire une seule fois : une adresse fixe pour l'ordinateur dans votre box, une adresse web
-gratuite (DuckDNS), quelques lignes dans le `.env`, et l'ouverture de deux « portes » dans votre box.
+gratuite (DuckDNS), son activation dans Kino, et l'ouverture de deux « portes » dans votre box.
 
 #### a) Donner une adresse fixe à l'ordinateur de Kino
 
@@ -780,31 +758,15 @@ facile à retenir qui suit toujours la bonne adresse. Kino le tient à jour tout
    ouverte, vous allez le copier.
 
 > [!CAUTION]
-> Ce jeton est secret : avec lui, n'importe qui pourrait détourner votre adresse. Il va **uniquement** dans le
-> fichier `.env`.
+> Ce jeton est secret : avec lui, n'importe qui pourrait détourner votre adresse. Il va **uniquement** dans
+> Kino.
 
-#### c) Écrire les réglages dans le `.env`
+#### c) Activer l'adresse dans Kino
 
-Ouvrez le `.env` (`notepad .env` dans PowerShell, depuis `C:\Kino-v2\installation`), puis tout en bas :
+Dans Kino, **Administration** › **Options** › **Activer l'accès extérieur** : écrivez **le nom seul** (par exemple `monkino`),
+collez le **jeton**, puis **Activer**. Kino s'occupe de tout, et peut redémarrer une fois.
 
-1. après **`KINO_DUCKDNS_NAME=`**, écrivez **le nom seul**, sans `.duckdns.org` (par exemple
-   `KINO_DUCKDNS_NAME=monkino`) ;
-2. après **`KINO_DUCKDNS_TOKEN=`**, collez le **jeton** ;
-3. ajoutez `compose.remote.yaml` à la ligne **`COMPOSE_FILE=`** :
-   - si cette ligne n'existe pas encore, ajoutez tout en bas :
-
-     ```
-     COMPOSE_FILE=compose.yaml;compose.remote.yaml
-     ```
-
-   - si elle existe déjà (par exemple pour les demandes de films), ajoutez `;compose.remote.yaml` **au bout** de
-     cette ligne, sans espace. Exemple : `COMPOSE_FILE=compose.yaml;compose.downloads.yaml;compose.remote.yaml`.
-     *(Il ne doit y avoir **qu'une seule** ligne `COMPOSE_FILE=` dans le fichier.)*
-
-   > *Votre `.env` date d'avant cette option et n'a pas les lignes `KINO_DUCKDNS_…` ? Ajoutez-les simplement tout
-   > en bas, chacune sur sa ligne.*
-
-4. Enregistrez (**Ctrl + S**) et fermez.
+Si Windows demande d'autoriser Docker sur les réseaux, cliquez sur **Autoriser**.
 
 #### d) Ouvrir deux portes dans votre box
 
@@ -836,17 +798,10 @@ Où trouver ce réglage selon votre box (les noms de menus peuvent varier un peu
 > d'ouvrir les ports 80 et 443. Dans votre **espace abonné** sur free.fr, menu **Ma Freebox**, cliquez sur
 > **Demander une adresse IP fixe V4 full-stack** (gratuit), puis redémarrez la Freebox une demi-heure plus tard.
 
-#### e) Démarrer et vérifier
+#### e) Vérifier
 
-1. Dans PowerShell, depuis `C:\Kino-v2\installation` :
-
-   ```powershell
-   docker compose up -d
-   ```
-
-   Si Windows demande d'autoriser Docker sur les réseaux, cliquez sur **Autoriser**.
-2. Attendez **2 minutes** : Kino obtient tout seul son certificat (le cadenas).
-3. **Testez depuis l'extérieur de la maison :** sur votre téléphone, **coupez le Wi-Fi** (pour passer en 4G/5G),
+1. Attendez **2 minutes** : Kino obtient tout seul son certificat (le cadenas).
+2. **Testez depuis l'extérieur de la maison :** sur votre téléphone, **coupez le Wi-Fi** (pour passer en 4G/5G),
    puis ouvrez **`https://monkino.duckdns.org`** (avec votre nom). La page de connexion de Kino doit s'afficher,
    avec le cadenas 🔒. Connectez-vous.
 
@@ -859,17 +814,9 @@ Où trouver ce réglage selon votre box (les noms de menus peuvent varier un peu
 #### f) Limiter le débit vers l'extérieur (recommandé)
 
 Un film envoyé tel quel peut dépasser ce que votre connexion envoie, ou ce que reçoit le téléphone de vos proches.
-Ce réglage, à faire une seule fois, fait que Kino reconnaît ceux qui regardent depuis l'extérieur et réduit
-pour eux la qualité si besoin. À la maison, rien ne change.
-
-1. Dans Kino : **Administration** › **Réseau** › **Options avancées**, puis remplissez :
-   - **Proxys de confiance** : `kino-web`
-   - **Réseaux de ta maison** : `10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16`
-
-   Cliquez sur **Enregistrer**.
-2. **Administration** › **Général** › **Lecture hors de la maison** : indiquez **20** (une très bonne image en
-   1080p), puis **Enregistrer**. Mettez moins si votre connexion envoie peu (ADSL : 2 ou 3).
-3. Dans PowerShell : `docker restart kino` (Kino redémarre en une trentaine de secondes).
+Kino sait déjà reconnaître ceux qui regardent depuis l'extérieur. Il reste à choisir la limite, une seule fois :
+**Administration** › **Général** › **Lecture hors de la maison**, indiquez **20** (une très bonne image en
+1080p), puis **Enregistrer**. Mettez moins si votre connexion envoie peu (ADSL : 2 ou 3). À la maison, rien ne change.
 
 Vous pouvez aussi donner une limite différente à chaque personne : **Administration** › **Utilisateurs**.
 
@@ -919,8 +866,7 @@ reste une simple page web. C'est aussi le cas pour
 Vous pouvez aussi créer le compte vous-même (**Ajouter un utilisateur**) et envoyer l'adresse, le nom et le mot de
 passe par deux moyens différents.
 
-**Pour couper l'accès depuis l'extérieur :** retirez `;compose.remote.yaml` de la ligne `COMPOSE_FILE=` du
-`.env`, enregistrez, puis dans PowerShell : `docker compose up -d --remove-orphans`.
+**Pour couper l'accès depuis l'extérieur :** **Administration** › **Options** › **Désactiver**.
 Pour couper l'accès d'**une seule** personne : **Administration** › **Utilisateurs**, désactivez ou supprimez
 son compte.
 

@@ -157,7 +157,7 @@ test('the playback files: none, a few, too many, or no cleanup service', () => {
   assert.equal(H.temporary(null).action.href, '#/admin/update');
 });
 
-test('an open Radarr points to the update, other problems keep their sentence only', () => {
+test('an open Radarr points to the update, no search site to the sources, other problems keep their sentence only', () => {
   const details = { freeGb: 600, minFreeGb: 50, vpn: 'connected', apps: {
     radarr: [{ source: 'AllowedHostsCheck', type: 'warning', message: 'Allowed Hosts is not configured' }],
     sonarr: [{ source: 'IndexerRssCheck', type: 'warning', message: 'x' }],
@@ -166,7 +166,9 @@ test('an open Radarr points to the update, other problems keep their sentence on
   assert.equal(radarr.state, 'warn');
   assert.match(radarr.text, /^Répond à n’importe quelle adresse/);
   assert.deepEqual(radarr.action, { label: 'Voir la mise à jour', href: '#/admin/update' });
-  assert.equal(sonarr.action, undefined);
+  assert.deepEqual(sonarr.action, { label: 'Voir les sources', href: '#/admin/sources' });
+  const [, other] = H.downloads({ tmdb: true }, { ...details, apps: { ...details.apps, radarr: [{ source: 'RootFolderCheck', type: 'error', message: 'x' }] } });
+  assert.equal(other.action, undefined);
 });
 
 test('requested titles filed where no library looks are pointed out, only with the downloads module', () => {

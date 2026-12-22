@@ -933,11 +933,9 @@
     const u = ctx.ui;
     view.innerHTML = u.loading(t('Chargement des demandes…'));
     if (!(await R.available())) {
+      const running = await R.running();
       if (!ctx.isCurrent()) return;
-      view.innerHTML = u.header({ title: t('Demandes'), intro: INTRO }) + u.empty({
-        title: t('Les demandes ne sont pas activées'),
-        text: t('Le service des demandes ne répond pas, ou il manque la clé TMDb. Voir docker/README.md, « Requests and downloads ».'),
-      });
+      view.innerHTML = window.KinoAdminOptions.off(u, t('Demandes'), INTRO, running);
       return;
     }
     try {

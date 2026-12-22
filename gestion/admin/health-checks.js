@@ -108,7 +108,7 @@
   /** Radarr / Sonarr say what is wrong in English; the usual problems get a sentence in the interface's language. */
   const known = () => [
     [/^DownloadClient/, t('ne joint pas qBittorrent, le programme qui télécharge.')],
-    [/^Indexer/, t('ne trouve aucun site de recherche qui réponde : regarde Prowlarr.')],
+    [/^Indexer/, t('n’a aucun site de recherche qui réponde : vérifie tes sources, ou ajoutes-en une.')],
     [/^RootFolder/, t('ne trouve pas son dossier de rangement.')],
     [/^AllowedHosts/, t('répond à n’importe quelle adresse : la mise à jour de Kino le limite aux siennes.')],
   ];
@@ -124,13 +124,15 @@
     const table = known();
     const texts = [...new Set(real.map((i) => table.find(([re]) => re.test(String(i.source || '')))?.[1] || t('signale : {message}', { message: i.message })))];
     const byUpdate = real.some((i) => BY_UPDATE.test(String(i.source || '')));
-    return check(id, title, real.some((i) => i.type === 'error') ? 'bad' : 'warn', texts.map(capital).join(' '), byUpdate ? go(t('Voir la mise à jour'), '#/admin/update') : undefined);
+    const sites = real.some((i) => /^Indexer/.test(String(i.source || '')));
+    const link = byUpdate ? go(t('Voir la mise à jour'), '#/admin/update') : sites ? go(t('Voir les sources'), '#/admin/sources') : undefined;
+    return check(id, title, real.some((i) => i.type === 'error') ? 'bad' : 'warn', texts.map(capital).join(' '), link);
   }
 
   const vpnState = (name) => ({
     connected: ['ok', t('Connecté : les téléchargements passent par le VPN.')],
     firewalled: ['ok', t('Connecté, mais il ne laisse personne te contacter : tu échanges avec moins de monde et tu envoies très peu (le ratio des sites privés en souffre).')],
-    disconnected: ['bad', t('Pas de connexion : rien ne se télécharge. Vérifie la clé VPN dans le fichier .env.')],
+    disconnected: ['bad', t('Pas de connexion : rien ne se télécharge. Vérifie le VPN dans Options.')],
   })[name];
 
   function spaceCheck(details) {
@@ -144,23 +146,37 @@
   /** The downloads module: off when not installed; otherwise free space, Radarr, Sonarr and the VPN. */
   function downloads(health, details) {
     const title = t('Téléchargements');
-    if (!health) return [check('downloads', title, 'off', t('Module pas installé (facultatif).'))];
+    if (!health) return [check('downloads', title, 'off', t('Pas activé (facultatif).'), go(t('Voir les options'), '#/admin/options'))];
     if (!details) return [check('downloads', title, 'unknown', t('Le service des demandes ne donne pas le détail : mets Kino à jour.'))];
     const out = Number.isFinite(details.freeGb) ? [spaceCheck(details)] : [];
     out.push(appCheck('radarr', details.apps?.radarr ?? null), appCheck('sonarr', details.apps?.sonarr ?? null));
     const [state, text] = vpnState(details.vpn) || ['unknown', t('Impossible de savoir si le VPN est connecté (qBittorrent ne répond pas).')];
-    out.push(check('vpn', t('VPN'), state, text));
+    out.push(check('vpn', t('VPN'), state, text, state === 'bad' ? go(t('Régler le VPN'), '#/admin/options/downloads') : undefined));
     return out;
   }
 
   // Where requests are filed when no category of the owner's takes them (services/requests/categories.mjs, BUILT_IN_ROOTS).
   const REQUEST_FOLDERS = ['/media/Film', '/media/serie'];
 
-  /** Requested titles filed where no library looks would never show up: only a line when that is the case. */
-  function requestFolders(health, folders) {
-    if (!health || !Array.isArray(folders) || !folders.length) return [];
+  /**
+   * The folders of requests no library sees. `given` (the updater's /folders, or null): the main folder may hold one that was also
+   * added on its own (D:/Films/Film as « /dossiers/Film »), which is then seen under that other name.
+   */
+  function unseenFolders(folders, given = null) {
     const seen = folders.flatMap((f) => (Array.isArray(f.Locations) ? f.Locations : [])).map((p) => String(p).replace(/\/+$/, ''));
-    const lost = REQUEST_FOLDERS.filter((folder) => !seen.some((p) => folder === p || folder.startsWith(`${p}/`)));
+    const same = (p) => (/^[A-Za-z]:/.test(p) ? p.toLowerCase() : p);
+    const names = (folder) => {
+      const there = given?.main ? `${given.main.replace(/\/+$/, '')}${folder.slice('/media'.length)}` : '';
+      const others = there ? given.folders.filter((f) => `${same(there)}/`.startsWith(`${same(f.path).replace(/\/+$/, '')}/`)) : [];
+      return [folder, ...others.map((f) => f.target + there.slice(f.path.replace(/\/+$/, '').length))];
+    };
+    return REQUEST_FOLDERS.filter((folder) => !names(folder).some((name) => seen.some((p) => name === p || name.startsWith(`${p}/`))));
+  }
+
+  /** Requested titles filed where no library looks would never show up: only a line when that is the case. */
+  function requestFolders(health, folders, given) {
+    if (!health || !Array.isArray(folders) || !folders.length) return [];
+    const lost = unseenFolders(folders, given);
     if (!lost.length) return [];
     const names = lost.map((folder) => `« ${folder.split('/').pop()} »`).join(', ');
     return [check('request-folders', t('Rangement des demandes'), 'warn',
@@ -172,7 +188,7 @@
   /** Remote access: `reachable` is true, false, or null when it was not tried. */
   function remote(data, reachable) {
     const title = t('Accès à distance');
-    if (!data?.remote?.set || !data.remote.name) return check('remote', title, 'off', t('Pas réglé (facultatif).'));
+    if (!data?.remote?.set || !data.remote.name) return check('remote', title, 'off', t('Pas réglé (facultatif).'), go(t('Voir les options'), '#/admin/options'));
     const host = `${data.remote.name}.duckdns.org`;
     if (reachable) return check('remote', title, 'ok', t('Kino répond à https://{host}.', { host }));
     return check('remote', title, 'unknown', t('https://{host} ne répond pas depuis ici. C’est souvent normal à la maison : essaie depuis ton téléphone, Wi-Fi coupé.', { host }));
@@ -260,5 +276,5 @@
     return { level: fresh.some((c) => c.state === 'bad') ? 'bad' : 'warn', count: fresh.length };
   }
 
-  root.KinoHealthChecks = { server, libraries, storage, tasks, secure, keys, ratings, downloads, requestFolders, remote, update, backup, temporary, summary, seenKeys, alertOf };
+  root.KinoHealthChecks = { server, libraries, storage, tasks, secure, keys, ratings, downloads, unseenFolders, requestFolders, remote, update, backup, temporary, summary, seenKeys, alertOf };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -22,3 +22,15 @@ test('every function announced in the header is published', () => {
   assert.deepEqual(missing, []);
   assert.ok(announced.includes('platforms') && announced.includes('discover'));
 });
+
+test('downloads turned on without a TMDb key: running, but no requests yet', async () => {
+  const answer = (reply) => {
+    const window = { KinoStore: { isServer: () => true }, KinoServer: { current: () => null }, KinoI18n: { t: (s) => s, n: (c, a, b) => (c === 1 ? a : b) }, addEventListener() {} };
+    new Function('window', 'fetch', 'document', 'setInterval', source)(window, reply, { addEventListener() {} }, () => 0);
+    return window.KinoRequests;
+  };
+  const noKey = answer(async () => ({ json: async () => ({ ok: true, data: { tmdb: false } }) }));
+  assert.deepEqual([await noKey.running(), await noKey.available()], [true, false]);
+  const off = answer(async () => ({ json: async () => { throw new Error('502'); } }));
+  assert.deepEqual([await off.running(), await off.available()], [false, false]);
+});

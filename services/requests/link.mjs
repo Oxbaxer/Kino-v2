@@ -141,6 +141,7 @@ async function seedQbittorrent() {
   // This script runs as root; qBittorrent, Radarr and Sonarr do not: the folder must stay writable by them.
   const inProgress = `${DOWNLOADS}/en-cours`;
   await mkdir(inProgress, { recursive: true });
+  await chmod(DOWNLOADS, 0o777);
   await chmod(inProgress, 0o777);
 }
 
@@ -193,6 +194,9 @@ export async function ensureSeedingLimit(days = DEFAULT_SEEDING_DAYS) {
 async function ensureRoot(call, root) {
   const roots = await call("GET", "/rootfolder");
   if (roots.some((r) => r.path.replace(/\/$/, "") === root)) return log(`${root}: library folder already there`);
+  // Missing in a new main folder, or made by another account: Radarr and Sonarr must be able to write there.
+  await mkdir(root, { recursive: true });
+  await chmod(root, 0o777);
   await call("POST", "/rootfolder", { path: root });
   log(`${root}: library folder added`);
 }
@@ -217,7 +221,7 @@ async function ensureDownloadClient(call, app) {
     await call("PUT", `/downloadclient/${current.id}`, { ...current, enable: true });
     log(`${app.category}: qBittorrent switched on`);
   } catch {
-    log(`${app.category}: qBittorrent does not answer yet (it starts once the VPN key is in .env); it will be switched on at the next start`);
+    log(`${app.category}: qBittorrent does not answer yet (it starts once the VPN is connected); it will be switched on at the next start`);
   }
 }
 

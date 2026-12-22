@@ -7,9 +7,10 @@ export const RUN_NAME = "kino-update-run";
 // Kino's own services, whose code comes from the Kino folder: restarted so they run the new code.
 export const CODE_SERVICES = ["kino-web", "kino-ratings", "kino-keys", "kino-backup", "kino-cleanup", "kino-requests", "kino-updater"];
 import { FOLDERS, WITH_FOLDERS } from "./folders.mjs";
+import { OPTION_TARGET } from "./options.mjs";
 import { KEEP, KEEP_FUNCTIONS, jobEnv, stampOf } from "./programs.mjs";
 
-const REASONS = new Set(["modified", "network", "archive", "copy", "git", "pull", "save", "rollback", "missing", "start", "restart"]);
+const REASONS = new Set(["modified", "network", "archive", "copy", "git", "pull", "save", "rollback", "missing", "start", "restart", "vpn", "nokey", "ports", "gpu"]);
 const PROGRAM_TARGET = /^program:[a-z]+:(?:update|rollback)$/;
 export const PROGRAMS = "programs";
 export const VERSION = /^\d{4}\.\d{2}\.\d{2}(?:\.\d{1,3})?$/;
@@ -228,7 +229,7 @@ export function runView(inspect, logs) {
   const target = inspect.Config?.Labels?.["kino.version"];
   const base = {
     step: steps.pop() || null, startedAt: date(s.StartedAt), finishedAt: s.Running ? null : date(s.FinishedAt),
-    target: VERSION.test(target || "") || target === PROGRAMS || target === FOLDERS || PROGRAM_TARGET.test(target || "") ? target : "latest",
+    target: VERSION.test(target || "") || target === PROGRAMS || target === FOLDERS || OPTION_TARGET.test(target || "") || PROGRAM_TARGET.test(target || "") ? target : "latest",
     same,
   };
   if (s.Running) return { state: "running", reason: null, ...base };

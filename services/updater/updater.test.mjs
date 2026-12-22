@@ -72,7 +72,7 @@ test("the update container mounts only Docker and the Kino folder, and keeps .en
   assert.ok(spec.Env.some((e) => e.startsWith("COMPOSE_FILE=") && e.split(":").length === 2));
   const script = updateScript();
   assert.match(script, /status --porcelain --untracked-files=no\)" \] \|\| fail modified/);
-  assert.doesNotMatch(script, /\.env/);
+  assert.doesNotMatch(script, /> ?\.env|cat \.env|cp .*\.env/, "read only to know which options are on");
   assert.match(script, /kino-web\|kino-ratings/);
   assert.match(script, /app-version\.json/);
   assert.match(script, /gestion\/tv\/kino-tv\.apk/);
