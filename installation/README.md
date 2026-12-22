@@ -1,6 +1,6 @@
 # Installation complète de Kino v2
 
-Le serveur, l'interface et les services, sans rien d'autre que ce dépôt et Docker.
+Le serveur, l'interface et les services, sans rien d'autre que ce dépôt et Docker. Cette page est l'aide-mémoire, pour Windows, Linux ou un NAS ; le guide détaillé, pas à pas, est dans le [README](../README.md).
 
 **Attention** : sur un ordinateur où Kino v1 tourne déjà, n'utilisez pas ce dossier. Les noms et les adresses sont les mêmes et Docker refusera de démarrer. Pour essayer la v2 à côté de la v1, suivez [docs/INSTALLATION.md](../docs/INSTALLATION.md).
 
@@ -17,4 +17,4 @@ En option, à ajouter dans `.env` comme l'explique le début de chaque fichier :
 
 L'application Android et TV se fabrique avec `android-tv/build.sh` ; elle est ensuite proposée dans Kino.
 
-Pour mettre à jour : `git pull`, puis de nouveau la commande ci-dessus. Le bouton « Mettre à jour » de l'administration ne fonctionne pas tant que le dépôt est privé.
+Pour mettre à jour : Administration › Mise à jour › **Mettre à jour maintenant**. À la main : `git pull`, puis de nouveau la commande ci-dessus.

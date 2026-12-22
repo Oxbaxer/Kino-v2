@@ -69,7 +69,7 @@
       title: t('Garder une copie ailleurs'),
       intro: t('Les sauvegardes restent sur le même disque que Kino : si ce disque tombe en panne, elles disparaissent avec lui. De temps en temps, copie-les sur un disque externe ou un autre ordinateur.'),
       body: `<ol class="adm-update-steps">
-        <li>${t('Sur l’ordinateur où Kino est installé, ouvre PowerShell dans le dossier <code>docker</code> de Kino et lance :')}${ui.command(COPY_OUT)}
+        <li>${t('Sur l’ordinateur où Kino est installé, ouvre PowerShell dans le dossier <code>installation</code> de Kino et lance :')}${ui.command(COPY_OUT)}
           ${t('Un dossier <code>sauvegardes</code> apparaît à côté : copie-le où tu veux.')}</li>
         <li>${t('Pour remettre ces sauvegardes dans un Kino tout neuf, place ce dossier <code>sauvegardes</code> au même endroit, lance :')}${ui.command(COPY_IN)}
           ${t('puis reviens sur cette page.')}</li>
@@ -120,7 +120,7 @@
     if (!auto) {
       return ui.card({
         title: t('Sauvegarde automatique'),
-        body: `<p>${t('Pour que Kino sauvegarde tout seul, son service de sauvegarde doit tourner. Sur l’ordinateur de Kino, ouvre PowerShell dans le dossier <code>docker</code> et lance :')}${ui.command('docker compose up -d')}${t('puis recharge cette page.')}</p>`,
+        body: `<p>${t('Pour que Kino sauvegarde tout seul, son service de sauvegarde doit tourner. Sur l’ordinateur de Kino, ouvre PowerShell dans le dossier <code>installation</code> et lance :')}${ui.command('docker compose up -d')}${t('puis recharge cette page.')}</p>`,
       });
     }
     const { settings } = auto;

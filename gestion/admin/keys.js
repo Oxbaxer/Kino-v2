@@ -104,7 +104,7 @@
     return ui.header({ title: t('Clés et services') }) + ui.card({
       title: t('Pas encore installé'),
       intro: t('Le petit service qui garde les clés n’est pas encore lancé sur ce serveur.'),
-      body: `<p>${t('Dans le dossier <code>docker</code> du serveur, lance <code>docker compose up -d</code> (avec les mêmes fichiers que d’habitude), puis reviens sur cette page.')}</p>`,
+      body: `<p>${t('Dans le dossier <code>installation</code> du serveur, lance <code>docker compose up -d</code> (avec les mêmes fichiers que d’habitude), puis reviens sur cette page.')}</p>`,
     });
   }
 

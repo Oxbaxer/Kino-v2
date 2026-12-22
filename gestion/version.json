@@ -1,6 +1,13 @@
 {
-  "version": "2026.12.22",
+  "version": "2026.12.22.1",
   "history": [
+    {
+      "version": "2026.12.22.1",
+      "items": [
+        "Kino v2 a maintenant son guide d’installation complet, pas à pas.",
+        "Administration › Mise à jour sait trouver et installer les nouvelles versions de Kino v2."
+      ]
+    },
     {
       "version": "2026.12.22",
       "items": [

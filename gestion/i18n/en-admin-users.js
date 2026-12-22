@@ -417,7 +417,7 @@ KinoI18n.add({
   'Les clés qui relient Kino à ses services en ligne. Une clé enregistrée ici remplace celle du fichier .env, sert tout de suite, sans redémarrer, et n’est plus jamais réaffichée.': 'The keys that connect Kino to its online services. A key saved here replaces the one in the .env file, is used straight away without restarting, and is never shown again.',
   'Pas encore installé': 'Not installed yet',
   'Le petit service qui garde les clés n’est pas encore lancé sur ce serveur.': 'The small service that keeps the keys is not running on this server yet.',
-  'Dans le dossier <code>docker</code> du serveur, lance <code>docker compose up -d</code> (avec les mêmes fichiers que d’habitude), puis reviens sur cette page.': 'In the server’s <code>docker</code> folder, run <code>docker compose up -d</code> (with the same files as usual), then come back to this page.',
+  'Dans le dossier <code>installation</code> du serveur, lance <code>docker compose up -d</code> (avec les mêmes fichiers que d’habitude), puis reviens sur cette page.': 'In the server’s <code>installation</code> folder, run <code>docker compose up -d</code> (with the same files as usual), then come back to this page.',
   'Colle la clé ici': 'Paste the key here',
   'Clé refusée': 'Key refused',
   '{message} L’enregistrer quand même ?': '{message} Save it anyway?',

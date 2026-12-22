@@ -145,7 +145,7 @@
         <li>${t('Par précaution, fais d’abord une {link}.', { link: `<a href="#/admin/backup">${t('sauvegarde')}</a>` })}</li>
         <li>${t('Télécharge la dernière version : {link}, puis extrais-la.', { link: `<a href="${ui.esc(U.ZIP)}" rel="noopener">${t('Kino (fichier ZIP)')}</a>` })}</li>
         <li>${t('Copie tout son contenu dans le dossier de Kino ({folder} si tu as suivi le guide) et choisis <strong>Remplacer les fichiers</strong>. Ton fichier <code>.env</code> n’est pas touché.', { folder: '<code>C:\\Kino</code>' })}</li>
-        <li>${t('Ouvre PowerShell dans le dossier <code>docker</code> de Kino et lance ces trois commandes, l’une après l’autre :')}
+        <li>${t('Ouvre PowerShell dans le dossier <code>installation</code> de Kino et lance ces trois commandes, l’une après l’autre :')}
           ${COMMANDS.map((c) => ui.command(c)).join('')}</li>
         <li>${t('Recharge cette page : la nouvelle version s’affiche ici.')}</li>
       </ol>

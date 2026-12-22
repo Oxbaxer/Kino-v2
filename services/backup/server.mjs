@@ -140,7 +140,7 @@ async function prune(made, keep) {
   return { kept: made.filter((m) => !gone.has(m.name)), stuck };
 }
 
-const STUCK = "Kino n’arrive pas à effacer les anciennes sauvegardes automatiques : elles s’accumulent. Supprime-les toi-même de temps en temps, ou vérifie l’installation (dossier docker).";
+const STUCK = "Kino n’arrive pas à effacer les anciennes sauvegardes automatiques : elles s’accumulent. Supprime-les toi-même de temps en temps, ou vérifie l’installation (dossier installation).";
 
 async function run() {
   if (running) return;

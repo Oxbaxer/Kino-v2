@@ -20,15 +20,18 @@
 ## Installer
 
 1. Dans Kino v1, faites une sauvegarde : Administration › Sauvegardes.
-2. Depuis le dossier `Kino-v2/docker/serveur` :
+2. Téléchargez Kino v2 si ce n'est pas fait : sur [sa page GitHub](https://github.com/Oxbaxer/Kino-v2), bouton vert **`<> Code`** › **Download ZIP**, puis extrayez-le dans `C:\` et renommez le dossier `Kino-v2`.
+3. Dans l'Explorateur, ouvrez `Kino-v2\docker\serveur`, cliquez dans la barre d'adresse, tapez `powershell` et appuyez sur **Entrée**. Kino v1 doit être en marche. Puis :
 
 ```powershell
 docker compose --env-file ../empty.env up -d
 ```
 
-3. Ouvrez `http://localhost:8082` sur le PC, puis l'adresse du PC suivie de `:8082` sur les autres appareils. Dans l'application Android, tapez cette adresse dans « Changer de serveur ».
+4. Ouvrez `http://localhost:8082` sur le PC, puis l'adresse du PC suivie de `:8082` sur les autres appareils. Dans l'application Android, tapez cette adresse dans « Changer de serveur ».
 
 ## Revenir en arrière
+
+Dans la même fenêtre PowerShell :
 
 ```powershell
 docker compose --env-file ../empty.env down
