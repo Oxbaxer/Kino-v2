@@ -3,8 +3,14 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 const load=name=>createRequire(import.meta.url)('../web/js/'+name+'.js');
-const {average,picture,palette,shelves,upNext,ratingText,sagas}=load('live-library');
+const {average,picture,palette,categoryOf,shelves,upNext,ratingText,sagas}=load('live-library');
 const film=(id,o={})=>({id,kind:'film',mins:120,genres:[],year:2000,added:0,...o});
+test('a library of its own is a category, the ordinary ones are not',()=>{
+  const views=[['Films','movies'],['Séries','tvshows'],['Animés — Films','movies'],['Manga — Séries','tvshows'],['Concerts','movies'],['Musique','music']].map(([Name,CollectionType])=>({Name,CollectionType}));
+  assert.deepEqual(views.map(v=>categoryOf(v,views)),['','','Animés','Manga','Concerts','']);
+  const own={Name:'Mes films',CollectionType:'movies'};
+  assert.equal(categoryOf(own,[own]),'','the only library of films');
+});
 test('the room takes the poster colour, and keeps a default without one',()=>{
   const [main,accent,deep]=palette('#804020');
   for(const c of [main,accent,deep])assert.match(c,/^#[0-9a-f]{6}$/);

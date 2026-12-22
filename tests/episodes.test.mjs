@@ -3,8 +3,24 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 const load=name=>createRequire(import.meta.url)('../web/js/'+name+'.js');
-const {ordered,upNext,seasonName,seasonCount,shuffled,queue,mark}=load('episodes');
+const {sortBonus,ordered,upNext,seasonName,seasonCount,shuffled,queue,mark}=load('episodes');
 const ep=(season,n,o={})=>({id:'e'+season+n,season,ep:n,seen:0,lastPlayed:0,...o});
+test('bonus folders leave the seasons, and take their own names back',()=>{
+  const root='/dossiers/serie/Kaamelott (2005)';
+  const item=(path,s,n,name,o={})=>({Id:path,Path:root+'/'+path,ParentIndexNumber:s,IndexNumber:n,Name:name,SeasonName:'Livre I',Overview:'x',ImageTags:{Primary:'a'},...o});
+  const out=sortBonus([item('Livre I/Bonus/Pilote 10 - Le Labyrinthe.mkv',1,10,'Le négociateur'),item('Livre I/K.S01E001.mkv',1,1,'Heat'),item('Livre I/Bonus/Pilote 01 - Le Duel.mkv',1,1,'Heat'),
+    item('Livre VI/Bonus/Betisier Livre VI.mkv',null,null,'Betisier Livre VI'),item('Livre V/Bonus/Entretien juin 2008.mkv',20,8,'Entretien juin'),item('Supplements/Acte VI.mkv',null,null,'Acte VI')],root);
+  assert.deepEqual(out.map(e=>[e.ParentIndexNumber,e.IndexNumber,e.Name]),[[1,1,'Heat'],[0,1,'Pilote 01 - Le Duel'],[0,2,'Pilote 10 - Le Labyrinthe'],
+    [0,3,'Entretien juin 2008'],[0,4,'Betisier Livre VI'],[0,5,'Acte VI']]);
+  assert.deepEqual([out[1].Overview,out[1].ImageTags],['',{}]);
+});
+test('a series called « Extras », and one without any number, keep their episodes',()=>{
+  const own=[{Path:'/s/Extras/Season 1/a.mkv',ParentIndexNumber:1,IndexNumber:1}];
+  assert.equal(sortBonus(own,'/s/Extras'),own);
+  const plain=[{Path:'/s/X/a.mkv'},{Path:'/s/X/b.mkv'}];
+  assert.equal(sortBonus(plain,'/s/X'),plain);
+  assert.equal(sortBonus([{ParentIndexNumber:0,IndexNumber:3,Name:'Spécial'},{Path:'/s/X/Extrasensoriel/c.mkv',ParentIndexNumber:1,IndexNumber:1}],'/s/X')[1].ParentIndexNumber,1);
+});
 test('bonus videos come after the seasons, never before the first episode',()=>{
   const list=ordered([ep(0,1),ep(2,1),ep(1,2),ep(1,1)]);
   assert.deepEqual(list.map(e=>e.id),['e11','e12','e21','e01']);

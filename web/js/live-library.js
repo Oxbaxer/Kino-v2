@@ -60,7 +60,18 @@
       items:pool.filter(t=>t.kind==='film'&&s.ids.includes(t.id)).sort((a,b)=>a.year-b.year)}))
       .filter(g=>g.items.length>1).map(g=>({...g,story:g.items.map(t=>t.id)}));
   }
-  const api={average,picture,palette,ratingText,upNext,shelves,sagas};
+  const ORDINARY=/^(films?|movies?|cin[ée]ma|s[ée]ries?|(tv )?shows?)$/i;
+  /**
+   * The category a library stands for: « Animés » for « Animés — Films »; its own name when the server has several libraries of that
+   * kind; '' for the ordinary « Films » and « Séries », and for what holds neither.
+   */
+  function categoryOf(view,views){
+    if(!['movies','tvshows'].includes(view.CollectionType))return '';
+    const name=String(view.Name||'').trim(),at=name.indexOf(' — ');
+    if(at>0)return name.slice(0,at);
+    return ORDINARY.test(name)||views.filter(v=>v.CollectionType===view.CollectionType).length<2?'':name;
+  }
+  const api={categoryOf,average,picture,palette,ratingText,upNext,shelves,sagas};
   if(typeof window==='undefined')module.exports=api;
   else window.KinoLibraryFacts=api;
 })();

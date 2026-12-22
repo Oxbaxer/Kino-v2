@@ -110,3 +110,6 @@
 .adm-computer-folders li + li {border-top:1px solid var(--line)}
 .adm-computer-folders .adm-actions {margin-left:auto}
 .studio .filter[aria-pressed="true"] {background:var(--ink);color:#111}
+.studio .setup-folders .filters {flex:1}
+.studio .setup-folders .adm-field {display:flex;grid-template-columns:none;align-items:center;gap:10px;margin:0}
+.studio .setup-folders .adm-label {flex:none;overflow-wrap:normal}

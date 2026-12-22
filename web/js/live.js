@@ -84,6 +84,21 @@
       return out;
     }catch{return live.sagas||[];}
   }
+  /** The category of each title kept in a library of its own (« Animés — Films »): item id → « Animés ». */
+  async function categories(){
+    const found=new Map();
+    try{
+      const views=(await server.api('/UserViews?'+account())).Items||[];
+      await Promise.all(views.map(async view=>{
+        const name=window.KinoLibraryFacts.categoryOf(view,views);
+        if(!name)return;
+        const params=account();
+        for(const [k,v] of Object.entries({ParentId:view.Id,Recursive:true,IncludeItemTypes:'Movie,Series',EnableImages:false,EnableUserData:false}))params.set(k,v);
+        for(const item of (await server.api('/Items?'+params)).Items||[])found.set(item.Id,name);
+      }));
+    }catch{/* the library opens without its categories */}
+    return found;
+  }
   async function ratings(){
     if(!window.KinoRatings||!window.KinoFeatures.on('ratings'))return ()=>null;
     await window.KinoRatings.load();
@@ -106,16 +121,16 @@
     window.KinoAccount.apply(me);
     if(identityOnly)return;
     window.KinoProfiles.all.splice(0,window.KinoProfiles.all.length,{id:me.Id,name:me.Name,letter:Array.from(me.Name)[0].toUpperCase(),colour:'#e9ae82',image:live.person?.image});
-    const [library,episodes,sets,rate]=await Promise.all([items('Movie,Series','Overview,OriginalTitle,Genres,People,MediaSources,MediaStreams,ProviderIds,DateCreated'),items('Episode','ParentIndexNumber,Overview'),
-      collections(),ratings(),live.list.load(),live.journal.load()]);
+    const [library,episodes,sets,rate,category]=await Promise.all([items('Movie,Series','Overview,OriginalTitle,Genres,People,MediaSources,MediaStreams,ProviderIds,DateCreated,Path'),items('Episode','ParentIndexNumber,Overview,Path'),
+      collections(),ratings(),categories(),live.list.load(),live.journal.load()]);
     const grouped=new Map();
     for(const e of episodes){
       if(!grouped.has(e.SeriesId))grouped.set(e.SeriesId,[]);
-      const list=grouped.get(e.SeriesId);
-      list.push(episode(e,list.length));
+      grouped.get(e.SeriesId).push(e);
     }
+    for(const s of library)if(grouped.has(s.Id))grouped.set(s.Id,EP.sortBonus(grouped.get(s.Id),s.Path).map(episode));
     titles.splice(0,titles.length,...library.map(i=>title(i,grouped.get(i.Id)||[])));
-    for(const t of titles)t.rating=rate(t.imdbId);
+    for(const t of titles){t.rating=rate(t.imdbId);t.category=category.get(t.id)||'';}
     live.sagas=sets;
     rows.splice(0,rows.length,...window.KinoLibraryFacts.shelves(titles));
     live.ready=true;

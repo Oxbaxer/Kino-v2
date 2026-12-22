@@ -48,18 +48,29 @@
     length: (a, b) => a.mins - b.mins,
   };
 
-  /** The titles shown for a state { show, genre, sort }; pure, so it can be tested. */
+  const ORDINARY = ':ordinary';   // the titles of no category
+  const inCategory = (t, category) => !category || (category === ORDINARY ? !t.category : t.category === category);
+
+  /** The categories to choose from, [value, label]; none when every title is an ordinary one. */
+  function categoriesOf(pool, kind) {
+    const names = [...new Set(pool.map((t) => t.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+    if (!names.length) return [];
+    const ordinary = pool.some((t) => !t.category) ? [[ORDINARY, kind === 'serie' ? tr('Séries') : tr('Films')]] : [];
+    return [['', tr('Toutes les catégories')], ...ordinary, ...names.map((n) => [n, tr(n)])];
+  }
+
+  /** The titles shown for a state { show, category, genre, sort }; pure, so it can be tested. */
   function query(pool, state, facts = factsOf) {
     const keep = KEEP[state.show] || KEEP.all;
     return pool
-      .filter((t) => keep(t, facts(t)) && (!state.genre || t.genres.includes(state.genre)))
+      .filter((t) => keep(t, facts(t)) && inCategory(t, state.category) && (!state.genre || t.genres.includes(state.genre)))
       .sort(ORDER[state.sort] || ORDER.recent);
   }
 
   const storeKey = (kind) => `kino2.library.${kind}`;
   function load(kind) {
-    try { return { show: 'all', genre: '', sort: 'recent', ...JSON.parse(sessionStorage.getItem(storeKey(kind)) || '{}') }; }
-    catch { return { show: 'all', genre: '', sort: 'recent' }; }
+    try { return { show: 'all', category: '', genre: '', sort: 'recent', ...JSON.parse(sessionStorage.getItem(storeKey(kind)) || '{}') }; }
+    catch { return { show: 'all', category: '', genre: '', sort: 'recent' }; }
   }
   const save = (kind, state) => sessionStorage.setItem(storeKey(kind), JSON.stringify(state));
 
@@ -73,7 +84,10 @@
 
   function page(kind) {
     const pool = titles.map((t, i) => ({ ...t, added: t.live ? t.added : i })).filter((t) => t.kind === kind && window.KinoRights.allowed(t));
-    const state = load(kind);
+    const loaded = load(kind);
+    const categories = categoriesOf(pool, kind);
+    // A category that is gone since shows everything again.
+    const state = categories.some(([v]) => v === loaded.category) ? loaded : { ...loaded, category: '' };
     const genres = [...new Set(pool.flatMap((t) => t.genres))].filter((g) => g !== 'Série').sort((a, b) => a.localeCompare(b, 'fr'));
     const shown = query(pool, state);
     const card = window.KinoViews.card;
@@ -87,11 +101,13 @@
           <button class="btn glass library-pick" type="button" aria-label="${tr('Au hasard')}" title="${tr('Au hasard')}" data-pick>
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 15h.01M15 9h.01M9 15h.01M12 12h.01"/></svg>${tr('Au hasard')}</button>
         </div>
-        <div class="mobile-choices">
+        <div class="mobile-choices${categories.length ? ' mobile-choices--four' : ''}">
+          ${categories.length ? select("category",tr('Catégorie'),categories) : ''}
           ${select("show",tr('Afficher'),SHOWS[kind])}
           ${select("genre",tr('Genre'),[["",tr('Tous les genres')], ...genres.map(g => [g,g])])}
           ${select("sort",tr('Trier par'),SORTS[kind])}
         </div>
+        ${categories.length ? `<div class="filters filters--category" role="group" aria-label="${tr('Catégorie')}">${categories.map(([v, l]) => chip('category', v, l, v === state.category)).join('')}</div>` : ''}
         <div class="library-bar">
           <div class="filters" role="group" aria-label="${tr('Afficher')}">${SHOWS[kind].map(([v, l]) => chip('show', v, l, v === state.show)).join('')}</div>
           <div class="library-sort"><span class="panel-label" id="sort-${kind}">${tr('Trier par')}</span>
@@ -129,6 +145,7 @@
       save(kind, state);
       choices.forEach(el => { el.value = state[el.dataset.choice]; });
       view.querySelectorAll('[data-show]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.show === state.show)));
+      view.querySelectorAll('[data-category]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.category === state.category)));
       view.querySelectorAll('[data-genre]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.genre === state.genre)));
       const shown = query(pool, state);
       view.querySelector('.library-count').textContent = countText(kind, shown.length, pool.length);
@@ -151,13 +168,14 @@
     }
 
     view.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-show], [data-genre], [data-sort], [data-reset], [data-pick]');
+      const b = e.target.closest('[data-show], [data-category], [data-genre], [data-sort], [data-reset], [data-pick]');
       if (!b) return;
       if (b.dataset.show !== undefined && b.dataset.show !== state.show) apply({ ...state, show: b.dataset.show });
+      else if (b.dataset.category !== undefined && b.dataset.category !== state.category) apply({ ...state, category: b.dataset.category });
       else if (b.dataset.genre !== undefined && b.dataset.genre !== state.genre) apply({ ...state, genre: b.dataset.genre });
       else if (b.dataset.sort !== undefined && b.dataset.sort !== state.sort) apply({ ...state, sort: b.dataset.sort });
       else if (b.hasAttribute('data-reset')) {
-        apply({ ...state, show: 'all', genre: '' });
+        apply({ ...state, show: 'all', category: '', genre: '' });
         view.querySelectorAll('.filters').forEach((f) => f.scrollTo({ left: 0 }));
       } else if (b.hasAttribute('data-pick')) pick();
     }, { signal });
@@ -176,5 +194,5 @@
     }
   }
 
-  window.KinoLibrary = { page, query };
+  window.KinoLibrary = { page, query, categoriesOf };
 })();

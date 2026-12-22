@@ -19,9 +19,14 @@ const SYSTEM = {
 const PRIVATE = { windows: new Set(["appdata"]), mac: new Set(["library"]), linux: new Set() };
 const HOMES = { windows: "users", mac: "users", linux: "home" };
 
-/** Which kind of computer Kino runs on, from the folder Docker Compose was started in. */
+const DESKTOP = /^\/run\/desktop\/mnt\/host\/([a-z])(\/.*)?$/;   // a Windows drive, as Docker Desktop's containers name it
+
+/**
+ * Which kind of computer Kino runs on, from the folder Docker Compose was started in: typed on Windows (« C:\… »), or, once
+ * the updater started Kino again from its container, the same folder under Docker Desktop's own name.
+ */
 export function systemOf(dir) {
-  if (/^[A-Za-z]:[\\/]/.test(String(dir))) return "windows";
+  if (/^[A-Za-z]:[\\/]/.test(String(dir)) || DESKTOP.test(String(dir))) return "windows";
   return /^\/(?:Users|Volumes)\//.test(String(dir)) ? "mac" : "linux";
 }
 
@@ -72,9 +77,12 @@ export const sourceOf = (system, path) => (system === "windows" ? hostPath(path)
 /** A path Docker gives back, as the page writes it (the main library's). */
 export function shownPath(system, source) {
   const s = String(source || "").replace(/\\/g, "/");
-  const drive = system === "windows" ? /^\/run\/desktop\/mnt\/host\/([a-z])(\/.*)?$/.exec(s) : null;
+  const drive = system === "windows" ? DESKTOP.exec(s) : null;
   return drive ? `${drive[1].toUpperCase()}:${drive[2] || "/"}` : s;
 }
+
+/** Kino's own folder, the one around installation/, as the page writes it. */
+export const kinoDirOf = (system, dir) => shownPath(system, dir).replace(/\/+[^/]+\/*$/, "");
 
 /** What is given now, from the server's container: { main, folders: [{ name, path }] }. */
 export function givenOf(system, inspect) {

@@ -234,6 +234,7 @@ main:focus { outline: none; }
 .library-bar .filters { margin-top: 0; }
 .library-sort { display: flex; align-items: center; gap: 12px; }
 .filters--genres { margin-top: 12px; }
+.filters--category { margin-top: 18px; }
 .filters--genres .filter { height: 32px; padding: 0 13px; font-size: 13px; }
 
 .card-seen {

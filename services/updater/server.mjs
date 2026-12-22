@@ -22,7 +22,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { createAdminGate } from "../keys/auth.mjs";
 import { HttpError } from "../keys/lib.mjs";
 import { PROGRAMS, REPO, RUN_NAME, VERSION, demuxLogs, gitHead, planOf, runSpec, runView, splitImage, versionsOf } from "./lib.mjs";
-import { FOLDERS, alreadySeen, entriesOf, foldersSpec, givenOf, isFull, lookName, lookSpec, mayAdd, nameFor, partsOf, pathOf, systemOf, targetOf } from "./folders.mjs";
+import { FOLDERS, alreadySeen, entriesOf, foldersSpec, givenOf, isFull, kinoDirOf, lookName, lookSpec, mayAdd, nameFor, partsOf, pathOf, systemOf, targetOf } from "./folders.mjs";
 import { remoteVersion } from "./registry.mjs";
 import { CHECK_EVERY_MS, ROLLBACK_REPO, checkDue, isNewer, isPinned, isProgram, isStamp, jobEnv, programSpec, programsOf, rollbacksOf } from "./programs.mjs";
 
@@ -229,7 +229,7 @@ async function serverSetup() {
   const labels = inspect.Config.Labels;
   const dir = labels["com.docker.compose.project.working_dir"];
   const system = systemOf(dir);
-  return { labels, system, kinoDir: dir.replace(/[\\/]+[^\\/]+[\\/]*$/, ""), given: givenOf(system, inspect) };
+  return { labels, system, kinoDir: kinoDirOf(system, dir), given: givenOf(system, inspect) };
 }
 
 /** The names of the folders inside one, or null when it is not there. */

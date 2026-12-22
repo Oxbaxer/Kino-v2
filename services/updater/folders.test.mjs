@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { alreadySeen, composeOf, entriesOf, foldersScript, foldersSpec, givenOf, lookSpec, mayAdd, nameFor, partsOf, pathOf, systemOf } from "./folders.mjs";
+import { alreadySeen, composeOf, entriesOf, foldersScript, foldersSpec, givenOf, kinoDirOf, lookSpec, mayAdd, nameFor, partsOf, pathOf, systemOf } from "./folders.mjs";
 import { planOf, runView, updateScript } from "./lib.mjs";
 import { programScript } from "./programs.mjs";
 
@@ -13,6 +13,21 @@ test("the kind of computer comes from the folder Kino was started in", () => {
   assert.equal(systemOf("C:\\Kino-v2\\installation"), "windows");
   assert.equal(systemOf("/Users/ana/Kino-v2/installation"), "mac");
   assert.equal(systemOf("/volume1/docker/kino/installation"), "linux");
+});
+
+test("Windows stays Windows once Kino was started again from a container", () => {
+  const files = ["compose.yaml", "compose.dossiers.yaml"].map((f) => `/run/desktop/mnt/host/c/Kino-v2/installation/${f}`).join(",");
+  const labels = { "com.docker.compose.project": "kino", "com.docker.compose.project.working_dir": "/run/desktop/mnt/host/c/Kino-v2/installation", "com.docker.compose.project.config_files": files };
+  const system = systemOf(labels["com.docker.compose.project.working_dir"]);
+  assert.equal(system, "windows");
+  const kino = kinoDirOf(system, labels["com.docker.compose.project.working_dir"]);
+  assert.equal(kino, "C:/Kino-v2");
+  assert.equal(kinoDirOf("windows", "C:\\Kino-v2\\installation"), "C:/Kino-v2");
+  assert.equal(kinoDirOf("linux", "/srv/kino/installation"), "/srv/kino");
+  assert.equal(add("windows", "C:/Kino-v2", kino), false);
+  assert.equal(add("windows", "C:/Bibliotheque/serie", kino), true);
+  const env = foldersSpec(planOf(labels), "docker:cli", labels, system, []).Env;
+  assert.ok(env.includes("KINO_FILES=compose.yaml") && env.includes("KINO_SEP=;"));
 });
 
 test("a film folder is accepted, on any disk", () => {

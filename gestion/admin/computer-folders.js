@@ -12,10 +12,37 @@
   const KINDS = [['movies', t('Films')], ['tvshows', t('Séries')]];
   const kindLabel = (kind) => KINDS.find(([k]) => k === kind)?.[1] || '';
 
-  /** The library a kind of title joins: the one called « Films » / « Séries », else the first of that kind, else null. */
-  function libraryFor(libs, kind) {
+  const KIND_NAME = { movies: 'Films', tvshows: 'Séries' };   // part of the names of the server's libraries: data, stays French
+  const SEP = ' — ';
+  // Categories offered, by name and by the folder names that suggest them. Their libraries: « Animés — Films », « Animés — Séries »,
+  // like the ones of the requests' categories (categories.js), so both meet.
+  const CATEGORIES = [
+    ['Animés', t('Animés'), /^(anim[ée]s?|mangas?|japanim\S*)$/i],
+    ['Dessins animés', t('Dessins animés'), /^(dessins? anim[ée]s?|cartoons?)$/i],
+    ['Documentaires', t('Documentaires'), /^(docs?|documentaires?|documentar(y|ies))$/i],
+    ['Concerts et spectacles', t('Concerts et spectacles'), /^(concerts?|spectacles?|concerts et spectacles)$/i],
+  ];
+  const categoryLabel = (name) => CATEGORIES.find(([n]) => n === name)?.[1] || name;
+  /** Category names the libraries already have. */
+  const categoriesOf = (libs) => [...new Set(libs.map((l) => String(l.Name)).filter((n) => n.includes(SEP)).map((n) => n.split(SEP)[0]))];
+
+  /** The category a folder's name suggests: one the libraries already have, a known one, or '' (ordinary films and series). */
+  function guessCategory(folder, libs = []) {
+    const name = String(folder).trim();
+    return categoriesOf(libs).find((c) => c.toLowerCase() === name.toLowerCase()) || CATEGORIES.find(([, , rx]) => rx.test(name))?.[0] || '';
+  }
+
+  /** A category typed by hand, as a library's name accepts it. */
+  const cleanCategory = (typed) => String(typed || '').replace(/[<>:"/\\|?*—]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
+
+  /** The name of the library of a kind of title, in a category or not. */
+  const libraryName = (kind, category) => (category ? `${category}${SEP}${KIND_NAME[kind]}` : kindLabel(kind));
+
+  /** The library a kind of title joins: its category's, or « Films » / « Séries », else the first ordinary one of that kind, else null. */
+  function libraryFor(libs, kind, category = '') {
     const same = libs.filter((l) => l.CollectionType === kind);
-    return same.find((l) => l.Name === kindLabel(kind)) || same[0] || null;
+    const named = same.find((l) => l.Name === libraryName(kind, category));
+    return named || (category ? null : same.find((l) => !String(l.Name).includes(SEP) && !guessCategory(l.Name)) || null);
   }
 
   /** A name for a new library that none has yet. */
@@ -32,16 +59,18 @@
 
   /**
    * What to ask about a chosen folder: its « Films » and « Séries » folders when it has some, else the folder itself.
-   * `sub` is the part to add to the folder's path inside Kino.
+   * `sub` is the part to add to the folder's path inside Kino. The folder's own name gives the category (« Manga » with « Films »).
    */
-  function rowsOf(folder, names, guessKind) {
-    const known = names.map((name) => ({ name, sub: `/${name}`, kind: guessKind(name) })).filter((r) => r.kind);
-    return known.length ? known : [{ name: folder, sub: '', kind: guessKind(folder) }];
+  function rowsOf(folder, names, guessKind, libs = []) {
+    const category = guessCategory(folder, libs);
+    const known = names.map((name) => ({ name, sub: `/${name}`, kind: guessKind(name), category })).filter((r) => r.kind);
+    return known.length ? known : [{ name: folder, sub: '', kind: guessKind(folder), category }];
   }
 
-  const pure = { libraryFor, freeName, usesOf, rowsOf };
+  const pure = { categoriesOf, cleanCategory, guessCategory, libraryFor, libraryName, freeName, usesOf, rowsOf };
   if (typeof document === 'undefined') { root.KinoAdminFolders = pure; return; }
 
+  const OTHER = '…';   // never a category's name: « Autre… » asks for one
   const REASONS = {
     copy: t('Kino n’a pas pu enregistrer ce dossier dans son installation. Rien n’a changé.'),
     start: t('Le serveur n’a pas pu démarrer avec ce dossier : Kino a remis les réglages d’avant.'),
@@ -103,9 +132,9 @@
     for (const row of rows) {
       const libs = (await ctx.api('/Library/VirtualFolders')) || [];
       const path = target + row.sub;
-      const lib = libraryFor(libs, row.kind);
+      const lib = libraryFor(libs, row.kind, row.category);
       if (!lib) {
-        const name = freeName(libs, kindLabel(row.kind));
+        const name = freeName(libs, libraryName(row.kind, row.category));
         await root.KinoAdminLibraries.createForCategory(ctx, { name, type: row.kind, path });
         names.add(name);
       } else {
@@ -129,14 +158,22 @@
     return ui.card({ title: t('Dossiers que Kino voit'), body: `<ul class="adm-lib-folders adm-computer-folders">${main}${rows}</ul>` });
   }
 
-  function askCard(ui, path, rows) {
+  /** « Catégorie »: ordinary, the known ones, those the libraries have, the one just typed, and « Autre… ». */
+  function categorySelect(ui, row, i, libs) {
+    const names = [...new Set([...CATEGORIES.map(([n]) => n), ...categoriesOf(libs), row.category].filter(Boolean))];
+    return ui.select({ id: `folder-category-${i}`, label: t('Catégorie'), value: row.category,
+      options: [{ value: '', label: t('Ordinaire') }, ...names.map((n) => ({ value: n, label: categoryLabel(n) })), { value: OTHER, label: t('Autre…') }] });
+  }
+
+  function askCard(ui, path, rows, libs) {
     const several = rows.length > 1 || rows[0].sub;
     const lines = rows.map((r, i) => `<li role="group" aria-label="${ui.esc(r.name)}"><strong>${ui.esc(r.name)}</strong><div class="filters">${
-      [...KINDS, ...(several ? [['', t('Ne pas ajouter')]] : [])].map(([kind, label]) => `<button type="button" class="filter" data-row="${i}" data-kind="${kind}" aria-pressed="${r.kind === kind && (several || Boolean(kind))}">${label}</button>`).join('')}</div></li>`).join('');
+      [...KINDS, ...(several ? [['', t('Ne pas ajouter')]] : [])].map(([kind, label]) => `<button type="button" class="filter" data-row="${i}" data-kind="${kind}" aria-pressed="${r.kind === kind && (several || Boolean(kind))}">${label}</button>`).join('')}</div>${categorySelect(ui, r, i, libs)}</li>`).join('');
     return ui.card({
       title: several ? t('Que contient chaque dossier ?') : t('Que contient ce dossier ?'),
       intro: path,
       body: `<ul class="setup-folders">${lines}</ul>${several ? `<p class="adm-hint">${t('Kino a reconnu ces dossiers d’après leur nom. Pour un autre, choisis-le directement.')}</p>` : ''}
+        <p class="adm-hint">${t('Une catégorie a sa propre médiathèque, et son filtre dans les pages Films et Séries.')}</p>
         <p class="adm-hint">${t('Kino redémarre pour voir ce dossier : une lecture en cours s’arrête, et tout revient en une minute environ. Tes fichiers ne sont jamais modifiés.')}</p>`,
       footer: ui.button({ label: t('Ajouter à Kino'), action: 'folder-add', variant: 'primary' }) + ui.button({ label: t('Annuler'), action: 'folder-cancel' }),
     });
@@ -175,10 +212,14 @@
       paint(ui.loading(t('Lecture du dossier…')));
       await root.KinoLive.script('setup');
       const { entries } = await look(path);
-      asked = { path, rows: rowsOf(lastName(path), entries.map((e) => e.name), root.KinoSetup.guessKind) };
-      paint(heading() + askCard(ui, path, asked.rows));
+      asked = { path, rows: rowsOf(lastName(path), entries.map((e) => e.name), root.KinoSetup.guessKind, libs) };
+      showAsk();
+    }
+    function showAsk() {
+      paint(heading() + askCard(ui, asked.path, asked.rows, libs));
       ready();
     }
+    const setRow = (i, change) => { asked = { ...asked, rows: asked.rows.map((r, j) => (j === i ? { ...r, ...change } : r)) }; };
     const ready = () => { const add = view.querySelector('[data-adm-action="folder-add"]'); if (add) add.disabled = !asked.rows.some((r) => r.kind); };
 
     async function add() {
@@ -223,7 +264,7 @@
       const choice = e.target.closest('[data-row]');
       if (choice && asked) {
         const i = Number(choice.dataset.row);
-        asked = { ...asked, rows: asked.rows.map((r, j) => (j === i ? { ...r, kind: choice.dataset.kind } : r)) };
+        setRow(i, { kind: choice.dataset.kind });
         choice.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === choice)));
         ready();
         return;
@@ -239,6 +280,16 @@
         'folder-add': () => act(add),
       };
       actions[btn?.dataset.admAction]?.();
+    });
+    view.addEventListener('change', async (e) => {
+      const i = /^folder-category-(\d+)$/.exec(e.target.id)?.[1];
+      if (i === undefined || !asked) return;
+      if (e.target.value !== OTHER) { setRow(Number(i), { category: e.target.value }); return; }
+      const typed = cleanCategory(await ui.prompt({ title: t('Nouvelle catégorie'), label: t('Son nom (Courts métrages, Théâtre…)') }));
+      if (!ctx.isCurrent() || !asked) return;
+      if (typed) setRow(Number(i), { category: typed });
+      showAsk();
+      view.querySelector(`#folder-category-${i}`)?.focus();
     });
     await refresh();
   }

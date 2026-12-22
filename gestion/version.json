@@ -1,6 +1,15 @@
 {
-  "version": "2026.12.22.4",
+  "version": "2026.12.22.5",
   "history": [
+    {
+      "version": "2026.12.22.5",
+      "items": [
+        "En ajoutant un dossier, choisis sa catégorie : Animés, Dessins animés, Documentaires, Concerts et spectacles, ou la tienne.",
+        "Les pages Films et Séries ont un filtre par catégorie.",
+        "Les vidéos rangées dans un dossier Bonus, Extras ou Suppléments d’une série ne se mélangent plus aux épisodes.",
+        "Sous Windows, on peut de nouveau ajouter un deuxième dossier de films après le premier."
+      ]
+    },
     {
       "version": "2026.12.22.4",
       "items": [
