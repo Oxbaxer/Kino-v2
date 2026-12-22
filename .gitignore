@@ -20,3 +20,8 @@ gestion/tv/
 
 # Local media folder of the complete installation
 installation/media/
+
+# Working notes of the AI agents: on this computer only
+/AGENTS.md
+/CLAUDE.md
+/GEMINI.md
