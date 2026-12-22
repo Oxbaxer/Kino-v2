@@ -12,6 +12,7 @@
 //                  every 12 h, nothing downloaded) and the versions kept aside (programs.mjs)
 //   POST /programs/:key/update   (admin) newer version of that one program, the current one kept aside first
 //   POST /programs/:key/rollback (admin) { to: stamp } back to a version kept aside
+import { hostname } from "node:os";
 import { createServer, request } from "node:http";
 import { existsSync, readFileSync } from "node:fs";
 import { createAdminGate } from "../keys/auth.mjs";
@@ -22,7 +23,8 @@ import { CHECK_EVERY_MS, ROLLBACK_REPO, checkDue, isNewer, isPinned, isProgram, 
 
 const PORT = Number(process.env.UPDATER_PORT) || 8094;
 const KINO_URL = (process.env.KINO_URL || "http://kino:8096").replace(/\/+$/, "");
-const SELF = process.env.UPDATER_CONTAINER || "kino-updater";
+// This very container (Docker names a container's host by its id), never a name: another Kino on the same computer could own it.
+const SELF = hostname();
 const IMAGE = process.env.UPDATER_IMAGE || "docker:cli";
 const SOCKET = "/var/run/docker.sock";
 const DOCKER_TIMEOUT_MS = 30_000;

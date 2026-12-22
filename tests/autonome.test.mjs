@@ -27,3 +27,17 @@ test('the complete installation never takes over Kino v1 by accident',()=>{
   for(const file of composes.filter(f=>f.startsWith('installation/')&&!f.includes('nvidia')))
     assert.match(read(file),/^name: \$\{KINO_PROJECT:-kino-v2-serveur\}$/m,file);
 });
+test('both update jobs work in the installation folder, where its .env is',async()=>{
+  const {updateScript}=await import('../services/updater/lib.mjs');
+  const {programScript}=await import('../services/updater/programs.mjs');
+  for(const script of [updateScript(),programScript()]){
+    assert.match(script,/^cd ("\$KINO_DIR\/installation"|installation) \|\| fail copy$/m);
+    assert.doesNotMatch(script,/^cd .*docker/m);
+  }
+});
+test('the updater reads its own container, never one found by name, so it cannot act on another Kino',()=>{
+  const server=read('services/updater/server.mjs');
+  assert.match(server,/^const SELF = hostname\(\);$/m);
+  assert.doesNotMatch(server,/UPDATER_CONTAINER|containers\/kino-updater/);
+  assert.doesNotMatch(read('installation/compose.yaml').split('  kino-updater:')[1],/^    hostname:/m);
+});

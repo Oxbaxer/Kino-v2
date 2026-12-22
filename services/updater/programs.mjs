@@ -155,7 +155,7 @@ export function programScript() {
   return `set -u
 step() { echo "KINO_STEP $1"; }
 fail() { echo "KINO_FAIL $1"; exit 1; }
-cd "$KINO_DIR/docker" || fail copy
+cd "$KINO_DIR/installation" || fail copy
 ${KEEP_FUNCTIONS}
 set -- $KINO_PROGRAMS
 key=$1; old=$2; ref=$3; services=$(echo "$4" | tr ',' ' '); data=$5

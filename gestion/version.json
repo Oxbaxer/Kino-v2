@@ -1,6 +1,13 @@
 {
-  "version": "2026.12.22.1",
+  "version": "2026.12.22.2",
   "history": [
+    {
+      "version": "2026.12.22.2",
+      "items": [
+        "Mettre à jour un seul programme, ou revenir à sa version d’avant, tient bien compte de tes réglages.",
+        "La mise à jour ne peut plus se tromper d’installation quand deux Kino sont sur le même ordinateur."
+      ]
+    },
     {
       "version": "2026.12.22.1",
       "items": [
