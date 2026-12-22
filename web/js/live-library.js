@@ -51,7 +51,10 @@
       {id:'short',title:tr('Moins de 1 h 30'),items:films.filter(t=>t.mins<SHORT)},
       {id:'family',title:tr('En famille'),items:titles.filter(t=>FAMILY.test(t.cert||''))}
     ].filter(r=>r.items.length>=MIN);
-    return [{id:'recent',title:tr('Ajoutés récemment'),items:titles},...optional,
+    const names=[...new Set(titles.map(t=>t.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
+    // A category was chosen by the owner: two titles are enough for its shelf.
+    const categories=names.map(n=>({id:'category-'+n,title:tr(n),items:titles.filter(t=>t.category===n)})).filter(r=>r.items.length>1);
+    return [{id:'recent',title:tr('Ajoutés récemment'),items:titles},...optional,...categories,
       {id:'series',title:tr('Séries'),items:titles.filter(t=>t.kind==='serie')}].map(r=>({...r,items:r.items.slice(0,SHELF)}));
   }
   /** The server's collections, with the films this profile can see, in release order. */

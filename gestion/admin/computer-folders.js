@@ -67,7 +67,16 @@
     return known.length ? known : [{ name: folder, sub: '', kind: guessKind(folder), category }];
   }
 
-  const pure = { categoriesOf, cleanCategory, guessCategory, libraryFor, libraryName, freeName, usesOf, rowsOf };
+  /** What the libraries say about a folder already added, as rows to change: { name, sub, kind, category, library }. */
+  function rowsInUse(libs, target) {
+    return usesOf(libs, target).map(({ name, path }) => {
+      const lib = libs.find((l) => l.Name === name);
+      const sub = path.slice(target.length);
+      return { name: sub.slice(1), sub, library: name, kind: KIND_NAME[lib.CollectionType] ? lib.CollectionType : '', category: name.includes(SEP) ? name.split(SEP)[0] : '' };
+    });
+  }
+
+  const pure = { rowsInUse, categoriesOf, cleanCategory, guessCategory, libraryFor, libraryName, freeName, usesOf, rowsOf };
   if (typeof document === 'undefined') { root.KinoAdminFolders = pure; return; }
 
   const OTHER = '…';   // never a category's name: « Autre… » asks for one
@@ -126,9 +135,9 @@
     if (ctx.isCurrent()) throw new Error(t('Le serveur met trop de temps à revenir. Regarde État du serveur, puis réessaie.'));
   }
 
-  /** Puts the chosen folders in the libraries; the names of those libraries. */
-  async function fillLibraries(ctx, target, rows) {
-    const names = new Set();
+  /** Puts the chosen folders in the libraries; the name of the library of each. */
+  async function fillLibraries(ctx, target, rows, refreshLibrary = true) {
+    const names = [];
     for (const row of rows) {
       const libs = (await ctx.api('/Library/VirtualFolders')) || [];
       const path = target + row.sub;
@@ -136,15 +145,31 @@
       if (!lib) {
         const name = freeName(libs, libraryName(row.kind, row.category));
         await root.KinoAdminLibraries.createForCategory(ctx, { name, type: row.kind, path });
-        names.add(name);
+        names.push(name);
       } else {
         if (!(lib.Locations || []).includes(path)) {
-          await ctx.api('/Library/VirtualFolders/Paths', { method: 'POST', query: { refreshLibrary: true }, body: { Name: lib.Name, PathInfo: { Path: path } } });
+          await ctx.api('/Library/VirtualFolders/Paths', { method: 'POST', query: { refreshLibrary }, body: { Name: lib.Name, PathInfo: { Path: path } } });
         }
-        names.add(lib.Name);
+        names.push(lib.Name);
       }
     }
-    return [...names];
+    return names;
+  }
+
+  /** Moves the folders whose kind or category changed to their new library; a category's library left without any folder goes. */
+  async function moveRows(ctx, target, before, after) {
+    const changed = after.filter((r, i) => r.kind && (r.kind !== before[i].kind || r.category !== before[i].category));
+    const names = await fillLibraries(ctx, target, changed, false);
+    for (const row of changed) {
+      if (names[changed.indexOf(row)] === row.library) continue;
+      await ctx.api('/Library/VirtualFolders/Paths', { method: 'DELETE', query: { name: row.library, path: target + row.sub, refreshLibrary: false } });
+    }
+    const libs = (await ctx.api('/Library/VirtualFolders')) || [];
+    for (const lib of libs.filter((l) => changed.some((r) => r.library === l.Name) && l.Name.includes(SEP) && !(l.Locations || []).length)) {
+      await ctx.api('/Library/VirtualFolders', { method: 'DELETE', query: { name: lib.Name, refreshLibrary: false } });
+    }
+    if (changed.length) await ctx.api('/Library/Refresh', { method: 'POST' });
+    return names;
   }
 
   function listCard(ui, given, libs) {
@@ -153,7 +178,7 @@
       const uses = [...new Set(usesOf(libs, f.target).map((u) => u.name))];
       return `<li><strong>${ui.esc(f.path)}</strong>
         <span class="adm-muted">${uses.length ? ui.esc(t('Dans : {names}', { names: uses.join(', ') })) : t('Pas encore dans une médiathèque')}</span>
-        <span class="adm-actions" data-i="${i}">${uses.length ? '' : ui.button({ label: t('Dire ce qu’il contient'), action: 'folder-use', variant: 'primary' })}${ui.button({ label: t('Retirer'), action: 'folder-remove', variant: 'danger' })}</span></li>`;
+        <span class="adm-actions" data-i="${i}">${uses.length ? ui.button({ label: t('Changer la catégorie'), action: 'folder-edit' }) : ui.button({ label: t('Dire ce qu’il contient'), action: 'folder-use', variant: 'primary' })}${ui.button({ label: t('Retirer'), action: 'folder-remove', variant: 'danger' })}</span></li>`;
     }).join('');
     return ui.card({ title: t('Dossiers que Kino voit'), body: `<ul class="adm-lib-folders adm-computer-folders">${main}${rows}</ul>` });
   }
@@ -165,17 +190,17 @@
       options: [{ value: '', label: t('Ordinaire') }, ...names.map((n) => ({ value: n, label: categoryLabel(n) })), { value: OTHER, label: t('Autre…') }] });
   }
 
-  function askCard(ui, path, rows, libs) {
-    const several = rows.length > 1 || rows[0].sub;
-    const lines = rows.map((r, i) => `<li role="group" aria-label="${ui.esc(r.name)}"><strong>${ui.esc(r.name)}</strong><div class="filters">${
+  function askCard(ui, path, rows, libs, editing) {
+    const several = !editing && (rows.length > 1 || rows[0].sub);
+    const lines = rows.map((r, i) => `<li role="group" aria-label="${ui.esc(r.name || lastName(path))}"><strong>${ui.esc(r.name || lastName(path))}</strong><div class="filters">${
       [...KINDS, ...(several ? [['', t('Ne pas ajouter')]] : [])].map(([kind, label]) => `<button type="button" class="filter" data-row="${i}" data-kind="${kind}" aria-pressed="${r.kind === kind && (several || Boolean(kind))}">${label}</button>`).join('')}</div>${categorySelect(ui, r, i, libs)}</li>`).join('');
     return ui.card({
-      title: several ? t('Que contient chaque dossier ?') : t('Que contient ce dossier ?'),
+      title: editing ? t('Changer la catégorie') : several ? t('Que contient chaque dossier ?') : t('Que contient ce dossier ?'),
       intro: path,
       body: `<ul class="setup-folders">${lines}</ul>${several ? `<p class="adm-hint">${t('Kino a reconnu ces dossiers d’après leur nom. Pour un autre, choisis-le directement.')}</p>` : ''}
         <p class="adm-hint">${t('Une catégorie a sa propre médiathèque, et son filtre dans les pages Films et Séries.')}</p>
-        <p class="adm-hint">${t('Kino redémarre pour voir ce dossier : une lecture en cours s’arrête, et tout revient en une minute environ. Tes fichiers ne sont jamais modifiés.')}</p>`,
-      footer: ui.button({ label: t('Ajouter à Kino'), action: 'folder-add', variant: 'primary' }) + ui.button({ label: t('Annuler'), action: 'folder-cancel' }),
+        <p class="adm-hint">${editing ? t('Tes titres changent de médiathèque en quelques minutes. Une personne limitée à certaines médiathèques doit recevoir l’accès à la nouvelle, dans Utilisateurs.') : t('Kino redémarre pour voir ce dossier : une lecture en cours s’arrête, et tout revient en une minute environ. Tes fichiers ne sont jamais modifiés.')}</p>`,
+      footer: ui.button({ label: editing ? t('Enregistrer') : t('Ajouter à Kino'), action: editing ? 'folder-save' : 'folder-add', variant: 'primary' }) + ui.button({ label: t('Annuler'), action: 'folder-cancel' }),
     });
   }
 
@@ -216,11 +241,11 @@
       showAsk();
     }
     function showAsk() {
-      paint(heading() + askCard(ui, asked.path, asked.rows, libs));
+      paint(heading() + askCard(ui, asked.path, asked.rows, libs, Boolean(asked.before)));
       ready();
     }
     const setRow = (i, change) => { asked = { ...asked, rows: asked.rows.map((r, j) => (j === i ? { ...r, ...change } : r)) }; };
-    const ready = () => { const add = view.querySelector('[data-adm-action="folder-add"]'); if (add) add.disabled = !asked.rows.some((r) => r.kind); };
+    const ready = () => { const add = view.querySelector('[data-adm-action="folder-add"], [data-adm-action="folder-save"]'); if (add) add.disabled = !asked.rows.some((r) => r.kind); };
 
     async function add() {
       const rows = asked.rows.filter((r) => r.kind);
@@ -230,7 +255,21 @@
       if (!ctx.isCurrent()) return;
       working(t('Kino ajoute tes titres…'));
       const names = await fillLibraries(ctx, answer.seen || answer.target, rows);
-      ui.toast(t('C’est fait : tes titres arrivent dans {names} d’ici quelques minutes.', { names: names.map((x) => `« ${x} »`).join(', ') }), 'good');
+      ui.toast(t('C’est fait : tes titres arrivent dans {names} d’ici quelques minutes.', { names: [...new Set(names)].map((x) => `« ${x} »`).join(', ') }), 'good');
+      await refresh();
+    }
+
+    function edit(folder) {
+      const rows = rowsInUse(libs, folder.target);
+      asked = { path: folder.path, target: folder.target, rows, before: rows };
+      showAsk();
+    }
+
+    async function save() {
+      const { target, before, rows } = asked;
+      working(t('Kino change tes titres de catégorie…'));
+      const names = await moveRows(ctx, target, before, rows);
+      if (names.length) ui.toast(t('C’est fait : tes titres arrivent dans {names} d’ici quelques minutes.', { names: [...new Set(names)].map((x) => `« ${x} »`).join(', ') }), 'good');
       await refresh();
     }
 
@@ -276,6 +315,8 @@
         'folder-cancel': () => act(refresh),
         'folder-pick': () => act(async () => { const path = await pick(ui); if (path && ctx.isCurrent()) await ask(path); }),
         'folder-use': () => act(() => ask(folder.path)),
+        'folder-edit': () => act(async () => edit(folder)),
+        'folder-save': () => act(save),
         'folder-remove': () => act(() => remove(folder)),
         'folder-add': () => act(add),
       };

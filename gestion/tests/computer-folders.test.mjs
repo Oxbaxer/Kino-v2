@@ -5,7 +5,7 @@ import '../../web/js/i18n.js';
 import '../setup.js';
 import '../admin/computer-folders.js';
 
-const { categoriesOf, cleanCategory, guessCategory, libraryFor, libraryName, freeName, usesOf, rowsOf } = globalThis.KinoAdminFolders;
+const { rowsInUse, categoriesOf, cleanCategory, guessCategory, libraryFor, libraryName, freeName, usesOf, rowsOf } = globalThis.KinoAdminFolders;
 const { guessKind } = globalThis.KinoSetup;
 
 test('a second disk of films joins the library « Films », not another one', () => {
@@ -36,6 +36,14 @@ test('« Manga » with Films and Series goes to the anime libraries, or to those
   assert.equal(libraryFor(libs, serie.kind, serie.category), null);
   assert.equal(guessCategory('Documentaires'), 'Documentaires');
   assert.equal(guessCategory('Bibliotheque'), '');
+});
+
+test('a folder already added can be changed: its rows say what the libraries hold', () => {
+  const libs = [{ Name: 'Animés — Films', CollectionType: 'movies', Locations: ['/dossiers/manga/Films'] }, { Name: 'Séries', CollectionType: 'tvshows', Locations: ['/dossiers/manga/Series', '/dossiers/serie'] }];
+  assert.deepEqual(rowsInUse(libs, '/dossiers/manga'), [
+    { name: 'Films', sub: '/Films', library: 'Animés — Films', kind: 'movies', category: 'Animés' },
+    { name: 'Series', sub: '/Series', library: 'Séries', kind: 'tvshows', category: '' }]);
+  assert.deepEqual(rowsInUse(libs, '/dossiers/serie').map((r) => [r.name, r.sub]), [['', '']]);
 });
 
 test('a category typed by hand cannot break a library name', () => {

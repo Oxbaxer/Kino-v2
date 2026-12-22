@@ -25,6 +25,11 @@ test('home shelves come from real facts and never show an almost empty row',()=>
   assert.ok(!shelves(pool.slice(0,2),now).some(r=>r.id==='short'));
   assert.ok(!shelves(pool.map(t=>({...t,played:true})),now).some(r=>r.id==='never'));
 });
+test('each category has its shelf from two titles on',()=>{
+  const pool=[film('a',{category:'Animés'}),film('b',{category:'Animés',kind:'serie'}),film('c',{category:'Documentaires'}),film('d')];
+  const own=shelves(pool).filter(r=>r.id.startsWith('category-'));
+  assert.deepEqual(own.map(r=>[r.title,r.items.map(t=>t.id)]),[['Animés',['a','b']]]);
+});
 test('a series is « À suivre » only between two episodes',()=>{
   const list=[{season:1,ep:1,seen:1},{season:1,ep:2,seen:0}];
   assert.ok(upNext({kind:'serie',at:[1,2,0],episodeList:list}));

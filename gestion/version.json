@@ -1,6 +1,13 @@
 {
-  "version": "2026.12.22.5",
+  "version": "2026.12.22.6",
   "history": [
+    {
+      "version": "2026.12.22.6",
+      "items": [
+        "Tu peux changer la catégorie d’un dossier déjà ajouté, sans le retirer : Administration › Médiathèques › Ajouter un dossier de cet ordinateur.",
+        "L’accueil a une rangée par catégorie, dès qu’elle contient deux titres. Tu peux la masquer dans Mes préférences."
+      ]
+    },
     {
       "version": "2026.12.22.5",
       "items": [

@@ -288,7 +288,8 @@ montrer où sont vos films. Cela ne se fait **qu'une seule fois**.
    `D:` › `Bibliotheque`), et cliquez sur **Choisir ce dossier**.
 7. Dites ce qu'il contient : **Films** ou **Séries**. S'il contient un dossier `Film` et un dossier `serie`, Kino les a déjà
    reconnus. La **Catégorie** (Animés, Documentaires, Dessins animés, ou la vôtre avec **Autre…**) donne à ces titres leur propre
-   filtre dans les pages Films et Séries ; laissez **Ordinaire** pour les autres. Cliquez sur **Ajouter à Kino** : il redémarre (environ une minute) et range vos titres.
+   filtre dans les pages Films et Séries ; laissez **Ordinaire** pour les autres (le bouton
+   **Changer la catégorie** permet de revenir dessus plus tard). Cliquez sur **Ajouter à Kino** : il redémarre (environ une minute) et range vos titres.
 8. Un autre disque ou un autre dossier ? Recommencez avec **Choisir un dossier**. Sinon, cliquez sur **Accueil**, en haut.
 
 > [!NOTE]
