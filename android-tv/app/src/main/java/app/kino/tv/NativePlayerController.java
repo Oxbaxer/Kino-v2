@@ -63,8 +63,8 @@ final class NativePlayerController {
     private static final long PROGRESS_EVERY_MS = 5_000L;
     private static final long UI_TICK_MS = 500L;
     private static final long SEEK_STEP_MS = 10_000L;
-    private static final int DEFAULT_ACCENT = Color.rgb(201, 162, 74);  // Palais brass #c9a24a
-    private static final int DEFAULT_SHADE = Color.rgb(16, 4, 8);       // Palais velvet #100408
+    private static final int DEFAULT_ACCENT = Color.rgb(255, 206, 144);  // the interface's glow #ffce90
+    private static final int DEFAULT_SHADE = Color.rgb(7, 8, 11);       // its room #07080b
 
     private final Activity activity;
     private final boolean tvMode;

@@ -59,6 +59,7 @@
 
   const app=window.KinoNative,html=document.documentElement;
   if(!app)return;
+  html.classList.add('in-app');
   /** Asked by the app. False: nothing to close and nothing behind, the app may leave. */
   function back(){
     const dialogs=document.querySelectorAll('dialog[open]'),dialog=dialogs[dialogs.length-1];

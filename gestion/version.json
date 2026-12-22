@@ -1,6 +1,13 @@
 {
-  "version": "2026.12.23",
+  "version": "2026.12.23.2",
   "history": [
+    {
+      "version": "2026.12.23.2",
+      "items": [
+        "Nouveau logo : sur l’application Android, sur la télé et dans l’onglet du navigateur.",
+        "Application Android : plus de bandes rouges en haut et en bas de l’écran, ni de vide au-dessus du menu. Mets l’application à jour pour en profiter."
+      ]
+    },
     {
       "version": "2026.12.23",
       "items": [

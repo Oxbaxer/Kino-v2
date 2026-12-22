@@ -96,7 +96,7 @@ public class MainActivity extends AppCompatActivity {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
 
-        // Light status/nav bar icons on Kino's dark velvet background.
+        // Light status/nav bar icons on Kino's dark background.
         WindowInsetsControllerCompat insetsCtrl = new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
         insetsCtrl.setAppearanceLightStatusBars(false);
         insetsCtrl.setAppearanceLightNavigationBars(false);
@@ -106,7 +106,7 @@ public class MainActivity extends AppCompatActivity {
         downloads = new NativeDownloads(this);
         castManager = new CastManager(this, tvMode);
         rootContainer = new FrameLayout(this);
-        rootContainer.setBackgroundColor(getColor(R.color.velvet));
+        rootContainer.setBackgroundColor(getColor(R.color.room));
         setContentView(rootContainer);
 
         // Apply system bar & camera cutout insets cleanly on Android 15 edge-to-edge phones.
@@ -115,7 +115,13 @@ public class MainActivity extends AppCompatActivity {
                     WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
             applyContainerPadding();
             if (nativePlayer != null) nativePlayer.setSafeInsets(currentInsets);
-            return windowInsets;
+            if (tvMode || playerFullscreen()) return windowInsets;
+            // The container already keeps clear of the bars and the camera: told again, the page would leave the same gap twice.
+            return new WindowInsetsCompat.Builder(windowInsets)
+                    .setInsets(WindowInsetsCompat.Type.systemBars(), Insets.NONE)
+                    .setInsets(WindowInsetsCompat.Type.displayCutout(), Insets.NONE)
+                    .setDisplayCutout(null)
+                    .build();
         });
 
         // Unified Back handler: covers Android 13-15 swipe-back gestures, 3-button nav, and TV remote Back.
@@ -286,25 +292,25 @@ public class MainActivity extends AppCompatActivity {
         onSetup = true;
         setupFromError = message != null;
         applyContainerPadding();
-        int brass = getColor(R.color.brass);
-        int ivory = getColor(R.color.ivory);
+        int glow = getColor(R.color.glow);
+        int ink = getColor(R.color.ink);
 
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
-        box.setBackgroundColor(getColor(R.color.velvet));
+        box.setBackgroundColor(getColor(R.color.room));
         int padH = dp(tvMode ? 96 : 28);
         box.setPadding(padH, dp(40), padH, dp(40));
 
-        TextView title = text(getString(R.string.setup_title), tvMode ? 34 : 26, brass);
-        TextView help = text(getString(R.string.setup_help), tvMode ? 18 : 15, ivory);
+        TextView title = text(getString(R.string.setup_title), tvMode ? 34 : 26, glow);
+        TextView help = text(getString(R.string.setup_help), tvMode ? 18 : 15, ink);
         help.setPadding(0, dp(12), 0, dp(24));
 
         EditText field = new EditText(this);
         field.setSingleLine(true);
         field.setHint(R.string.setup_hint);
-        field.setHintTextColor(Color.argb(140, 242, 230, 208));
-        field.setTextColor(ivory);
+        field.setHintTextColor(Color.argb(140, 244, 242, 238));
+        field.setTextColor(ink);
         field.setTextSize(TypedValue.COMPLEX_UNIT_SP, tvMode ? 22 : 18);
         field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         field.setImeOptions(EditorInfo.IME_ACTION_GO);
@@ -356,7 +362,7 @@ public class MainActivity extends AppCompatActivity {
         applyContainerPadding();
         if (web == null) {
             web = new WebView(this);
-            web.setBackgroundColor(getColor(R.color.velvet));
+            web.setBackgroundColor(getColor(R.color.room));
             CookieManager.getInstance().setAcceptCookie(true);
             WebSettings settings = web.getSettings();
             settings.setJavaScriptEnabled(true);

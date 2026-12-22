@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Velvet background while the interface loads (the Palais theme); AppCompat for Media3 track dialogs. -->
+    <!-- The room of the interface behind the system bars and while it loads (web/css/tokens.css, room); AppCompat for Media3 track dialogs. -->
     <style name="Theme.Kino" parent="Theme.AppCompat.NoActionBar">
-        <item name="android:windowBackground">@color/velvet</item>
-        <item name="colorAccent">@color/brass</item>
-        <item name="colorPrimary">@color/velvet</item>
-        <item name="colorPrimaryDark">@color/velvet</item>
-        <item name="android:statusBarColor">@color/velvet</item>
-        <item name="android:navigationBarColor">@color/velvet</item>
+        <item name="android:windowBackground">@color/room</item>
+        <item name="colorAccent">@color/glow</item>
+        <item name="colorPrimary">@color/room</item>
+        <item name="colorPrimaryDark">@color/room</item>
+        <item name="android:statusBarColor">@color/room</item>
+        <item name="android:navigationBarColor">@color/room</item>
     </style>
-    <color name="velvet">#1C080C</color>
-    <color name="brass">#C9A24A</color>
-    <color name="ivory">#F2E6D0</color>
+    <color name="room">#07080B</color>
+    <color name="glow">#FFCE90</color>
+    <color name="ink">#F4F2EE</color>
 </resources>
