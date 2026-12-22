@@ -6,6 +6,7 @@
 // version it runs is kept: its image is tagged « kino-rollback/<key>:<stamp> » and its data volume is copied
 // to « kino-rollback-<key>-<stamp> », the program stopped meanwhile so the copy is whole. Going back puts both
 // back. The last KEEP versions of each program are kept; older ones are removed.
+import { WITH_FOLDERS } from "./folders.mjs";
 
 export const KEEP = 3;
 export const ROLLBACK_REPO = "kino-rollback";
@@ -156,6 +157,7 @@ export function programScript() {
 step() { echo "KINO_STEP $1"; }
 fail() { echo "KINO_FAIL $1"; exit 1; }
 cd "$KINO_DIR/installation" || fail copy
+${WITH_FOLDERS}
 ${KEEP_FUNCTIONS}
 set -- $KINO_PROGRAMS
 key=$1; old=$2; ref=$3; services=$(echo "$4" | tr ',' ' '); data=$5

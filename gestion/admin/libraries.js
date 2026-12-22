@@ -79,7 +79,8 @@
     }
     if (!ctx.isCurrent()) return;
     const extras = await loadExtras(ctx, libs);
-    if (ctx.isCurrent()) root.innerHTML = listHTML(ui, libs, extras);
+    const computer = await window.KinoAdminFolders.load();
+    if (ctx.isCurrent()) root.innerHTML = listHTML(ui, libs, extras, Boolean(computer));
   }
 
   // Item counts and last scan dates. A failure here only blanks the figure, never the page.
@@ -108,16 +109,17 @@
     return res && typeof res.TotalRecordCount === 'number' ? res.TotalRecordCount : null;
   }
 
-  function listHTML(ui, libs, extras) {
+  function listHTML(ui, libs, extras, computer) {
     const actions = ui.button({ label: t('Analyser toutes les médiathèques'), action: 'lib-scan-all', variant: 'ghost' })
-      + ui.button({ label: t('Ajouter une médiathèque'), action: 'lib-add', variant: 'primary' });
+      + ui.button({ label: t('Ajouter une médiathèque'), action: 'lib-add', variant: computer ? 'ghost' : 'primary' })
+      + (computer ? ui.button({ label: t('Ajouter un dossier de cet ordinateur'), action: 'lib-computer', variant: 'primary' }) : '');
     const header = ui.header({
       title: t('Médiathèques'),
       intro: t('Les dossiers du serveur où Kino va chercher tes films, séries et musiques.'),
       actions,
     });
     if (!libs.length) {
-      return header + ui.empty({ title: t('Aucune médiathèque pour l’instant'), text: t('Ajoute ta première médiathèque : choisis un type, puis le dossier où sont rangés tes fichiers.') });
+      return header + ui.empty({ title: t('Aucune médiathèque pour l’instant'), text: computer ? t('Commence par « Ajouter un dossier de cet ordinateur » : montre à Kino où sont tes films, il s’occupe du reste.') : t('Ajoute ta première médiathèque : choisis un type, puis le dossier où sont rangés tes fichiers.') });
     }
     return header + `<div class="adm-lib-list">${libs.map((lib, i) => libraryCard(ui, lib, extras[i])).join('')}</div>`;
   }
@@ -149,6 +151,7 @@
     const holder = btn.closest('[data-lib]');
     const id = holder ? holder.dataset.lib : '';
     const name = holder ? holder.dataset.name : '';
+    if (action === 'lib-computer') return ctx.go(`${BASE}/dossier`);
     if (action === 'lib-add') return ctx.go(`${BASE}/new`);
     if (action === 'lib-edit' && id) return ctx.go(`${BASE}/${encodeURIComponent(id)}`);
     if (action === 'lib-scan-all') return busy(btn, ui, () => scanAll(ctx));
@@ -741,6 +744,7 @@
       root.className = 'adm-libraries';
       view.replaceChildren(root);
       if (!ctx.arg) return mountList(root, ctx);
+      if (ctx.arg === 'dossier') return window.KinoAdminFolders.mount(root, ctx);
       return mountForm(root, ctx, ctx.arg === 'new' ? null : ctx.arg);
     },
   });

@@ -101,10 +101,10 @@
     return /^[A-Za-z]:$/.test(parent) ? `${parent}\\` : parent;
   }
 
-  function pickerHTML(titleId, title) {
+  function pickerHTML(titleId, title, source) {
     return `<div class="adm-dialog-body adm-picker">
       <h2 class="adm-dialog-title" id="${titleId}">${esc(title)}</h2>
-      <p class="adm-hint">${t('Ce sont les dossiers du serveur (la machine ou le conteneur Docker où il tourne), pas ceux de cet appareil.')}</p>
+      <p class="adm-hint">${esc(source.hint)}</p>
       <div class="adm-picker-bar">
         <button class="btn adm-btn adm-btn--ghost" type="button" data-pick-up>${ICONS.up}<span>${t('Dossier parent')}</span></button>
         <p class="adm-picker-path" aria-live="polite"><span class="adm-sr">${t('Dossier ouvert : ')}</span><span class="adm-mono" data-pick-current></span></p>
@@ -113,7 +113,7 @@
       <form class="adm-field adm-picker-manual" data-pick-form novalidate>
         <label class="adm-label" for="${titleId}-path">${t('Ou saisis un chemin')}</label>
         <div class="adm-picker-go">
-          <input class="adm-input adm-mono" id="${titleId}-path" type="text" spellcheck="false" autocomplete="off" placeholder="/media/films">
+          <input class="adm-input adm-mono" id="${titleId}-path" type="text" spellcheck="false" autocomplete="off" placeholder="${esc(source.placeholder)}">
           <button class="btn adm-btn adm-btn--ghost" type="submit">${t('Ouvrir')}</button>
         </div>
       </form>
@@ -137,16 +137,24 @@
     return (Array.isArray(list) ? list : []).filter((e) => e && e.Path && e.Type !== 'File');
   }
 
-  /** Browses the server's folders. Resolves the chosen folder's path, or null when cancelled. */
-  function pickFolder({ title = t('Choisir un dossier') } = {}) {
-    const { dialog, finish, done } = createDialog((titleId) => pickerHTML(titleId, title), null, 'adm-dialog--wide');
+  /** Where the folders come from: list(path) gives { up, add (may it be chosen), entries: [{ Name, Path }] }. */
+  const SERVER_FOLDERS = {
+    hint: t('Ce sont les dossiers du serveur (la machine ou le conteneur Docker où il tourne), pas ceux de cet appareil.'),
+    placeholder: '/media/films',
+    clean: (typed) => typed,
+    list: async (path) => ({ up: parentOf(path), add: Boolean(path), entries: await fetchEntries(path) }),
+  };
+
+  /** Browses folders, the server's unless told otherwise. Resolves the chosen folder's path, or null when cancelled. */
+  function pickFolder({ title = t('Choisir un dossier'), source = SERVER_FOLDERS } = {}) {
+    const { dialog, finish, done } = createDialog((titleId) => pickerHTML(titleId, title, source), null, 'adm-dialog--wide');
     const el = (sel) => dialog.querySelector(sel);
-    const state = { path: '', load: 0 };
+    const state = { path: '', up: '', load: 0, source };
     const show = (path) => showFolder(dialog, state, path);
     dialog.addEventListener('click', (e) => {
       const item = e.target.closest('[data-pick-path]');
       if (item) { show(item.dataset.pickPath); return; }
-      if (e.target.closest('[data-pick-up]')) { show(parentOf(state.path)); return; }
+      if (e.target.closest('[data-pick-up]')) { show(state.up); return; }
       if (e.target.closest('[data-pick-retry]')) { show(state.path); return; }
       const which = e.target.closest('[data-dlg]')?.dataset.dlg;
       if (which === 'cancel') finish(null);
@@ -155,7 +163,7 @@
     el('[data-pick-form]').addEventListener('submit', (e) => {
       e.preventDefault();
       const typed = el('[data-pick-form] input').value.trim();
-      if (typed) show(typed);
+      if (typed) show(source.clean(typed));
     });
     el('[data-pick-list]').addEventListener('keydown', (e) => moveInList(e, el('[data-pick-list]')));
     show('');
@@ -169,6 +177,7 @@
     const load = ++state.load;
     const okBtn = dialog.querySelector('[data-dlg="ok"]');
     state.path = path;
+    state.up = '';
     dialog.querySelector('[data-pick-current]').textContent = path || t('Disques du serveur');
     dialog.querySelector('[data-pick-up]').disabled = !path;
     okBtn.disabled = true;
@@ -176,10 +185,13 @@
     let html;
     let readable = false;
     try {
-      html = entriesHTML(await fetchEntries(path), !path);
-      readable = Boolean(path);
+      const found = await state.source.list(path);
+      if (load !== state.load) return;
+      state.up = found.up;
+      html = entriesHTML(found.entries, !path);
+      readable = found.add;
     } catch (err) {
-      const message = err?.kind ? err.message : t('Impossible de lire ce dossier.');
+      const message = err?.kind || state.source !== SERVER_FOLDERS ? err.message : t('Impossible de lire ce dossier.');
       html = `<li class="adm-picker-error" role="alert"><p>${esc(message)}</p>
         <button class="btn adm-btn adm-btn--ghost" type="button" data-pick-retry>${t('Réessayer')}</button></li>`;
     }

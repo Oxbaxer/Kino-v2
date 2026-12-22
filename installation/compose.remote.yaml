@@ -7,6 +7,7 @@
 # Turn it on in .env, next to the files already listed there:
 #   COMPOSE_FILE=compose.yaml;compose.remote.yaml      (Windows; add the other files you use)
 #   COMPOSE_FILE=compose.yaml:compose.remote.yaml      (Linux / NAS)
+# (one COMPOSE_FILE line only: if Kino already wrote one, when a folder was added, add this file at its end)
 # fill in KINO_DUCKDNS_NAME and KINO_DUCKDNS_TOKEN, then run `docker compose up -d`.
 # The Internet box must send ports 80 and 443 to this machine (see the README, « Accès depuis l'extérieur »).
 #

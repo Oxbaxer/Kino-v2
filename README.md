@@ -26,7 +26,7 @@ Lisez-la dans l'ordre et faites chaque étape l'une après l'autre. Ne sautez ri
 3. [Étape 1 — Télécharger Kino](#étape-1--télécharger-kino)
 4. [Étape 2 — Installer Docker](#étape-2--installer-docker)
 5. [Étape 3 — Ranger vos films](#étape-3--ranger-vos-films)
-6. [Étape 4 — Dire à Kino où sont vos films](#étape-4--dire-à-kino-où-sont-vos-films)
+6. [Étape 4 — Préparer Kino](#étape-4--préparer-kino)
 7. [Étape 5 — Démarrer Kino](#étape-5--démarrer-kino)
 8. [Étape 6 — Créer votre compte et ajouter vos films](#étape-6--créer-votre-compte-et-ajouter-vos-films)
 9. [Étape 7 — Regarder vos films](#étape-7--regarder-vos-films)
@@ -151,17 +151,17 @@ Vous pouvez fermer la fenêtre de Docker Desktop : il continue de tourner en arr
 
 ## Étape 3 — Ranger vos films
 
-**Pourquoi :** Kino lit vos films dans **un seul dossier**, qu'on appellera votre **bibliothèque**. À l'intérieur,
-il faut séparer les films et les séries.
+**Pourquoi :** Kino a besoin que les films d'un côté et les séries de l'autre soient dans des dossiers séparés.
 
-1. Choisissez où sera votre bibliothèque. Par exemple sur le disque `D:` si vous en avez un (c'est souvent là
+**C'est déjà le cas ?** Laissez tout où c'est, même sur plusieurs disques, et passez à l'étape 4 : vous montrerez ces
+dossiers à Kino à l'étape 6, en cliquant dessus. Sinon :
+
+1. Choisissez où sera votre **bibliothèque** (le dossier qui contiendra tout). Par exemple sur le disque `D:` si vous en avez un (c'est souvent là
    qu'on garde les gros fichiers), sinon sur `C:`.
 2. Dans l'Explorateur, allez sur ce disque, faites un **clic droit dans un espace vide** › **Nouveau** ›
    **Dossier**, et nommez-le **`Bibliotheque`** (sans accent : c'est plus sûr).
-3. Ouvrez ce dossier `Bibliotheque` et créez-y **deux dossiers**, avec **exactement** ces noms
-   (attention aux majuscules) :
-   - **`Film`** — avec une majuscule
-   - **`serie`** — tout en minuscules, sans accent
+3. Ouvrez ce dossier `Bibliotheque` et créez-y **deux dossiers** : **`Film`** et **`serie`**. Avec ces noms, Kino les reconnaît
+   tout seul.
 4. Déplacez vos films dans `Film` et vos séries dans `serie`, comme ceci :
 
 ```
@@ -202,17 +202,13 @@ D:\Bibliotheque
 > Kino montre alors un seul film, et sur sa fiche un choix **Version** (avec l'image, le son et la taille de
 > chacune) juste sous le bouton **Lecture**. Votre choix est retenu sur chaque appareil.
 
-5. **Notez le chemin de votre bibliothèque**, vous en aurez besoin à l'étape suivante. Pour le connaître : ouvrez
-   le dossier `Bibliotheque` dans l'Explorateur, puis cliquez **une fois** dans la **barre d'adresse** en haut :
-   le chemin s'affiche en texte, par exemple **`D:\Bibliotheque`**.
-
-✅ **C'est réussi si :** votre bibliothèque contient les dossiers `Film` et `serie`, avec vos fichiers dedans.
+✅ **C'est réussi si :** vos films et vos séries sont dans des dossiers séparés.
 
 ---
 
-## Étape 4 — Dire à Kino où sont vos films
+## Étape 4 — Préparer Kino
 
-**Pourquoi :** créer le fichier de réglages de Kino (`.env`) et y indiquer le chemin de votre bibliothèque.
+**Pourquoi :** créer le fichier de réglages de Kino. Une seule commande, rien à écrire dedans.
 
 ### 4.1 Ouvrir PowerShell au bon endroit
 
@@ -225,47 +221,20 @@ D:\Bibliotheque
 
 ### 4.2 Créer le fichier de réglages
 
-1. Copiez cette commande, collez-la dans PowerShell et appuyez sur **Entrée**
-   (elle fait une copie du modèle de réglages, nommée `.env`) :
+Copiez cette commande, collez-la dans PowerShell et appuyez sur **Entrée**
+(elle fait une copie du modèle de réglages, nommée `.env`) :
 
-   ```powershell
-   Copy-Item .env.example .env
-   ```
+```powershell
+Copy-Item .env.example .env
+```
 
-   Rien ne s'affiche : c'est normal, ça veut dire que tout s'est bien passé.
-
-2. Copiez-collez celle-ci et appuyez sur **Entrée**. Elle ouvre le fichier `.env` dans le **Bloc-notes** :
-
-   ```powershell
-   notepad .env
-   ```
-
-### 4.3 Écrire le chemin de votre bibliothèque
-
-1. Dans le Bloc-notes, vers le début du fichier, trouvez la ligne :
-
-   ```
-   KINO_MEDIA=./media
-   ```
-
-2. Remplacez `./media` par le chemin de votre bibliothèque (noté à l'étape 3), **en remplaçant chaque `\` par
-   un `/`**. Par exemple, pour `D:\Bibliotheque`, la ligne devient :
-
-   ```
-   KINO_MEDIA=D:/Bibliotheque
-   ```
-
-   *(Pas d'espace autour du `=`. Ne touchez pas aux autres lignes : celles qui commencent par `#` sont des
-   explications.)*
-
-3. Enregistrez avec **Ctrl + S**, puis fermez le Bloc-notes.
+Rien ne s'affiche : c'est normal, ça veut dire que tout s'est bien passé.
 
 > [!CAUTION]
 > Le fichier `.env` reste **sur votre ordinateur**. Ne l'envoyez **jamais** à personne et ne le publiez nulle
 > part : plus tard, il pourra contenir des clés personnelles (comme des mots de passe).
 
-✅ **C'est réussi si :** en rouvrant le fichier (`notepad .env`), la ligne `KINO_MEDIA=` contient bien votre
-chemin, avec des `/`.
+✅ **C'est réussi si :** rien ne s'affiche en rouge, et une nouvelle ligne `C:\Kino-v2\installation>` vous attend.
 
 ---
 
@@ -311,23 +280,25 @@ montrer où sont vos films. Cela ne se fait **qu'une seule fois**.
    apparaît d'abord, patientez : la page continue toute seule). Cliquez sur **Commencer**.
 2. **Ton compte :** choisissez un **nom** (par exemple votre prénom) et un **mot de passe** (au moins 4 caractères,
    tapé deux fois). **Notez-les bien** : c'est le compte principal, qui peut tout régler. Cliquez sur **Continuer**.
-3. **Tes films et séries :** Kino regarde ce qu'il y a dans votre bibliothèque et propose tout seul un rayon
-   **Films** (pour le dossier `Film`) et un rayon **Séries** (pour le dossier `serie`). Vérifiez la liste à côté de
-   chaque dossier (**Des films**, **Des séries** ou **Ne pas ajouter**), puis cliquez sur **Installer**.
-
-   > *Vous voyez des chemins qui commencent par **`/media`** ? C'est normal : à l'intérieur de Kino, votre
-   > bibliothèque porte toujours ce nom, quel que soit son vrai emplacement. C'est le réglage `KINO_MEDIA` de
-   > l'étape 4 qui fait le lien. Si la liste est vide, vérifiez ce réglage, puis cliquez sur **Regarder à nouveau**.*
-
-4. **On installe :** Kino règle tout en français, crée votre compte et vos rayons. Si une étape échoue, cliquez sur
+3. **Où sont tes films ?** Kino vous les demandera juste après. Cliquez sur **Continuer**.
+4. **On installe :** Kino règle tout en français et crée votre compte. Si une étape échoue, cliquez sur
    **Réessayer** : ce qui est déjà fait n'est pas refait.
-5. **C'est prêt !** Vous êtes connecté. Cliquez sur **Découvrir Kino**. Si aucun film n'est encore trouvé, la page **« Tes films arrivent »**
-   s'affiche et s'ouvre toute seule dès que vos films sont là.
+5. **C'est prêt !** Vous êtes connecté. Cliquez sur **Choisir mes films**, puis sur **Choisir un dossier**.
+6. Une fenêtre montre les disques de l'ordinateur. Ouvrez le bon disque, puis le dossier où sont vos films (par exemple
+   `D:` › `Bibliotheque`), et cliquez sur **Choisir ce dossier**.
+7. Dites ce qu'il contient : **Films** ou **Séries**. S'il contient un dossier `Film` et un dossier `serie`, Kino les a déjà
+   reconnus. Cliquez sur **Ajouter à Kino** : il redémarre (environ une minute) et range vos titres.
+8. Un autre disque ou un autre dossier ? Recommencez avec **Choisir un dossier**. Sinon, cliquez sur **Accueil**, en haut.
+
+> [!NOTE]
+> - Kino ne fait que **lire** ces dossiers : il ne peut ni modifier ni supprimer vos fichiers.
+> - Les dossiers de Windows, les dossiers cachés et le disque `C:` tout entier ne peuvent pas être choisis : c'est voulu.
+> - Les dossiers d'un autre ordinateur ou d'un NAS (lecteurs réseau) n'apparaissent pas dans cette fenêtre.
 
 Kino commence alors à analyser vos films **en arrière-plan** : il cherche les affiches, résumés, acteurs… Cela
 prend de quelques minutes à une heure pour une grosse collection. Vous pouvez déjà passer à l'étape suivante.
 
-✅ **C'est réussi si :** l'écran « C'est prêt ! » s'affiche, puis l'accueil de Kino avec vos rayons Films et Séries.
+✅ **C'est réussi si :** votre dossier apparaît sous **Dossiers que Kino voit**, et vos films arrivent peu à peu sur l'accueil.
 
 ---
 
@@ -451,8 +422,16 @@ quand vous le rallumez. Pour une seule personne, **Administration** › **Utilis
 
 ### Ajouter des films
 
-Déposez simplement les nouveaux fichiers dans `Film` ou `serie`. Kino les trouve tout seul. Pour aller plus vite :
+Déposez simplement les nouveaux fichiers dans vos dossiers de films ou de séries. Kino les trouve tout seul. Pour aller plus vite :
 **Administration** › **Médiathèques** › **Analyser toutes les médiathèques**.
+
+### Ajouter un dossier ou un disque
+
+**Administration** › **Médiathèques** › **Ajouter un dossier de cet ordinateur** › **Choisir un dossier**. Ses films rejoignent
+ceux que vous avez déjà. Kino redémarre pour le voir : faites-le quand personne ne regarde un film. Au même endroit,
+**Retirer** enlève un dossier de Kino, sans toucher à vos fichiers.
+
+Un disque externe a été débranché ? Rebranchez-le, puis redémarrez l'ordinateur de Kino pour qu'il le retrouve.
 
 ### Vérifier que tout va bien
 
@@ -640,7 +619,9 @@ Le VPN se règle dans le fichier `.env`, car il ne lit sa clé qu'au démarrage.
 puis :
 
 1. collez la **clé VPN** juste après **`KINO_VPN_WIREGUARD_KEY=`** ;
-2. allez **tout en bas** du fichier, et ajoutez cette ligne sur une nouvelle ligne :
+2. créez un dossier **nouveau et vide** pour les films téléchargés, par exemple `D:\Kino`, et écrivez son chemin après
+   **`KINO_MEDIA=`**, avec des `/` : `KINO_MEDIA=D:/Kino`. *(Ne changez pas cette ligne si vous l'aviez déjà remplie.)*
+3. allez **tout en bas** du fichier, et ajoutez cette ligne sur une nouvelle ligne :
 
    ```
    COMPOSE_FILE=compose.yaml;compose.downloads.yaml
@@ -648,19 +629,22 @@ puis :
 
    *(Si vous utilisez aussi la carte NVIDIA, écrivez plutôt
    `COMPOSE_FILE=compose.yaml;compose.downloads.yaml;compose.nvidia.yaml`.)*
-3. Enregistrez (**Ctrl + S**), fermez, puis dans PowerShell :
+
+   **Une ligne `COMPOSE_FILE=` existe déjà ?** (Kino l'écrit quand vous ajoutez un dossier.) N'en ajoutez pas une deuxième :
+   écrivez `;compose.downloads.yaml` **au bout** de celle-ci, sans espace.
+4. Enregistrez (**Ctrl + S**), fermez, puis dans PowerShell :
 
    ```powershell
    docker compose up -d
    ```
 
-4. Dans Kino, **Administration** › **Clés et services** : sous **Recherche hors bibliothèque (TMDb)**, cliquez sur
+5. Dans Kino, **Administration** › **Clés et services** : sous **Recherche hors bibliothèque (TMDb)**, cliquez sur
    **Ajouter** et collez la **clé TMDb**. Vérifiez que la **Clé du serveur Kino** est bien là (sinon,
    **Créer automatiquement**).
 
 Docker télécharge et installe les programmes de téléchargement (quelques minutes), puis Kino les règle et les
 relie entre eux **tout seul**. Pour votre information :
-- les fichiers arrivent d'abord dans un dossier `Telechargements` de votre bibliothèque, puis sont rangés
+- les fichiers arrivent d'abord dans un dossier `Telechargements` du dossier choisi ci-dessus, puis sont rangés
   automatiquement dans `Film`, ou dans `serie\<nom de la série>\Saison 01`…, **sans prendre de place en double** ;
 - un téléchargement terminé reste partagé avec les autres pendant **2 jours**, puis il est arrêté et nettoyé
   automatiquement. Le film, lui, reste dans votre bibliothèque. Cette durée se change dans **Administration** ›
@@ -951,9 +935,9 @@ son compte.
 | PowerShell dit qu'il ne trouve pas `.env.example` ou `compose.yaml` | PowerShell n'est pas ouvert dans le bon dossier. Fermez-le et refaites l'étape 4.1 : la ligne doit se terminer par `C:\Kino-v2\installation>`. |
 | Docker répond **The container name "/kino" is already in use** | Une autre installation de Kino (la v1) existe sur cet ordinateur. Rien n'a été abîmé. Suivez [Installer Kino v2 à côté de Kino v1](docs/INSTALLATION.md). |
 | Docker parle de **virtualization** | Voir l'encadré « Virtualization support not detected » de l'étape 2. |
-| Kino s'ouvre mais aucun film n'apparaît | Patientez (l'analyse peut prendre du temps). Sinon, vérifiez la ligne `KINO_MEDIA=` du `.env` (le bon chemin, avec des `/`) et que vos films sont bien dans le dossier `Film`. Après une correction : `docker compose up -d`. |
+| Kino s'ouvre mais aucun film n'apparaît | Patientez (l'analyse peut prendre du temps). Sinon, ouvrez **Administration** › **Médiathèques** › **Ajouter un dossier de cet ordinateur** : votre dossier doit être dans **Dossiers que Kino voit**, avec **Dans : Films** ou **Dans : Séries**. |
 | Un film est mal reconnu (mauvaise affiche) | Renommez le fichier avec le titre exact et l'année entre parenthèses, puis **Administration** › **Médiathèques** › **Analyser toutes les médiathèques**. |
-| L'écran de bienvenue de l'étape 6 n'apparaît plus | Il a été interrompu après la création du compte. Connectez-vous sur `http://localhost:8080`, puis ajoutez les bibliothèques dans **Administration** › **Médiathèques** › **Ajouter une médiathèque**. |
+| L'écran de bienvenue de l'étape 6 n'apparaît plus | Il a été interrompu après la création du compte. Connectez-vous sur `http://localhost:8080`, puis ajoutez vos films dans **Administration** › **Médiathèques** › **Ajouter un dossier de cet ordinateur**. |
 | Un autre écran de la maison n'accède pas à Kino | Vérifiez l'adresse (`ipconfig`, ligne Adresse IPv4), le **`:8080`** à la fin, et que les deux appareils sont sur la même box. Vérifiez aussi que vous avez cliqué sur **Autoriser** dans la fenêtre du pare-feu. |
 | Kino ne s'ouvre pas depuis l'extérieur | Testez bien en 4G/5G, Wi-Fi coupé. Vérifiez les deux redirections (80 et 443) dans la box, et que l'adresse IPv4 de l'ordinateur n'a pas changé (`ipconfig`). Abonnés Free : voir l'encadré « adresse IP fixe V4 full-stack ». Dans PowerShell, `docker logs kino-caddy` et `docker logs kino-duckdns` donnent des indices (`KO` côté DuckDNS = jeton ou nom mal recopié). |
 | Le navigateur parle d'un certificat ou d'une connexion « non sécurisée » | Attendez quelques minutes après le démarrage. Si ça dure, c'est que la box n'envoie pas encore les ports 80 et 443 à l'ordinateur de Kino. |

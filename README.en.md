@@ -13,9 +13,9 @@
 You need Docker. If Kino v1 already runs on the same machine, do not use this: see [docs/INSTALLATION.md](docs/INSTALLATION.md) (French) to try v2 beside it.
 
 1. Download this repository and open its `installation` folder.
-2. Copy `.env.example` to `.env` and set `KINO_MEDIA` to the folder that holds your films and series (forward slashes, for example `D:/Films`).
+2. Copy `.env.example` to `.env`. Nothing to edit.
 3. Run `docker compose up -d`.
-4. Open http://localhost:8080 and follow the first setup.
+4. Open http://localhost:8080 and follow the first setup, then **Choose my films**: pick their folders on any disk. More can be added later in Administration › Libraries.
 
 Optional parts are explained at the top of each file: requests and downloads (`compose.downloads.yaml`), access from outside the home (`compose.remote.yaml`), NVIDIA graphics cards (`compose.nvidia.yaml`). The Android / Android TV app is built with [android-tv/build.sh](android-tv/README.md).
 

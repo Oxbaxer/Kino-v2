@@ -20,6 +20,8 @@ gestion/tv/
 
 # Local media folder of the complete installation
 installation/media/
+# The folders added from Administration › Médiathèques
+installation/compose.dossiers.yaml
 
 # Working notes of the AI agents: on this computer only
 /AGENTS.md

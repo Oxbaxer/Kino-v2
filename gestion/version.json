@@ -1,6 +1,14 @@
 {
-  "version": "2026.12.22.3",
+  "version": "2026.12.22.4",
   "history": [
+    {
+      "version": "2026.12.22.4",
+      "items": [
+        "Ajouter un dossier de films se fait en quelques clics : Administration › Médiathèques › Ajouter un dossier de cet ordinateur. Plus de fichier à modifier.",
+        "Tes films peuvent être sur plusieurs disques : Kino les réunit dans la même médiathèque.",
+        "À la première installation, Kino te demande où sont tes films et s’occupe du reste."
+      ]
+    },
     {
       "version": "2026.12.22.3",
       "items": [

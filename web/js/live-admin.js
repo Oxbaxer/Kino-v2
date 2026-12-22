@@ -1,7 +1,7 @@
 // The mockup owns routing, layout, focus and presentation. Only admin modules are loaded.
 (function(){
   'use strict';
-  const modules='admin-ui admin-dialogs overview libraries users-policy users-invites users settings settings-playback settings-system ratings features keys update-check update programs backup health-checks health requests categories sources downloads'.split(' ');
+  const modules='admin-ui admin-dialogs overview computer-folders libraries users-policy users-invites users settings settings-playback settings-system ratings features keys update-check update programs backup health-checks health requests categories sources downloads'.split(' ');
   const route=hash=>hash.replace(/^#\/admin(?=\/|$)/,'#/serveur');
   const groups={
     'Au quotidien':['overview','health','users','libraries','activity','tasks'],

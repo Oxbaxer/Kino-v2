@@ -6,6 +6,7 @@
 # Turn it on in .env, next to the files already listed there:
 #   COMPOSE_FILE=compose.yaml;compose.downloads.yaml      (Windows; add ;compose.nvidia.yaml if you use it)
 #   COMPOSE_FILE=compose.yaml:compose.downloads.yaml      (Linux / NAS)
+# (one COMPOSE_FILE line only: if Kino already wrote one, when a folder was added, add this file at its end)
 # and fill in the « Téléchargements » part of .env (see .env.example), then run `docker compose up -d`.
 #
 # The admin pages of these programs answer only on this machine (127.0.0.1), never on the network:

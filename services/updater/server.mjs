@@ -12,12 +12,17 @@
 //                  every 12 h, nothing downloaded) and the versions kept aside (programs.mjs)
 //   POST /programs/:key/update   (admin) newer version of that one program, the current one kept aside first
 //   POST /programs/:key/rollback (admin) { to: stamp } back to a version kept aside
+//   GET  /folders (admin) the folders of this computer Kino sees: { main, folders: [{ name, path, target }], run }
+//   GET  /folders/look?path= (admin) the folders inside one (names only, never a file); no path: the disks
+//   POST /folders (admin) { path } gives one more to the server, read-only, and starts it again; { seen } when it already sees it
+//   DELETE /folders/:name (admin) takes one back. What may be given: folders.mjs
 import { hostname } from "node:os";
 import { createServer, request } from "node:http";
 import { existsSync, readFileSync } from "node:fs";
 import { createAdminGate } from "../keys/auth.mjs";
 import { HttpError } from "../keys/lib.mjs";
 import { PROGRAMS, REPO, RUN_NAME, VERSION, demuxLogs, gitHead, planOf, runSpec, runView, splitImage, versionsOf } from "./lib.mjs";
+import { FOLDERS, alreadySeen, entriesOf, foldersSpec, givenOf, isFull, lookName, lookSpec, mayAdd, nameFor, partsOf, pathOf, systemOf, targetOf } from "./folders.mjs";
 import { remoteVersion } from "./registry.mjs";
 import { CHECK_EVERY_MS, ROLLBACK_REPO, checkDue, isNewer, isPinned, isProgram, isStamp, jobEnv, programSpec, programsOf, rollbacksOf } from "./programs.mjs";
 
@@ -31,7 +36,7 @@ const DOCKER_TIMEOUT_MS = 30_000;
 const PULL_TIMEOUT_MS = 10 * 60_000;
 const TAGS_URL = REPO.replace("https://github.com/", "https://api.github.com/repos/") + "/tags?per_page=100";
 const TAGS_MS = 60 * 60_000;
-const BODY_MAX = 1_000;
+const BODY_MAX = 5_000;
 
 const admin = createAdminGate({ kinoUrl: KINO_URL, refused: "Seuls les administrateurs peuvent mettre Kino à jour." });
 
@@ -213,13 +218,89 @@ async function programRoute(req, key, action) {
   return { run: await status() };
 }
 
+// ---------- Folders of this computer ----------
+
+/** The server's own container (its labels say how Kino was last started), and what it is given. */
+async function serverSetup() {
+  const { project } = await currentPlan();
+  const [found] = await dockerJson("GET", `/containers/json?all=1&filters=${q({ label: [`com.docker.compose.project=${project}`, "com.docker.compose.service=kino"] })}`);
+  if (!found) throw new Error("no server container");
+  const inspect = await dockerJson("GET", `/containers/${found.Id}/json`);
+  const labels = inspect.Config.Labels;
+  const dir = labels["com.docker.compose.project.working_dir"];
+  const system = systemOf(dir);
+  return { labels, system, kinoDir: dir.replace(/[\\/]+[^\\/]+[\\/]*$/, ""), given: givenOf(system, inspect) };
+}
+
+/** The names of the folders inside one, or null when it is not there. */
+async function look(system, parts) {
+  if (system === "mac" && !parts.length) return ["Users", "Volumes"];
+  const { Image } = await dockerJson("GET", `/containers/${SELF}/json`);
+  const name = lookName(`${SELF} ${process.hrtime.bigint()}`);
+  await dockerJson("POST", `/containers/create?name=${name}`, lookSpec(system, Image, parts), [201]);
+  try {
+    await dockerJson("POST", `/containers/${name}/start`, undefined, [204]);
+    await dockerJson("POST", `/containers/${name}/wait`);
+    const logs = await docker("GET", `/containers/${name}/logs?stdout=1`);
+    const names = JSON.parse(demuxLogs(logs.body).trim() || "null");
+    return Array.isArray(names) ? names : null;
+  } finally {
+    await docker("DELETE", `/containers/${name}?force=1`).catch(() => {});
+  }
+}
+
+const GONE = "Ce dossier n’est plus là : vérifie que le disque est branché.";
+const NOT_THIS = "Kino ne peut pas prendre ce dossier : choisis plutôt celui où sont rangés tes films.";
+
+async function foldersView() {
+  const { given } = await serverSetup();
+  return { main: given.main, folders: given.folders.map((f) => ({ ...f, target: targetOf(f.name) })), run: await status() };
+}
+
+const applyFolders = (setup, folders) => launch(FOLDERS, () => foldersSpec(planOf(setup.labels), IMAGE, setup.labels, setup.system, folders));
+
+async function foldersRoute(req, url) {
+  const setup = await serverSetup();
+  const { system, given, kinoDir } = setup;
+  if (url.pathname === "/folders/look") {
+    const parts = partsOf(system, url.searchParams.get("path") || "");
+    if (!parts) throw new HttpError(400, NOT_THIS);
+    const names = await look(system, parts);
+    if (!names) throw new HttpError(404, GONE);
+    return { path: parts.length ? pathOf(system, parts) : "", up: parts.length > 1 ? pathOf(system, parts.slice(0, -1)) : "", add: mayAdd(system, parts, kinoDir), entries: entriesOf(system, parts, names, kinoDir) };
+  }
+  if (req.method === "GET") return foldersView();
+  if (req.method === "DELETE") {
+    const name = decodeURIComponent(url.pathname.slice("/folders/".length));
+    const left = given.folders.filter((f) => f.name !== name);
+    if (left.length === given.folders.length) throw new HttpError(404, "Ce dossier n’est pas relié à Kino.");
+    await applyFolders(setup, left);
+    return foldersView();
+  }
+  const parts = partsOf(system, (await readBody(req))?.path);
+  if (!parts?.length) throw new HttpError(400, NOT_THIS);
+  const seen = alreadySeen(system, parts, given);
+  if (!seen && !mayAdd(system, parts, kinoDir)) throw new HttpError(400, NOT_THIS);
+  if (!(await look(system, parts))) throw new HttpError(404, GONE);
+  if (seen) return { seen };
+  if (isFull(given.folders)) throw new HttpError(409, "Kino a déjà 20 dossiers : retires-en un, ou regroupe-les.");
+  const folder = { name: nameFor(parts, given.folders.map((f) => f.name)), path: pathOf(system, parts) };
+  await applyFolders(setup, [...given.folders, folder]);
+  return { target: targetOf(folder.name), run: await status() };
+}
+
+const isFolders = (method, path) => (path === "/folders" ? ["GET", "POST"].includes(method)
+  : path === "/folders/look" ? method === "GET" : method === "DELETE" && /^\/folders\/[^/]+$/.test(path));
+
 async function route(req, url) {
   if (req.method === "GET" && url.pathname === "/health") return { up: true };
   const program = /^\/programs\/([a-z]+)\/(update|rollback)$/.exec(url.pathname);
-  const known = (req.method === "GET" && ["/versions", "/programs"].includes(url.pathname))
+  const folders = isFolders(req.method, url.pathname);
+  const known = folders || (req.method === "GET" && ["/versions", "/programs"].includes(url.pathname))
     || (url.pathname === "/update" && ["GET", "POST"].includes(req.method)) || (req.method === "POST" && program);
   if (!known) throw new HttpError(404, "Adresse inconnue.");
   await admin(req);
+  if (folders) return foldersRoute(req, url);
   if (url.pathname === "/versions") return { versions: await versions() };
   if (url.pathname === "/programs") return { programs: await programsView(), run: await status() };
   if (program) return programRoute(req, program[1], program[2]);

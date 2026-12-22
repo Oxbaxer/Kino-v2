@@ -155,6 +155,12 @@ KinoI18n.add({
   'Prowlarr n’est pas installé sur ce serveur.': 'Prowlarr isn’t installed on this server.',
   'Site inconnu.': 'Unknown site.',
 
+  // Folders of this computer
+  'Ce dossier n’est plus là : vérifie que le disque est branché.': 'This folder is no longer there: check that the disk is plugged in.',
+  'Kino ne peut pas prendre ce dossier : choisis plutôt celui où sont rangés tes films.': 'Kino can’t take this folder: choose the one where your films are kept instead.',
+  'Ce dossier n’est pas relié à Kino.': 'This folder isn’t linked to Kino.',
+  'Kino a déjà {max} dossiers : retires-en un, ou regroupe-les.': 'Kino already has {max} folders: remove one, or group them together.',
+
   // Programs and updates
   'Le serveur : bibliothèque, comptes et lecture.': 'The server: library, accounts and playback.',
   'Trouve et range les films demandés.': 'Finds and files the requested films.',

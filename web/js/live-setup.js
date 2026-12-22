@@ -108,8 +108,8 @@
       }catch(e){trouble(e,folders);return;}
       choices=found.map(f=>({...f,kind:choices?.find(c=>c.path===f.path)?.kind??rules.guessKind(f.name)}));
       if(!choices.length){
-        paint(tr('Aucun dossier trouvé'),tr('Kino ne voit rien dans ta bibliothèque. Vérifie la ligne KINO_MEDIA= du fichier .env, relance Docker, puis regarde à nouveau.'),
-          at(2)+'<div class="account-actions">'+button('look',tr('Regarder à nouveau'),true)+button('install',tr('Continuer sans films'))+button('back',tr('Retour'))+'</div><p>'+tr('Tes films pourront aussi s’ajouter plus tard, dans Serveur › Médiathèques.')+'</p>');
+        paint(tr('Où sont tes films ?'),tr('Tu vas pouvoir les montrer à Kino juste après, en choisissant leur dossier sur cet ordinateur. Terminons d’abord l’installation.'),
+          at(2)+'<div class="account-actions">'+button('install',tr('Continuer'),true)+button('look',tr('Regarder à nouveau'))+button('back',tr('Retour'))+'</div>');
         on('look',folders);
       }else{
         paint(tr('Tes films et séries'),tr('Que contient chaque dossier ? Kino a deviné d’après leur nom. Tout se change plus tard.'),at(2)+
@@ -176,8 +176,8 @@
     function ready(){
       account={name:account.name,password:''};
       const films=choices.some(c=>c.kind);
-      paint(tr('C’est prêt !'),films?tr('Kino analyse tes films en arrière-plan : ils apparaissent petit à petit. Pour une grosse collection, compte une heure.'):tr('Ajoute tes films quand tu veux, dans Serveur › Médiathèques.'),
-        button('go:#/',tr('Découvrir Kino'),true)+'<h2 class="setup-title">'+tr('Ensuite, quand tu veux')+'</h2><ul class="setup-next">'+NEXT.map(([hash,label,why])=>'<li>'+button('go:'+hash,label)+'<small>'+why+'</small></li>').join('')+'</ul><p>'+tr('Pour regarder sur la télé ou le téléphone, ouvre la même adresse sur l’autre écran.')+'</p>');
+      paint(tr('C’est prêt !'),films?tr('Kino analyse tes films en arrière-plan : ils apparaissent petit à petit. Pour une grosse collection, compte une heure.'):tr('Il ne reste qu’à montrer à Kino où sont tes films et tes séries.'),
+        (films?'':button('go:#/serveur/libraries/dossier',tr('Choisir mes films'),true))+button('go:#/',tr('Découvrir Kino'),films)+'<h2 class="setup-title">'+tr('Ensuite, quand tu veux')+'</h2><ul class="setup-next">'+NEXT.map(([hash,label,why])=>'<li>'+button('go:'+hash,label)+'<small>'+why+'</small></li>').join('')+'</ul><p>'+tr('Pour regarder sur la télé ou le téléphone, ouvre la même adresse sur l’autre écran.')+'</p>');
       view.querySelectorAll('[data-act^="go:"]').forEach(b=>b.onclick=()=>{
         history.replaceState(null,'',b.dataset.act.slice(3));
         location.reload();
