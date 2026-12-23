@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 const load=name=>createRequire(import.meta.url)('../web/js/'+name+'.js');
-const {action,tap,volumeAfter}=load('player-input');
+const {action,tap,over,volumeAfter}=load('player-input');
 const {qualities,problem}=load('live-media');
 test('with the controls hidden, arrows move in the film; shown, they move between buttons',()=>{
   assert.equal(action('ArrowLeft',true),'rw');
@@ -25,6 +25,13 @@ test('the keys of a remote and the letters work in both cases',()=>{
     assert.equal(action('a',idle),'sheet');
   }
   assert.equal(action('z',false),null);
+});
+test('a video that stops just before its announced length is over, so the next episode starts',()=>{
+  const media=(ended,casting=false)=>({video:{ended},casting:()=>casting});
+  assert.equal(over({media:media(true),pos:1499.7,dur:1500}),true);
+  assert.equal(over({media:media(false),pos:1500.2,dur:1500}),false);
+  assert.equal(over({media:media(false,true),pos:1500,dur:1500}),true);
+  assert.equal(over({pos:10,dur:10}),true);
 });
 test('two quick taps on one side jump; one tap only shows or hides the controls',()=>{
   const first=tap(null,{at:1000,x:50,width:300});

@@ -1,5 +1,5 @@
 // What a key, a finger or the volume control asks of the player. The rules are pure; the volume is kept on this device.
-// API: window.KinoPlayerInput = { action, tap, volumeAfter, volume, buttonHTML }
+// API: window.KinoPlayerInput = { action, tap, over, volumeAfter, volume, buttonHTML }
 (function(){
   'use strict';
   const JUMP_S=10,DOUBLE_MS=300;
@@ -14,11 +14,13 @@
     const jump=last&&side&&last.side===side&&at-last.at<DOUBLE_MS?side*JUMP_S:0;
     return {at,side,jump};
   }
+  /** The film is over. A video often stops a little before the length its file announces: only the video knows. */
+  const over=({media,pos,dur})=>media&&!media.casting()?media.video.ended:pos>=dur;
   function volumeAfter({level},by){
     const next=Math.round(Math.min(1,Math.max(0,level+by))*100)/100;
     return {level:next,muted:next===0};
   }
-  if(typeof window==='undefined'){module.exports={action,tap,volumeAfter};return;}
+  if(typeof window==='undefined'){module.exports={action,tap,over,volumeAfter};return;}
   const KEY='kino2.volume';
   let now={level:1,muted:false};
   try{
@@ -48,5 +50,5 @@
     paint(root,video);
     return now.muted?tr('Son coupé'):tr('Volume {x} %',{x:Math.round(now.level*100)});
   }
-  window.KinoPlayerInput={action,tap,volumeAfter,volume,buttonHTML};
+  window.KinoPlayerInput={action,tap,over,volumeAfter,volume,buttonHTML};
 })();

@@ -1,6 +1,12 @@
 {
-  "version": "2026.12.23.3",
+  "version": "2026.12.23.4",
   "history": [
+    {
+      "version": "2026.12.23.4",
+      "items": [
+        "Les épisodes s’enchaînent de nouveau tout seuls : le suivant démarre dès que la vidéo se termine, même un peu avant la durée annoncée."
+      ]
+    },
     {
       "version": "2026.12.23.3",
       "items": [

@@ -146,7 +146,7 @@
     }else if(state.media){
       const v=state.media.video;
       state.pos=v.readyState?v.currentTime:state.pos;
-      state.playing=!v.paused||v.ended&&!!state.after;
+      state.playing=!v.paused;
     }else if (state.playing) state.pos = Math.min(state.dur, state.pos + (now - state.last) / 1000);
     state.last = now;
     if (state.corner && ended() && !(state.after && window.KinoPrefs.read().autoNext)) { close(); return; }   // over: the corner is given back
@@ -160,7 +160,8 @@
       wake();
       root.querySelector('[data-p="watch"]').focus({ preventScroll: true });
     }
-    if (state.playing && state.after && state.pos >= state.dur) {
+    if (state.media) chain();
+    else if (state.playing && state.after && state.pos >= state.dur) {
       if (window.KinoPrefs.read().autoNext) return playNext();
       if (state.playing) { state.playing = false; wake(); }   // the profile chooses: stop at the end, the card stays
     }
@@ -306,7 +307,12 @@
   // ---------- « Réduire »: the film in a corner, the page usable again ----------
   /** A film or an episode watched here, alone, on a computer or a phone. */
   const canCorner = () => !state.trailer && !state.extra && !state.together && !state.sync && document.documentElement.dataset.screen !== 'tv';
-  const ended = () => (state.media && !state.media.casting() ? state.media.video.ended : state.pos >= state.dur);
+  const ended = () => I.over(state);
+
+  /** An episode of the server is over: the next one starts, or the player waits for a choice. */
+  function chain() {
+    if (state?.media && state.after && !state.media.casting() && ended() && window.KinoPrefs.read().autoNext) playNext();
+  }
 
   /** Everything but the player: out of reach while it fills the screen. */
   function hold(on) {
@@ -412,8 +418,8 @@
   function paintUpNext() {
     const card = root.querySelector('.upnext');
     if (!card) return;
-    const left = Math.ceil(state.dur - state.pos);
-    const atEnd = state.pos >= state.dur;
+    const left = Math.max(0, Math.ceil(state.dur - state.pos));
+    const atEnd = ended();
     const show = left <= UP_NEXT_S && (state.playing || atEnd);
     if (card.hidden === show) { card.hidden = !show; if (show) wake(); }
     if (show) card.querySelector('.upnext-count').textContent = window.KinoPrefs.read().autoNext ? tr('Dans {left} s',{left}) : (atEnd ? tr('À toi de choisir') : tr('Encore {left} s',{left}));
@@ -575,7 +581,10 @@
     state.corner = Boolean(opts.corner);
     root.classList.toggle('is-corner', state.corner);
     root.innerHTML = html(t, ep, after, together);
-    if(t.live)state.media=window.KinoLiveMedia.mount(root,state,wake,render);
+    if(t.live){
+      state.media=window.KinoLiveMedia.mount(root,state,wake,render);
+      state.media.video.addEventListener('ended',chain);   // frames stop in a hidden tab, not this
+    }
     root.hidden = false;
     I.volume(root, state.media?.video);
     bind();
