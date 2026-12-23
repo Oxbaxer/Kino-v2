@@ -17,6 +17,10 @@ services:
       - "${KINO_PORT:-8096}:8096"
     environment:
       TZ: ${TZ:-Europe/Paris}
+      # Memory given back sooner once a big task is over (measured: about a quarter less kept, same speed)
+      MALLOC_CONF: narenas:4,dirty_decay_ms:2000,muzzy_decay_ms:0,background_thread:true
+      DOTNET_GCConserveMemory: "7"
+      DOTNET_GCgen0size: "0x1000000"
     volumes:
       # Server settings, users and library database (Docker volume: safe for SQLite on every OS)
       - kino-config:/config
@@ -30,6 +34,8 @@ services:
     image: nginx:${KINO_WEB_NGINX_VERSION:-1.29-alpine}
     container_name: kino-web
     restart: unless-stopped
+    # Two workers are plenty for a home; by default there is one per processor core, each with its own memory
+    command: ["sh", "-c", "sed -i 's/^worker_processes.*/worker_processes 2;/' /etc/nginx/nginx.conf && exec nginx -g 'daemon off;'"]
     ports:
       - "${KINO_WEB_PORT:-8080}:80"
     volumes:
@@ -106,6 +112,8 @@ services:
       KINO_URL: http://kino:8096
       KINO_API_KEY: ${KINO_API_KEY:-}
       BACKUP_DIR: /data
+      # The folder chosen in Administration › Sauvegarde for copies on another disk; empty: none
+      BACKUP_COPY: ${KINO_BACKUP_COPY:-}
     volumes:
       - ../services/backup:/app:ro
       - kino-backup:/data
@@ -114,6 +122,7 @@ services:
       - kino-keys:/kino-keys:ro
       # The server's settings folder: only its data/backups/*.zip made by this service are ever deleted
       - kino-config:/kino-config
+      - ${KINO_BACKUP_COPY:-kino-backup}:/copies
 
   # Removes what video conversions leave behind once nothing touched them for 2 hours (a device that went
   # to sleep never says « stop »; the server itself waits a whole day). Only that folder is touched.

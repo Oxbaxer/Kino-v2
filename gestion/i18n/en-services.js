@@ -20,6 +20,11 @@ KinoI18n.add({
   'Réservé à l’administrateur.': 'For administrators only.',
 
   // Backups and cleanup
+  'Le disque des copies n’est pas branché, ou le dossier des copies a été supprimé.': 'The disk for the copies isn’t plugged in, or the copies’ folder was deleted.',
+  'Il n’y a plus assez de place sur le disque des copies.': 'There isn’t enough room left on the disk for the copies.',
+  'Kino n’a pas pu écrire dans le dossier des copies.': 'Kino couldn’t write to the copies’ folder.',
+  'Cette sauvegarde n’est plus dans le dossier des copies.': 'This backup is no longer in the copies’ folder.',
+  'Kino ne peut pas utiliser ce dossier pour les copies : choisis-en un autre.': 'Kino can’t use this folder for the copies: choose another.',
   'Seuls les administrateurs règlent les sauvegardes.': 'Only administrators can set up backups.',
   'Réglages illisibles.': 'Unreadable settings.',
   'Choisis si la sauvegarde automatique est activée.': 'Choose whether automatic backup is on.',

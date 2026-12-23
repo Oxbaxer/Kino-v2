@@ -152,8 +152,19 @@
           const now=await server.api('/System/Configuration/encoding');
           await server.api('/System/Configuration/encoding',{method:'POST',body:{...now,...rules.LIGHT_ENCODING}});
         }],
-        ['scan',tr('Le début de l’analyse de tes films'),()=>server.api('/Library/Refresh',{method:'POST'}).catch(()=>null)]   // the server also scans by itself
+        ['memory',tr('Peu de mémoire pour préparer les affiches'),async()=>{   // counts from the server's next start
+          const now=await server.api('/System/Configuration');
+          await server.api('/System/Configuration',{method:'POST',body:{...now,ParallelImageEncodingLimit:rules.IMAGES_AT_ONCE}});
+        }],
+        ['scan',tr('Le début de l’analyse de tes films'),()=>server.api('/Library/Refresh',{method:'POST'}).catch(()=>null)],   // the server also scans by itself
+        ['backups',tr('Une sauvegarde automatique chaque semaine'),weekly]
       ];
+    }
+    /** Backups on from the first day. Not worth stopping the installation: État du serveur says when there is none. */
+    async function weekly(){
+      const ask=(url,method,body)=>fetch(url,{method,headers:{'Content-Type':'application/json','X-Kino-Token':server.current()?.token||''},body:JSON.stringify(body)}).catch(()=>null);
+      await ask('/keys-api/keys/kino/create','POST',{});
+      await ask('/backup-api/backup','PUT',{enabled:true});
     }
     async function install(){
       const steps=work();

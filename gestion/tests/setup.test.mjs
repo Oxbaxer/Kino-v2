@@ -43,6 +43,10 @@ test('the account needs a name, a password long enough, typed twice the same', (
   assert.equal(checkAccount({ name: 'Camille', password: 'abcd', again: 'abcd' }), '');
 });
 
+test('a new server prepares few posters at once: without a limit, a page of new ones takes over 1 GB of memory', () => {
+  assert.equal(globalThis.KinoSetup.IMAGES_AT_ONCE, 4);
+});
+
 test('a new server keeps only a minute of conversion ahead and behind', () => {
   assert.deepEqual({ ...globalThis.KinoSetup.LIGHT_ENCODING }, { EnableThrottling: true, ThrottleDelaySeconds: 60, EnableSegmentDeletion: true, SegmentKeepSeconds: 60 });
 });

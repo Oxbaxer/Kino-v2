@@ -464,15 +464,21 @@ perdu, pour tout le monde.
 
 **Sans y penser :** sur la même page, la carte **Sauvegarde automatique** fait une sauvegarde toute seule, la
 nuit, **chaque nuit**, **chaque semaine** ou **chaque mois**, et ne garde que les plus récentes (par exemple les
-4 dernières). Allumez **Sauvegarder automatiquement**, choisissez, puis **Enregistrer**. Elle a besoin de la clé
-du serveur (un clic dans **Clés et services**). Si l'ordinateur était éteint la nuit prévue, la sauvegarde se fait
+4 dernières). Elle est allumée dès l'installation, une fois par semaine ; si votre Kino est plus ancien, allumez
+**Sauvegarder automatiquement**, choisissez, puis **Enregistrer**. Si l'ordinateur était éteint la nuit prévue, la sauvegarde se fait
 peu après son allumage. Les sauvegardes que vous faites vous-même ne sont jamais effacées. Si une sauvegarde
 automatique échoue, **État du serveur** vous le signale.
 
+**Une copie sur un autre disque :** les sauvegardes sont sur le même disque que Kino, et disparaîtraient avec lui. Sur la
+même page, dans **Garder une copie ailleurs**, cliquez sur **Choisir un dossier** et prenez-en un sur un autre disque
+(un disque externe, par exemple). Kino y crée le dossier « Kino-Sauvegardes » et y copie chaque sauvegarde tout seul. Si
+le disque n'est plus branché, **État du serveur** vous le dit.
+
+**Tout remettre dans un Kino neuf :** choisissez le même dossier sur la page **Sauvegarde** du nouveau Kino. Vos anciennes
+sauvegardes apparaissent : cliquez sur **Reprendre**, puis sur **Revenir à cette sauvegarde**.
+
 > [!TIP]
-> Les sauvegardes restent sur le même disque que Kino. Pour en garder une copie ailleurs (disque externe, autre
-> ordinateur), la page **Sauvegarde** donne la commande à lancer, avec un bouton **Copier**. Les clés de la page
-> **Clés et services** ne sont pas sauvegardées : gardez-les de votre côté.
+> Les clés de la page **Clés et services** ne sont pas sauvegardées : gardez-les de votre côté.
 
 ### Mettre Kino à jour
 

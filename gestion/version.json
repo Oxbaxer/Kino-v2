@@ -1,6 +1,15 @@
 {
-  "version": "2026.12.23.8",
+  "version": "2026.12.23.9",
   "history": [
+    {
+      "version": "2026.12.23.9",
+      "items": [
+        "Tes sauvegardes à l'abri : dans Administration › Sauvegarde, choisis un dossier sur un autre disque, et Kino y copie chaque sauvegarde tout seul. Plus de commande à taper.",
+        "Un Kino tout neuf peut reprendre ces copies et retrouver tes comptes, tes réglages et ce que chacun a vu.",
+        "Le serveur prend moins de mémoire, surtout quand une page affiche beaucoup de nouvelles affiches. Si ton Kino est déjà installé, mets 4 à « Affiches préparées en même temps » dans Administration › Général › Options avancées, puis redémarre le serveur.",
+        "La sauvegarde automatique est allumée dès l'installation. Si ton Kino est déjà installé, allume-la sur la même page."
+      ]
+    },
     {
       "version": "2026.12.23.8",
       "items": [

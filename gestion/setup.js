@@ -7,7 +7,7 @@
 //   /Library/VirtualFolders (admin/libraries.js createForCategory), POST /Startup/RemoteAccess, POST /Startup/Complete,
 //   then the normal sign-in, and POST /Library/Refresh.
 // The pure part (guessKind, libraryPlan, checkAccount) works without a page, for the tests.
-// API: window.KinoSetup = { guessKind, libraryPlan, checkAccount, LIGHT_ENCODING, render }.
+// API: window.KinoSetup = { guessKind, libraryPlan, checkAccount, LIGHT_ENCODING, IMAGES_AT_ONCE, render }.
 (function (root) {
   'use strict';
 
@@ -21,6 +21,9 @@
   // Video conversions: one minute ahead, one minute kept behind, so a viewer takes about 80 MB of disk
   // instead of a quarter of an hour of film (the server's own defaults).
   const LIGHT_ENCODING = Object.freeze({ EnableThrottling: true, ThrottleDelaySeconds: 60, EnableSegmentDeletion: true, SegmentKeepSeconds: 60 });
+
+  // Posters prepared at the same time: one per processor core by default, which can take over 1 GB of memory when a page opens.
+  const IMAGES_AT_ONCE = 4;
 
   /** The kind a folder name suggests: 'movies', 'tvshows', or '' (not added unless chosen). */
   function guessKind(name) {
@@ -49,7 +52,7 @@
     return '';
   }
 
-  const pure = { guessKind, libraryPlan, checkAccount, LIGHT_ENCODING };
+  const pure = { guessKind, libraryPlan, checkAccount, LIGHT_ENCODING, IMAGES_AT_ONCE };
   if (typeof document === 'undefined') { root.KinoSetup = pure; return; }
 
   // ---------- The screens ----------

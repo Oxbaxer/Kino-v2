@@ -211,6 +211,7 @@
     const title = t('Sauvegarde');
     const to = go(t('Faire une sauvegarde'), '#/admin/backup');
     if (auto?.lastError) return check('backup', title, 'warn', t('La sauvegarde automatique a échoué : {error}', { error: auto.lastError }), go(t('Voir la sauvegarde'), '#/admin/backup'));
+    if (auto?.copy?.error) return check('backup', title, 'warn', t('Les sauvegardes ne sont plus copiées ailleurs : {error}', { error: auto.copy.error }), go(t('Voir la sauvegarde'), '#/admin/backup'));
     if (!Array.isArray(list)) return check('backup', title, 'unknown', t('Le serveur ne dit pas s’il a des sauvegardes.'));
     const times = list.map((b) => Date.parse(b?.DateCreated)).filter(Number.isFinite);
     if (!times.length) return check('backup', title, 'warn', t('Aucune sauvegarde pour l’instant : en cas de souci, comptes et réglages seraient perdus.'), to);

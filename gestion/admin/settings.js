@@ -255,7 +255,8 @@
     const fields = ui.toggle({ id: 'slowWarning', label: t('Signaler les réponses lentes'), hint: t('Note dans le journal les requêtes qui traînent : utile pour comprendre un serveur qui rame.'), checked: !!config.EnableSlowResponseWarning })
       + ui.field({ id: 'slowThreshold', label: t('Seuil de lenteur (millisecondes)'), hint: t('Au-delà de cette durée, une réponse est jugée lente. 500 est une bonne valeur.'), type: 'number', value: config.SlowResponseThresholdMs ?? 500, min: SLOW_MS_MIN, max: 60000 })
       + ui.field({ id: 'scanConcurrency', label: t('Analyses de bibliothèque en parallèle'), hint: t('0 = automatique. Plus haut va plus vite mais sollicite davantage le disque et le processeur.'), type: 'number', value: config.LibraryScanFanoutConcurrency ?? 0, min: 0, max: CONCURRENCY_MAX })
-      + ui.field({ id: 'refreshConcurrency', label: t('Mises à jour de fiches en parallèle'), hint: t('0 = automatique. Nombre de films dont les fiches sont actualisées en même temps.'), type: 'number', value: config.LibraryMetadataRefreshConcurrency ?? 0, min: 0, max: CONCURRENCY_MAX });
+      + ui.field({ id: 'refreshConcurrency', label: t('Mises à jour de fiches en parallèle'), hint: t('0 = automatique. Nombre de films dont les fiches sont actualisées en même temps.'), type: 'number', value: config.LibraryMetadataRefreshConcurrency ?? 0, min: 0, max: CONCURRENCY_MAX })
+      + ui.field({ id: 'imageConcurrency', label: t('Affiches préparées en même temps'), hint: t('4 est une bonne valeur. Plus haut, les nouvelles affiches arrivent un peu plus vite, mais le serveur peut prendre plus de 1 Go de mémoire. 0 = sans limite. Compte à partir du prochain démarrage du serveur.'), type: 'number', value: config.ParallelImageEncodingLimit ?? 0, min: 0, max: CONCURRENCY_MAX });
     return ui.card({ title: t('Pour aller plus loin'), body: advanced(paths + fields) });
   }
 
@@ -272,6 +273,7 @@
       SlowResponseThresholdMs: checkInteger(values.slowThreshold, { label: t('Seuil de lenteur'), min: SLOW_MS_MIN, max: 60000 }),
       LibraryScanFanoutConcurrency: checkInteger(values.scanConcurrency, { label: t('Analyses en parallèle'), min: 0, max: CONCURRENCY_MAX }),
       LibraryMetadataRefreshConcurrency: checkInteger(values.refreshConcurrency, { label: t('Mises à jour en parallèle'), min: 0, max: CONCURRENCY_MAX }),
+      ParallelImageEncodingLimit: checkInteger(values.imageConcurrency, { label: t('Affiches en même temps'), min: 0, max: CONCURRENCY_MAX }),
       RemoteClientBitrateLimit: checkInteger(values.remoteBitrate, { label: t('Débit hors de la maison'), min: 0, max: REMOTE_MBIT_MAX }) * MBIT,
     };
   }

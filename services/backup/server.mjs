@@ -4,6 +4,8 @@
 //   GET /health
 //   GET /backup        (admin) settings, next and last backup, whether the server key is there
 //   PUT /backup {enabled, every, keep} (admin)
+//   POST /backup/copy {accept} (admin) copies the backups to the owner's other disk now (copies.mjs)
+//   POST /backup/bring {name} (admin) takes a copy back among the server's backups
 // Needs the server key (KINO_API_KEY in .env, or created in Administration › Clés et services).
 // The server's backups folder is reached through the kino-config volume, mounted at /kino-config, only to
 // delete the automatic backups that are no longer kept.
@@ -13,6 +15,7 @@ import path from "node:path";
 import { createReader, effectiveEnv } from "../keys/stored.mjs";
 import { createAdminGate } from "../keys/auth.mjs";
 import { HttpError } from "../keys/lib.mjs";
+import { createCopier } from "./copies.mjs";
 import { adoptable, backupView, failureMessage, isDue, localFile, parseSettings, settingsOf, toPrune } from "./lib.mjs";
 
 const PORT = Number(process.env.BACKUP_PORT) || 8092;
@@ -23,10 +26,16 @@ const CHECK_EVERY_MS = 10 * 60_000;
 const CREATE_TIMEOUT_MS = 60 * 60_000;   // a big library can take a while: the server answers only at the end
 const HTTP_TIMEOUT_MS = 30_000;
 const BODY_MAX = 4_096;
+const COPY_WAIT_MS = 20_000;             // then the page is answered while the copy goes on
 
 const readKeys = createReader();
 const serverKey = () => effectiveEnv(process.env, readKeys()).KINO_API_KEY || "";
 const admin = createAdminGate({ kinoUrl: KINO_URL, refused: "Seuls les administrateurs règlent les sauvegardes." });
+
+const copier = createCopier({
+  source: process.env.BACKUP_COPY || "", here: path.join(MOUNT_ROOT, "data", "backups"),
+  there: process.env.BACKUP_COPY_MOUNT || "/copies", file: path.join(path.dirname(STATE_FILE), "copies.json"),
+});
 
 // ---------- State: one JSON file, written whole, one write at a time ----------
 
@@ -137,6 +146,7 @@ async function prune(made, keep) {
       }
     }
   }
+  await copier.drop([...gone]).catch(() => {});
   return { kept: made.filter((m) => !gone.has(m.name)), stuck };
 }
 
@@ -161,6 +171,7 @@ async function run() {
       made = [...state.made, ...missed];
     }
     await finish(made, attempt);
+    copier.sync({ all: true });
   } catch (err) {
     await save({ ...state, lastAttempt: attempt, lastError: err.message, pending: false }).catch(() => {});
     console.error(`backup: failed (${err.message})`);
@@ -185,7 +196,9 @@ async function recover() {
 }
 
 function tick() {
-  if (!running && isDue(settingsOf(state.settings), state, Date.now())) run();
+  if (running) return;
+  if (isDue(settingsOf(state.settings), state, Date.now())) run();
+  else copier.sync();
 }
 
 // ---------- HTTP ----------
@@ -201,12 +214,21 @@ async function readJson(req) {
   try { return JSON.parse(Buffer.concat(chunks).toString("utf8") || "null"); } catch { throw new HttpError(400, "Demande illisible."); }
 }
 
-const view = () => backupView(settingsOf(state.settings), state, Date.now(), { keyReady: Boolean(serverKey()) });
+const view = async () => ({ ...backupView(settingsOf(state.settings), state, Date.now(), { keyReady: Boolean(serverKey()) }), copy: await copier.view() });
 
 async function route(req, url) {
   if (req.method === "GET" && url.pathname === "/health") return { up: true };
-  if (url.pathname !== "/backup") throw new HttpError(404, "Adresse inconnue.");
+  const action = req.method === "POST" ? /^\/backup\/(copy|bring)$/.exec(url.pathname)?.[1] : null;
+  if (url.pathname !== "/backup" && !action) throw new HttpError(404, "Adresse inconnue.");
   await admin(req);
+  if (action) {
+    const body = await readJson(req);
+    const work = action === "bring" ? copier.bring(body?.name) : copier.sync({ all: !running, accept: body?.accept === true });
+    let timer;
+    await Promise.race([work, new Promise((resolve) => { timer = setTimeout(resolve, COPY_WAIT_MS); })]).finally(() => clearTimeout(timer));
+    work.catch(() => {});
+    return view();
+  }
   if (req.method === "GET") return view();
   if (req.method === "PUT") {
     const prev = settingsOf(state.settings);

@@ -229,7 +229,7 @@ export function runView(inspect, logs) {
   const target = inspect.Config?.Labels?.["kino.version"];
   const base = {
     step: steps.pop() || null, startedAt: date(s.StartedAt), finishedAt: s.Running ? null : date(s.FinishedAt),
-    target: VERSION.test(target || "") || target === PROGRAMS || target === FOLDERS || OPTION_TARGET.test(target || "") || PROGRAM_TARGET.test(target || "") ? target : "latest",
+    target: VERSION.test(target || "") || target === PROGRAMS || target === FOLDERS || target === "backup-copy" || OPTION_TARGET.test(target || "") || PROGRAM_TARGET.test(target || "") ? target : "latest",
     same,
   };
   if (s.Running) return { state: "running", reason: null, ...base };

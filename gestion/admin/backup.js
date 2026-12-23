@@ -1,8 +1,8 @@
 // Kino administration: « Sauvegarde », the server's own backups (GET /Backup, POST /Backup/Create,
 // POST /Backup/Restore). A backup holds the accounts, the settings, what was watched and the journal (the
 // database), optionally the posters and summaries. Going back to one restarts the server, so the page waits for
-// it to answer again. The backups sit on the same disk as Kino: the last card gives the command that copies
-// them elsewhere. Health (health-checks.js `backup`) reminds the owner when there is none or the newest is old.
+// it to answer again. The backups sit on the same disk as Kino: « Garder une copie ailleurs » copies each of them in a folder
+// of another disk (services/backup/copies.mjs), and takes one back from there. Health (health-checks.js `backup`) reminds the owner when there is none or the newest is old.
 // « Sauvegarde automatique » talks to services/backup (at /backup-api/), which makes one every day, week or
 // month at night and keeps only its newest few.
 (function () {
@@ -22,6 +22,8 @@
   const EVERY = [{ value: 'day', label: t('Chaque nuit') }, { value: 'week', label: t('Chaque semaine') }, { value: 'month', label: t('Chaque mois') }];
   const KEEP = [2, 4, 8, 12];
   const SOON_MS = 60000;
+  const JOB_POLL_MS = 3000;         // the services accept 30 calls a minute
+  const JOB_WAIT_MS = 3 * 60000;
 
   const fileName = (path) => String(path || '').split(/[\\/]/).pop();
   const whenOf = (b) => {
@@ -64,7 +66,32 @@
     });
   }
 
-  function elsewhereCard(ui) {
+  /** The copies on another disk; the commands of before when this Kino's services do not know how yet. */
+  function elsewhereCard(ui, copy) {
+    if (!copy) return commandsCard(ui);
+    const why = t('Les sauvegardes restent sur le même disque que Kino : s’il tombe en panne, elles disparaissent avec lui. Choisis un dossier sur un autre disque, par exemple un disque externe : Kino y copie chaque sauvegarde, tout seul.');
+    const keys = `<p class="adm-hint">${t('Les clés saisies dans « Clés et services » ne font pas partie de la sauvegarde : garde-les de ton côté.')}</p>`;
+    if (!copy.path) {
+      return ui.card({
+        title: t('Garder une copie ailleurs'), intro: why, body: keys,
+        footer: ui.button({ label: t('Choisir un dossier'), action: 'copy-pick', variant: 'primary' }),
+      });
+    }
+    const state = copy.error ? `<p class="form-error" role="alert">${ui.esc(copy.error)}</p>`
+      : copy.busy ? `<p>${ui.badge(t('Copie en cours…'))}</p>`
+        : `<p>${ui.badge(t('À jour'), 'good')}${dateOf(copy.lastAt) ? ` <span class="small muted">${t('Vérifié le {date}.', { date: ui.esc(dateOf(copy.lastAt)) })}</span>` : ''}</p>`;
+    const back = copy.elsewhere.map((f) => `<li class="adm-backup-row"><span class="adm-backup-text"><strong>${ui.esc(dateOf(f.at))}</strong></span>
+        <button class="btn adm-btn adm-btn--ghost" type="button" data-bring="${ui.esc(f.name)}">${t('Reprendre|copie')}</button></li>`).join('');
+    return ui.card({
+      title: t('Garder une copie ailleurs'),
+      intro: t('Kino copie chaque sauvegarde dans ce dossier, tout seul.'),
+      body: `<p><strong>${ui.esc(/^[A-Z]:/.test(copy.path) ? copy.path.replace(/\//g, '\\') : copy.path)}</strong></p>${state}
+        ${back ? `<h3>${t('Seulement dans ce dossier')}</h3><p class="adm-hint">${t('Ces sauvegardes ne sont plus dans Kino, ou viennent d’une autre installation. « Reprendre » en remet une dans la liste au-dessus : tu pourras alors y revenir.')}</p><ul class="adm-backup-list">${back}</ul>` : ''}${keys}`,
+      footer: ui.button({ label: t('Copier maintenant'), action: 'copy-now' }) + ui.button({ label: t('Changer de dossier'), action: 'copy-pick' }) + ui.button({ label: t('Ne plus copier'), action: 'copy-off', variant: 'danger' }),
+    });
+  }
+
+  function commandsCard(ui) {
     return ui.card({
       title: t('Garder une copie ailleurs'),
       intro: t('Les sauvegardes restent sur le même disque que Kino : si ce disque tombe en panne, elles disparaissent avec lui. De temps en temps, copie-les sur un disque externe ou un autre ordinateur.'),
@@ -78,11 +105,11 @@
     });
   }
 
-  /** A call to the automatic backups service; null when it is not installed or not started yet. */
-  async function autoCall(method, body) {
+  /** A call to the automatic backups service (or another of Kino's); null when it is not installed or not started yet. */
+  async function autoCall(method, body, url = AUTO) {
     let res;
     try {
-      res = await fetch(AUTO, {
+      res = await fetch(url, {
         method,
         headers: { 'X-Kino-Token': window.KinoServer.current()?.token || '', ...(body ? { 'Content-Type': 'application/json' } : {}) },
         body: body ? JSON.stringify(body) : undefined,
@@ -125,11 +152,10 @@
     }
     const { settings } = auto;
     const keep = KEEP.includes(settings.keep) ? KEEP : [...KEEP, settings.keep].sort((a, b) => a - b);
-    const noKey = auto.keyReady ? '' : `<p class="form-error" role="alert">${t('Il manque la clé du serveur : crée-la en un clic dans {link}, sinon la sauvegarde automatique ne peut pas se faire.', { link: `<a href="#/admin/keys">${t('Clés et services')}</a>` })}</p>`;
     return ui.card({
       title: t('Sauvegarde automatique'),
       intro: t('Kino fait une sauvegarde tout seul, la nuit, et ne garde que les plus récentes. Celles que tu fais toi-même ne sont jamais effacées.'),
-      body: `${noKey}${ui.toggle({ id: 'auto-enabled', label: t('Sauvegarder automatiquement'), checked: settings.enabled })}
+      body: `${ui.toggle({ id: 'auto-enabled', label: t('Sauvegarder automatiquement'), checked: settings.enabled })}
         <div class="adm-backup-auto-fields">${ui.select({ id: 'auto-every', label: t('Quand'), value: settings.every, options: EVERY })}
         ${ui.select({ id: 'auto-keep', label: t('En garder'), value: settings.keep, options: keep.map((count) => ({ value: count, label: t('Les {n} dernières', { n: count }) })) })}</div>
         <div class="adm-backup-auto-status" aria-live="polite">${autoStatus(ui, auto)}</div>`,
@@ -146,6 +172,8 @@
     };
     button.disabled = true;
     try {
+      // Backups made without anyone there need the server's key: Kino makes its own.
+      if (body.enabled && (await autoCall('GET'))?.keyReady === false) await autoCall('POST', {}, '/keys-api/keys/kino/create');
       const auto = await autoCall('PUT', body);
       if (!auto) throw new Error(t('Le service de sauvegarde ne répond pas.'));
       ui.toast(auto.settings.enabled ? t('Sauvegarde automatique enregistrée.') : t('Sauvegarde automatique arrêtée.'), 'good');
@@ -158,6 +186,52 @@
     } finally {
       button.disabled = false;
     }
+  }
+
+  /** Tells the updater which folder gets the copies (null: none any more), and waits for the backup service to be back with it. */
+  async function setCopies(view, ctx, path) {
+    const { ui } = ctx;
+    view.innerHTML = `<div class="adm-backup">${ui.header({ title: t('Sauvegarde') })}${ui.card({ title: t('Un instant…'), body: `<p role="status">${t('Kino prépare les copies. Personne n’est interrompu.')}</p>` })}</div>`;
+    if (!(await autoCall('PUT', { path }, '/update-api/backup-copy'))) throw new Error(t('Le service de mise à jour ne répond pas. Réessaie dans un instant.'));
+    const end = Date.now() + JOB_WAIT_MS;
+    while (ctx.isCurrent() && Date.now() < end) {
+      await pause(JOB_POLL_MS);
+      const run = (await autoCall('GET', undefined, '/update-api/update').catch(() => null))?.run;
+      if (!run || run.state === 'running') continue;
+      if (run.state === 'failed') throw new Error(t('Kino n’a pas pu utiliser ce dossier. Rien n’a changé.'));
+      const now = await autoCall('GET').catch(() => null);
+      if (!now || Boolean(now.copy?.path) !== Boolean(path)) continue;
+      return path ? (await autoCall('POST', { accept: true }, `${AUTO}/copy`))?.copy : now.copy;
+    }
+    if (ctx.isCurrent()) throw new Error(t('Le service de sauvegarde ne répond pas.'));
+    return null;
+  }
+
+  async function copies(view, ctx, action, name) {
+    const { ui } = ctx;
+    const say = (copy, good) => { if (copy) ui.toast(copy.error || (copy.busy ? t('La copie continue toute seule.') : good), copy.error ? 'bad' : 'good'); };
+    try {
+      if (action === 'copy-pick') {
+        const path = await window.KinoAdminFolders.pick(ui, t('Où copier les sauvegardes ?'), t('Choisis un dossier sur un autre disque que celui de Kino. Kino y crée son propre dossier, « Kino-Sauvegardes », et ne touche à rien d’autre.'));
+        if (!path || !ctx.isCurrent()) return;
+        say(await setCopies(view, ctx, path), t('Tes sauvegardes sont maintenant copiées dans ce dossier.'));
+      } else if (action === 'copy-off') {
+        const yes = await ui.confirm({ title: t('Ne plus copier les sauvegardes ?'), text: t('Les copies déjà faites restent dans leur dossier. Les prochaines sauvegardes seront seulement sur le disque de Kino.'), confirmLabel: t('Ne plus copier'), danger: true });
+        if (!yes || !ctx.isCurrent()) return;
+        say(await setCopies(view, ctx, null), t('Kino ne copie plus les sauvegardes.'));
+      } else if (action === 'bring') {
+        const now = await autoCall('POST', { name }, `${AUTO}/bring`);
+        if (!now) throw new Error(t('Le service de sauvegarde ne répond pas.'));
+        ui.toast(t('Cette sauvegarde est de retour dans la liste.'), 'good');
+      } else {
+        const now = await autoCall('POST', {}, `${AUTO}/copy`);
+        if (!now) throw new Error(t('Le service de sauvegarde ne répond pas.'));
+        say(now.copy, t('Toutes tes sauvegardes sont copiées.'));
+      }
+    } catch (err) {
+      ui.toast(err?.message || t('La demande a échoué.'), 'bad');
+    }
+    if (ctx.isCurrent()) await render(view, ctx);
   }
 
   function tooOldHTML(ui) {
@@ -271,6 +345,7 @@
     try {
       await api('/Backup/Create', { method: 'POST', body: { Database: true, Subtitles: true, Metadata: metadata, Trickplay: false } });
       ui.toast(t('Sauvegarde faite.'), 'good');
+      await autoCall('POST', {}, `${AUTO}/copy`).catch(() => null);   // copied elsewhere at once, when a folder was chosen
     } catch (err) {
       ui.toast(err?.message || t('La sauvegarde a échoué.'), 'bad');
     }
@@ -295,7 +370,7 @@
     view.innerHTML = `<div class="adm-backup">${ui.header({
       title: t('Sauvegarde'),
       intro: t('Si une mise à jour ou une fausse manipulation tourne mal, Kino peut revenir à une sauvegarde.'),
-    })}${makeCard(ui)}${autoCard(ui, auto)}${listCard(ui, Array.isArray(list) ? list : [], auto?.made || [])}${elsewhereCard(ui)}</div>`;
+    })}${makeCard(ui)}${autoCard(ui, auto)}${listCard(ui, Array.isArray(list) ? list : [], auto?.made || [])}${elsewhereCard(ui, auto?.copy)}</div>`;
     const root = view.firstElementChild;
     root.addEventListener('click', (e) => {
       const copyButton = e.target.closest('[data-copy]');
@@ -306,6 +381,11 @@
       if (createButton) return create(view, ctx, createButton);
       const saveButton = e.target.closest('[data-adm-action="auto-save"]');
       if (saveButton) return saveAuto(view, ctx, saveButton);
+      const copyAction = e.target.closest('[data-adm-action^="copy-"], [data-bring]');
+      if (copyAction && !root.dataset.busy) {
+        root.dataset.busy = 'yes';
+        return copies(view, ctx, copyAction.dataset.admAction || 'bring', copyAction.dataset.bring).finally(() => { delete root.dataset.busy; });
+      }
       return undefined;
     });
   }

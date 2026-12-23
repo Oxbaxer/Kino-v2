@@ -133,6 +133,12 @@ test('backups: none or a month old is worth a look, a recent one is fine', () =>
   assert.equal(H.backup(null, now).state, 'unknown');
 });
 
+test('copies that no longer reach the other disk are worth a look', () => {
+  const c = H.backup([{ DateCreated: new Date().toISOString() }], Date.now(), { settings: { enabled: true }, copy: { path: 'E:/x', error: 'Le disque n’est pas là.' } });
+  assert.equal(c.state, 'warn');
+  assert.match(c.text, /pas là/);
+});
+
 test('a failed automatic backup is worth a look, a working one is mentioned', () => {
   const now = Date.parse('2026-12-06T12:00:00Z');
   const recent = [{ DateCreated: '2026-12-05T03:00:00Z' }];

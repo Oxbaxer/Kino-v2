@@ -91,7 +91,7 @@
       const one = /^program:/.test(run.target || '');
       const target = run.target === 'programs' ? `<p><strong>${t('Mise à jour des programmes')}</strong></p>`
         : one ? `<p>${t('<strong>Un programme est en cours de mise à jour</strong> : suis-le dans {link}.', { link: `<a href="#/admin/programs">${t('Programmes')}</a>` })}</p>`
-        : run.target && run.target !== 'latest' ? `<p><strong>${t('Installation de la version {version}', { version: ui.esc(run.target) })}</strong></p>` : '';
+        : /^\d/.test(run.target || '') ? `<p><strong>${t('Installation de la version {version}', { version: ui.esc(run.target) })}</strong></p>` : '';
       body = one ? target : `${target}<p role="status" class="adm-update-progress">${ui.esc(STEPS[run.step] || t('Mise à jour en cours…'))}</p>
         <p class="adm-hint">${t('Kino sera indisponible quelques minutes pendant qu’il redémarre. Tu peux laisser cette page ouverte : elle suit la mise à jour.')}</p>`;
     } else if (run.state === 'failed' && !/^program:/.test(run.target || '')) {

@@ -18,6 +18,7 @@
 //   PUT  /folders (admin) { write } lets finished downloads be filed in the added folders, or not any more
 //   PUT  /folders/downloads (admin) { path } keeps the downloads, under way and shared, in another folder; those there already follow
 //   DELETE /folders/:name (admin) takes one back. What may be given: folders.mjs
+//   PUT  /backup-copy (admin) { path } copies every backup in that folder of this computer too; null: no more (copies.mjs)
 //   GET  /options (admin) the optional parts of Kino, on or off, and Kino's main folder: { media, downloads, remote, nvidia, run }
 //   POST /options/(downloads|remote|nvidia) (admin) { on, vpn?, media?, name?, token? } turns one on or off (options.mjs)
 import { hostname } from "node:os";
@@ -28,6 +29,7 @@ import { HttpError } from "../keys/lib.mjs";
 import { PROGRAMS, REPO, RUN_NAME, VERSION, demuxLogs, gitHead, planOf, runSpec, runView, splitImage, versionsOf } from "./lib.mjs";
 import { FOLDERS, alreadySeen, entriesOf, foldersSpec, givenOf, isFull, kinoDirOf, lookName, lookSpec, mayAdd, nameFor, partsOf, pathOf, shareIn, shareOf, sourceOf, systemOf, targetOf, withWrite } from "./folders.mjs";
 import { OPTIONS, optionJob, optionsOf, remoteSettings, vpnSettings } from "./options.mjs";
+import { COPIES, copiesIn, copiesJob } from "./copies.mjs";
 import { remoteVersion } from "./registry.mjs";
 import { CHECK_EVERY_MS, ROLLBACK_REPO, checkDue, isNewer, isPinned, isProgram, isStamp, jobEnv, programSpec, programsOf, rollbacksOf } from "./programs.mjs";
 
@@ -284,6 +286,23 @@ async function moveShare(setup, path) {
   return foldersView();
 }
 
+/** PUT /backup-copy { path }: where backups are copied too, or nowhere any more. */
+async function copiesRoute(req) {
+  const path = (await readBody(req))?.path;
+  if (path === undefined) throw new HttpError(400, "Demande illisible.");
+  const { labels, system, kinoDir } = await serverSetup();
+  let source = "";
+  if (path !== null) {
+    const parts = partsOf(system, path);
+    if (!parts?.length || !mayAdd(system, parts, kinoDir)) throw new HttpError(400, "Kino ne peut pas utiliser ce dossier pour les copies : choisis-en un autre.");
+    if (!(await look(system, parts))) throw new HttpError(404, GONE);
+    source = sourceOf(system, copiesIn(pathOf(system, parts)));
+  }
+  const { spec, file } = copiesJob(planOf(labels), IMAGE, labels, system, source);
+  await launch(COPIES, () => spec, file);
+  return { run: await status() };
+}
+
 async function foldersRoute(req, url) {
   const setup = await serverSetup();
   const { system, given, kinoDir } = setup;
@@ -374,11 +393,13 @@ async function route(req, url) {
   const program = /^\/programs\/([a-z]+)\/(update|rollback)$/.exec(url.pathname);
   const folders = isFolders(req.method, url.pathname);
   const option = /^\/options\/([a-z]+)$/.exec(url.pathname)?.[1];
-  const known = folders || (req.method === "GET" && url.pathname === "/options") || (req.method === "POST" && Object.hasOwn(OPTIONS, option || "")) || (req.method === "GET" && ["/versions", "/programs"].includes(url.pathname))
+  const copies = req.method === "PUT" && url.pathname === "/backup-copy";
+  const known = folders || copies || (req.method === "GET" && url.pathname === "/options") || (req.method === "POST" && Object.hasOwn(OPTIONS, option || "")) || (req.method === "GET" && ["/versions", "/programs"].includes(url.pathname))
     || (url.pathname === "/update" && ["GET", "POST"].includes(req.method)) || (req.method === "POST" && program);
   if (!known) throw new HttpError(404, "Adresse inconnue.");
   await admin(req);
   if (folders) return foldersRoute(req, url);
+  if (copies) return copiesRoute(req);
   if (url.pathname === "/options") return optionsView();
   if (option) return optionRoute(req, option);
   if (url.pathname === "/versions") return { versions: await versions() };
