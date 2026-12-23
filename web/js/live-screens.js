@@ -5,7 +5,7 @@
   const plus=window.KinoCastPlus,classic=window.KinoGoogle;
   const {esc}=window.KinoArt;
   const {flags,resolve}=window.KinoSharing;
-  let binding;
+  let binding,carry=null;   // carry: the series whose next episode goes on on the same Chromecast
   function mount(root,state,video,settings,currentInfo,wake){
     let target=null,remote=null,devices=[],closed=false,seq=0,timer;
     const sheet=root.querySelector('.cast-sheet'),button=root.querySelector('[data-p=cast]');
@@ -23,17 +23,18 @@
       button?.classList.toggle('is-on',!!target);
       on.hidden=!target;
       if(target)on.querySelector('.cast-name').textContent=target.name;
-      for(const b of root.querySelectorAll('[data-p=sheet],[data-p=pip],[data-p=next],[data-p=prev]'))b.hidden=!!target;
+      for(const b of root.querySelectorAll('[data-p=sheet],[data-p=pip]'))b.hidden=!!target;
+      for(const b of root.querySelectorAll('[data-p=next],[data-p=prev]'))b.hidden=!!target&&!remote;
       wake();
     }
     function here(stop=true){
       if(!target)return;
-      const pos=remote?.currentTime??state.pos;
+      const pos=!remote||remote.ended?state.pos:remote.currentTime;
       if(remote)remote.release({stop});
       else if(stop)command('Stop').catch(fail);
       target=null;remote=null;
+      video.currentTime=pos;   // the server is told where the other screen was
       if(!closed){
-        video.currentTime=pos;
         if(state.playing)video.play().catch(fail);
         paint();
       }
@@ -41,7 +42,7 @@
     function tick(now){
       if(!target)return false;
       if(remote){
-        state.pos=remote.currentTime||0;
+        state.pos=remote.ended?state.dur:remote.currentTime||0;
         state.playing=!remote.paused;
       }else if(state.playing)state.pos=Math.min(state.dur,state.pos+(now-state.last)/1000);
       if(state.pos>=state.dur)state.playing=false;
@@ -72,6 +73,21 @@
         row('refresh',tr('Actualiser'),tr('Rechercher les appareils')))+'</div>';
       sheet.querySelector('button')?.focus();
     }
+    /** Sends this title to the connected Chromecast. */
+    function google(at){
+      remote=classic.createRemoteVideo();
+      if(!remote)return false;
+      const info=currentInfo();
+      remote.prepare({startAt:at,mimeType:info.mimeType,meta:{title:state.t.title,subtitle:state.ep?.title},
+        tracks:info.subtitleTracks.filter(x=>x.vttUrl).map(x=>({...x,url:x.vttUrl}))});
+      remote.showText(settings.subtitleIndex);
+      remote.addEventListener('error',()=>{here();fail();});
+      remote.addEventListener('ended',()=>{if(target){tick();video.dispatchEvent(new Event('ended'));}});
+      remote.src=info.url;
+      remote.play();
+      target={name:classic.deviceName()||'Google Cast'};
+      return true;
+    }
     async function choose(key){
       hide();
       if(key==='refresh')return toggle();
@@ -85,16 +101,7 @@
           const result=await classic.request();
           if(!result.ok){if(result.reason!=='cancel')fail();return;}
           if(closed||seq!==id)return;
-          remote=classic.createRemoteVideo();
-          if(!remote)throw Error();
-          const info=currentInfo();
-          remote.prepare({startAt:video.currentTime,mimeType:info.mimeType,meta:{title:state.t.title},
-            tracks:info.subtitleTracks.filter(x=>x.vttUrl).map(x=>({...x,url:x.vttUrl}))});
-          remote.showText(settings.subtitleIndex);
-          remote.addEventListener('error',()=>{here();fail();});
-          remote.src=info.url;
-          remote.play();
-          target={name:classic.deviceName()||'Google Cast'};
+          if(!google(video.currentTime))throw Error();
         }else{
           const d=devices[key];
           if(!d)return;
@@ -107,13 +114,21 @@
       }catch{fail();}
     }
     binding={toggle,choose};
+    const follows=carry===state.t.id;
+    carry=null;
+    if(follows&&flags().cast&&classic.state()==='connected'&&google(state.pos)){
+      state.playing=true;
+      queueMicrotask(()=>{if(!closed)paint();});   // the player is drawn right after this
+    }
     return {tick,active:()=>!!target,
+      /** Where the Chromecast is; null for a Kino television, which tells the server itself and starts the next episode. */
+      position:()=>remote?state.pos:null,
       toggle(){
         if(remote){if(remote.paused)remote.play();else remote.pause();return;}
         command('PlayPause').then(()=>{if(target)state.playing=!state.playing;}).catch(fail);
       },
       seek(pos){if(remote)remote.currentTime=pos;else command('Seek',pos).catch(fail);},
-      close(){closed=true;seq++;here();clearTimeout(timer);unwatch();binding=null;root.classList.remove('is-casting');}};
+      close(next){closed=true;seq++;if(next&&remote)carry=state.t.id;here(!carry);clearTimeout(timer);unwatch();binding=null;root.classList.remove('is-casting');}};
   }
   // TV receiver follows this profile's visible catalogue. No remote session is advertised on a phone.
   let receiver,heartbeat,retry;

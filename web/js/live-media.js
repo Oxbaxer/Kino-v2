@@ -75,11 +75,12 @@
     const settings=local?{subtitleIndex:state.stream.preferred}:Object.assign(options(t),state.stream.tracks);
     const cast=state.send?window.KinoScreens.mount(root,state,video,settings,()=>info,wake):null;
     const saved=()=>!local&&save(t,settings);
-    const place=()=>video.error?lastPos:video.currentTime;   // a broken stream may be back at zero
+    const place=()=>cast?.position()??(video.error?lastPos:video.currentTime);   // a broken stream may be back at zero
     const ticks=()=>PB.secondsToTicks(place());
     const report=()=>{
       if(local){if(started)(window.KinoCopyStore||window.KinoDownloads).savePosition(item.id,video.currentTime);return;}
-      if(started&&!cast?.active())PB.reportProgress(info,{positionTicks:ticks(),isPaused:video.paused,audioIndex:settings.audioIndex,subtitleIndex:settings.subtitleIndex}).catch(ignore);
+      const away=cast?.position()!=null;
+      if(started&&(away||!cast?.active()))PB.reportProgress(info,{positionTicks:ticks(),isPaused:away?!state.playing:video.paused,audioIndex:settings.audioIndex,subtitleIndex:settings.subtitleIndex}).catch(ignore);
     };
     const finish=()=>{
       const pending=started&&!local?PB.reportStopped(info,ticks()).catch(ignore):Promise.resolve();
@@ -252,14 +253,16 @@
     settings.audioIndex??=(info.audioTracks.find(a=>a.isDefault)||info.audioTracks[0])?.index;
     settings.subtitleIndex??=-1;
     paint();
-    attach(state.pos,!sync).catch(()=>fail(2));
+    if(cast?.active()){started=true;PB.reportStart(info,ticks()).catch(ignore);}   // goes on on the Chromecast
+    attach(state.pos,!sync&&!cast?.active()).catch(()=>fail(2));
     const timer=setInterval(report,10000);
-    function close(){
+    /** next: the following episode comes right after, on the same screen. */
+    function close({next}={}){
       if(closed)return;
       closed=true;serial++;
       clearInterval(timer);clearTimeout(retry);
       removeEventListener('pagehide',close);
-      cast?.close();
+      cast?.close(next);
       sync?.closed();
       if(local)report();
       if(started && !ep&&!local)window.KinoStore.write('kino2.stop.'+t.id,{pos:place(),until:Date.now()+86400000});
@@ -290,7 +293,7 @@
       showSubs();paint();
       return tr('Sous-titres {x}{x2} s',{x:offset>0?'+':'',x2:String(offset).replace('.',tr(','))});
     }
-    return {video,close,subtitles,shift,retry(){tries=0;wanted=true;reload();},casting:()=>!!cast?.active(),canShrink:()=>!sync,remote:now=>cast?.tick(now),
+    return {video,close,subtitles,shift,retry(){tries=0;wanted=true;reload();},casting:()=>!!cast?.active(),chromecast:()=>cast?.position()!=null,canShrink:()=>!sync,remote:now=>cast?.tick(now),
       toggle:()=>sync?sync.request(video.paused?'play':'pause'):cast?.active()?cast.toggle():video.paused?play():video.pause(),
       seek:pos=>{if(sync)return sync.request("seek",pos);if(cast?.active())return cast.seek(pos);if(video.readyState)video.currentTime=pos;render();}};
   }

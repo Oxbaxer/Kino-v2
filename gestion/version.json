@@ -1,6 +1,13 @@
 {
-  "version": "2026.12.23.4",
+  "version": "2026.12.23.5",
   "history": [
+    {
+      "version": "2026.12.23.5",
+      "items": [
+        "Les épisodes s’enchaînent aussi sur un Chromecast, depuis la page web, et les boutons épisode suivant et précédent y restent disponibles.",
+        "Après une diffusion sur un autre écran, « Reprendre » repart du bon endroit."
+      ]
+    },
     {
       "version": "2026.12.23.4",
       "items": [

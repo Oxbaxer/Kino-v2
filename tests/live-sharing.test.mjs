@@ -22,6 +22,18 @@ test('copies need current rights and a visible title when online',()=>{
   assert.ok(!canKeep(r,[],{download:true,play:true},false));
   assert.ok(!canKeep(r,[],{download:false,play:true},true));
 });
+test('a Chromecast goes on with the next episode; a Kino television does it by itself',()=>{
+  const at=(chromecast,autoNext=true)=>{
+    const code=readFileSync(new URL('../web/js/player.js',import.meta.url),'utf8').match(/  function chain\(\) \{[\s\S]*?\n  \}/)[0];
+    let played=0;
+    const state={after:[2,1],media:{casting:()=>true,chromecast:()=>chromecast}};
+    runInNewContext(code+';chain()',{state,ended:()=>true,window:{KinoPrefs:{read:()=>({autoNext})}},playNext:()=>played++});
+    return played;
+  };
+  assert.equal(at(true),1);
+  assert.equal(at(false),0);
+  assert.equal(at(true,false),0);
+});
 test('a short MP4 is validated by content rather than an arbitrary megabyte',()=>{
   const {mp4}=createRequire(import.meta.url)('../web/js/copy-store.js');
   assert.equal(mp4(Uint8Array.from([0,0,0,20,102,116,121,112])),true);

@@ -311,7 +311,7 @@
 
   /** An episode of the server is over: the next one starts, or the player waits for a choice. */
   function chain() {
-    if (state?.media && state.after && !state.media.casting() && ended() && window.KinoPrefs.read().autoNext) playNext();
+    if (state?.media && state.after && (!state.media.casting() || state.media.chromecast()) && ended() && window.KinoPrefs.read().autoNext) playNext();
   }
 
   /** Everything but the player: out of reach while it fills the screen. */
@@ -420,7 +420,8 @@
     if (!card) return;
     const left = Math.max(0, Math.ceil(state.dur - state.pos));
     const atEnd = ended();
-    const show = left <= UP_NEXT_S && (state.playing || atEnd);
+    const elsewhere = state.media?.casting() && !state.media.chromecast();   // a Kino television shows its own card
+    const show = !elsewhere && left <= UP_NEXT_S && (state.playing || atEnd);
     if (card.hidden === show) { card.hidden = !show; if (show) wake(); }
     if (show) card.querySelector('.upnext-count').textContent = window.KinoPrefs.read().autoNext ? tr('Dans {left} s',{left}) : (atEnd ? tr('À toi de choisir') : tr('Encore {left} s',{left}));
   }
@@ -439,7 +440,7 @@
     if(state.media){
       if(state.switching)return;
       state.switching=true;
-      state.media.close();
+      state.media.close({next:true});
       if(state.copy){const n=window.KinoCopies.next(state.copy);open(n.filmId,{copy:n,back,corner});return;}
       open(t.id,{season:after[0],ep:after[1],restart:true,back,corner,queue:moved(1)});
       return;
@@ -457,7 +458,7 @@
     const { t, back, before, together } = state;
     if (state.media) {
       state.switching = true;
-      state.media.close();
+      state.media.close({ next: true });
       open(t.id, { season: before[0], ep: before[1], restart: true, back, queue: moved(-1) });
       return;
     }
