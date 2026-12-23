@@ -1,7 +1,7 @@
 // Kino admin: a folder of the computer Kino runs on, chosen from Médiathèques instead of written in .env. The updater service
 // (/update-api/folders, services/updater/folders.mjs) shows the disks and gives the folder to the server, which starts again;
 // then its films or series join the library of that kind, made when there is none. Page: #/admin/libraries/dossier.
-// API: window.KinoAdminFolders = { load, mount, pick, fillLibraries, + the pure part, for the tests }.
+// API: window.KinoAdminFolders = { folderHTML, load, mount, pick, fillLibraries, + the pure part, for the tests }.
 (function (root) {
   'use strict';
 
@@ -54,6 +54,21 @@
   }
 
   const inside = (path, target) => path === target || path.startsWith(`${target}/`);
+  /** A path as the computer writes it: C:\\Films on Windows. */
+  const shown = (path) => (/^[A-Z]:/i.test(path) ? path.replace(/\//g, '\\') : path);
+
+  /** A library's folder as the owner knows it: { path, from }, from 'yours' (added in Kino), 'main' (Kino's own folder), 'kino' (kept by the server) or ''. */
+  function originOf(path, given) {
+    if (/^(\/config|%AppDataPath%)(\/|$)/.test(path)) return { path: '', from: 'kino' };
+    const folder = (given?.folders || []).find((f) => inside(path, f.target));
+    if (folder) return { path: shown(folder.path.replace(/\/$/, '') + path.slice(folder.target.length)), from: 'yours' };
+    if (given?.main && inside(path, '/media')) return { path: shown(given.main.replace(/\/$/, '') + path.slice('/media'.length)), from: 'main' };
+    return { path, from: '' };
+  }
+
+  /** A library's folders, the owner's first. */
+  const sortedFolders = (paths, given) => [...paths].sort((a, b) => Number(originOf(b, given).from === 'yours') - Number(originOf(a, given).from === 'yours'));
+
   /** The libraries' folders that are inside one given folder: [{ name, path }]. */
   const usesOf = (libs, target) => libs.flatMap((l) => (l.Locations || []).filter((p) => inside(p, target)).map((path) => ({ name: l.Name, path })));
 
@@ -76,8 +91,16 @@
     });
   }
 
-  const pure = { rowsInUse, categoriesOf, cleanCategory, guessCategory, libraryFor, libraryName, freeName, usesOf, rowsOf };
+  const pure = { rowsInUse, categoriesOf, cleanCategory, guessCategory, libraryFor, libraryName, freeName, usesOf, rowsOf, originOf, sortedFolders };
   if (typeof document === 'undefined') { root.KinoAdminFolders = pure; return; }
+
+  const FROM = { yours: ['good', t('Ajouté par toi')], main: ['neutral', t('Dossier de Kino')], kino: ['neutral', t('Géré par Kino')] };
+  /** One folder of a library: where it is on the computer, and a badge that says who put it there. */
+  function folderHTML(ui, path, given) {
+    const o = originOf(path, given);
+    const note = o.from === 'main' ? t('Les téléchargements arrivent ici.') : o.from === 'kino' ? t('Rien à y ranger toi-même.') : '';
+    return `${o.path ? `<strong>${ui.esc(o.path)}</strong> ` : ''}${o.from ? ui.badge(FROM[o.from][1], FROM[o.from][0]) : ''}${note ? ` <span class="adm-muted">${note}</span>` : ''}`;
+  }
 
   const OTHER = '…';   // never a category's name: « Autre… » asks for one
   const REASONS = {
@@ -173,14 +196,24 @@
   }
 
   function listCard(ui, given, libs) {
-    const main = given.main ? `<li><strong>${ui.esc(given.main)}</strong> <span class="adm-muted">${t('Dossier principal de Kino')}</span></li>` : '';
+    const main = given.main ? `<li><strong>${ui.esc(shown(given.main))}</strong> <span class="adm-muted">${t('Dossier principal de Kino')}</span></li>` : '';
     const rows = given.folders.map((f, i) => {
       const uses = [...new Set(usesOf(libs, f.target).map((u) => u.name))];
-      return `<li><strong>${ui.esc(f.path)}</strong>
+      return `<li><strong>${ui.esc(shown(f.path))}</strong>
         <span class="adm-muted">${uses.length ? ui.esc(t('Dans : {names}', { names: uses.join(', ') })) : t('Pas encore dans une médiathèque')}</span>
         <span class="adm-actions" data-i="${i}">${uses.length ? ui.button({ label: t('Changer la catégorie'), action: 'folder-edit' }) : ui.button({ label: t('Dire ce qu’il contient'), action: 'folder-use', variant: 'primary' })}${ui.button({ label: t('Retirer'), action: 'folder-remove', variant: 'danger' })}</span></li>`;
     }).join('');
-    return ui.card({ title: t('Dossiers que Kino voit'), body: `<ul class="adm-lib-folders adm-computer-folders">${main}${rows}</ul>` });
+    return ui.card({ title: t('Dossiers que Kino voit'), body: `<ul class="adm-lib-folders adm-computer-folders">${main}${rows}</ul>` }) + downloadsCard(ui, given);
+  }
+
+  /** Whether finished downloads may be filed in the owner's own folders: their choice, off until they say yes. */
+  function downloadsCard(ui, given) {
+    if (!given.downloads || !given.folders.length) return '';
+    return ui.card({
+      title: t('Ranger les téléchargements dans tes dossiers'),
+      body: `<p>${given.write ? t('Autorisé : au moment de valider une demande, tu choisis dans lequel de tes dossiers elle va.') : t('Pour l’instant, les téléchargements arrivent dans le dossier principal de Kino. Autorise-les, et tu choisiras un de tes dossiers au moment de valider une demande.')}</p>`,
+      footer: given.write ? ui.button({ label: t('Ne plus autoriser'), action: 'folder-close' }) : ui.button({ label: t('Autoriser'), action: 'folder-open', variant: 'primary' }),
+    });
   }
 
   /** « Catégorie »: ordinary, the known ones, those the libraries have, the one just typed, and « Autre… ». */
@@ -190,7 +223,7 @@
       options: [{ value: '', label: t('Ordinaire') }, ...names.map((n) => ({ value: n, label: categoryLabel(n) })), { value: OTHER, label: t('Autre…') }] });
   }
 
-  function askCard(ui, path, rows, libs, editing) {
+  function askCard(ui, path, rows, libs, editing, write) {
     const several = !editing && (rows.length > 1 || rows[0].sub);
     const lines = rows.map((r, i) => `<li role="group" aria-label="${ui.esc(r.name || lastName(path))}"><strong>${ui.esc(r.name || lastName(path))}</strong><div class="filters">${
       [...KINDS, ...(several ? [['', t('Ne pas ajouter')]] : [])].map(([kind, label]) => `<button type="button" class="filter" data-row="${i}" data-kind="${kind}" aria-pressed="${r.kind === kind && (several || Boolean(kind))}">${label}</button>`).join('')}</div>${categorySelect(ui, r, i, libs)}</li>`).join('');
@@ -199,7 +232,7 @@
       intro: path,
       body: `<ul class="setup-folders">${lines}</ul>${several ? `<p class="adm-hint">${t('Kino a reconnu ces dossiers d’après leur nom. Pour un autre, choisis-le directement.')}</p>` : ''}
         <p class="adm-hint">${t('Une catégorie a sa propre médiathèque, et son filtre dans les pages Films et Séries.')}</p>
-        <p class="adm-hint">${editing ? t('Tes titres changent de médiathèque en quelques minutes. Une personne limitée à certaines médiathèques doit recevoir l’accès à la nouvelle, dans Utilisateurs.') : t('Kino redémarre pour voir ce dossier : une lecture en cours s’arrête, et tout revient en une minute environ. Tes fichiers ne sont jamais modifiés.')}</p>`,
+        <p class="adm-hint">${editing ? t('Tes titres changent de médiathèque en quelques minutes. Une personne limitée à certaines médiathèques doit recevoir l’accès à la nouvelle, dans Utilisateurs.') : `${t('Kino redémarre pour voir ce dossier : une lecture en cours s’arrête, et tout revient en une minute environ.')} ${write ? t('Les téléchargements pourront y être rangés, comme dans tes autres dossiers.') : t('Tes fichiers ne sont jamais modifiés.')}`}</p>`,
       footer: ui.button({ label: editing ? t('Enregistrer') : t('Ajouter à Kino'), action: editing ? 'folder-save' : 'folder-add', variant: 'primary' }) + ui.button({ label: t('Annuler'), action: 'folder-cancel' }),
     });
   }
@@ -241,7 +274,7 @@
       showAsk();
     }
     function showAsk() {
-      paint(heading() + askCard(ui, asked.path, asked.rows, libs, Boolean(asked.before)));
+      paint(heading() + askCard(ui, asked.path, asked.rows, libs, Boolean(asked.before), given.write));
       ready();
     }
     const setRow = (i, change) => { asked = { ...asked, rows: asked.rows.map((r, j) => (j === i ? { ...r, ...change } : r)) }; };
@@ -270,6 +303,24 @@
       working(t('Kino change tes titres de catégorie…'));
       const names = await moveRows(ctx, target, before, rows);
       if (names.length) ui.toast(t('C’est fait : tes titres arrivent dans {names} d’ici quelques minutes.', { names: [...new Set(names)].map((x) => `« ${x} »`).join(', ') }), 'good');
+      await refresh();
+    }
+
+    async function allow(write) {
+      const ok = await ui.confirm(write ? {
+        title: t('Autoriser les téléchargements dans tes dossiers ?'),
+        text: t('Kino pourra y ajouter les films et les épisodes que tu télécharges. S’il remplace un fichier par une meilleure version, l’ancien reste 7 jours dans une corbeille, avec les téléchargements. Kino redémarre : une lecture en cours s’arrête.'),
+        confirmLabel: t('Autoriser'),
+      } : {
+        title: t('Ne plus autoriser les téléchargements dans tes dossiers ?'),
+        text: t('Les prochains iront dans le dossier principal de Kino. Ceux déjà rangés ne bougent pas. Kino redémarre : une lecture en cours s’arrête.'),
+        confirmLabel: t('Ne plus autoriser'),
+      });
+      if (!ok || !ctx.isCurrent()) return;
+      working(t('Kino change cette autorisation et redémarre…'));
+      await call('', 'PUT', { write });
+      await applied(ctx);
+      ui.toast(write ? t('C’est fait : tu choisis le dossier au moment de valider une demande.') : t('C’est fait : les téléchargements vont dans le dossier principal de Kino.'), 'good');
       await refresh();
     }
 
@@ -319,6 +370,8 @@
         'folder-save': () => act(save),
         'folder-remove': () => act(() => remove(folder)),
         'folder-add': () => act(add),
+        'folder-open': () => act(() => allow(true)),
+        'folder-close': () => act(() => allow(false)),
       };
       actions[btn?.dataset.admAction]?.();
     });
@@ -335,5 +388,5 @@
     await refresh();
   }
 
-  root.KinoAdminFolders = { ...pure, load, mount, pick, fillLibraries };
+  root.KinoAdminFolders = { ...pure, folderHTML, load, mount, pick, fillLibraries };
 })(typeof window !== 'undefined' ? window : globalThis);

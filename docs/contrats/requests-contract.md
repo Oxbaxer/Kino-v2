@@ -47,6 +47,20 @@ The administrator's own requests skip the queue and open the choice of source at
   (French metadata, every metadata and image source on). Removing a category keeps its folders, files
   and libraries; its requests fall back to Films / Séries. Built-in categories cannot change.
 
+## Folders (« Ranger dans »)
+
+- By default a title goes to its category's folder in the main folder (`/media`). The owner's own folders (`/dossiers/…`, added in
+  Administration › Médiathèques) are offered once they allow it there: `PUT /update-api/folders { write }` mounts them, writable, in
+  Radarr, Sonarr and this service (services/updater/folders.mjs). The server itself still only reads them.
+- `GET /requests/:id/folders` lists the ones a library of that kind uses; `PUT /requests/:id/folder { path, move }` takes one of them, never
+  a free path. A series already in one of them is filed beside its episodes, which Sonarr then counts. The last choice becomes the usual
+  one of the category (/data/folders.json). Files already elsewhere move only with `move`, never over a file of the same name.
+- Radarr's / Sonarr's bin is set to `/media/Telechargements/Corbeille` (unless one is set) before the first use of such a folder.
+- The downloads themselves, under way and shared, may live in a folder of their own: `PUT /update-api/folders/downloads { path }` mounts
+  `<path>/Kino-Telechargements` at `/media/Telechargements` in qBittorrent, Radarr, Sonarr and this service, after moving what is there (copied,
+  compared, then erased at the old place). Filing is then always a copy: a shared title takes its room twice.
+- How it is built: services/requests/places.mjs (pure), arr.mjs `placeTitle`, `openRoot`.
+
 ## Preferences
 
 French audio (VF or MULTI) first, VO kept when the file has both. The wanted quality is set in Administration ›

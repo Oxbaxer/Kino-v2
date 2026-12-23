@@ -10,10 +10,10 @@
   }
   const changes=(before,after)=>({add:after.filter(id=>!before.includes(id)),remove:before.filter(id=>!after.includes(id))});
   /** Title id → its playlist entries. A series is stored as its episodes. */
-  function owners(items){
+  function owners(items,home=new Map()){
     const map=new Map();
     for(const i of items){
-      const id=i.SeriesId||i.Id;
+      const own=i.SeriesId||i.Id,id=home.get(own)||own;
       map.set(id,[...(map.get(id)||[]),i.PlaylistItemId].filter(Boolean));
     }
     return map;
@@ -23,7 +23,7 @@
   if(!live)return;
   const q=encodeURIComponent;
   const api=(...a)=>window.KinoServer.api(...a);
-  let known=[],ready=false,queue=Promise.resolve();
+  let known=[],ready=false,home=new Map(),queue=Promise.resolve();
   const items=async id=>(await api('/Playlists/'+q(id)+'/Items?userId='+q(live.uid)))?.Items||[];
   /** The user's own « À voir »: someone else's public list may carry the same name. */
   async function playlist(){
@@ -41,14 +41,14 @@
   async function fetchList(){
     try{
       const id=await playlist();
-      known=id?[...owners(await items(id)).keys()]:[];
+      known=id?[...owners(await items(id),home).keys()]:[];
       ready=true;
     }catch{ready=false;}
   }
   async function push({add,remove}){
     let id=await playlist();
     if(remove.length&&id){
-      const map=owners(await items(id));
+      const map=owners(await items(id),home);
       const entries=remove.flatMap(t=>map.get(t)||[]);
       if(entries.length)await api('/Playlists/'+q(id)+'/Items?entryIds='+entries.map(q).join(','),{method:'DELETE'});
     }
@@ -57,7 +57,7 @@
       await api('/Playlists',{method:'POST',body:{Name:NAME,Ids:add,UserId:live.uid,MediaType:'Video',IsPublic:false}});
       return;
     }
-    const there=owners(await items(id));
+    const there=owners(await items(id),home);
     const missing=add.filter(t=>!there.has(t));
     if(missing.length)await api('/Playlists/'+q(id)+'/Items?ids='+missing.map(q).join(',')+'&userId='+q(live.uid),{method:'POST'});
   }
@@ -89,5 +89,10 @@
     }
     return merge(order,known);
   }
-  live.list={load,start,sync,ready:()=>ready};
+  /** A series filed in two folders: its episodes in the list count for the one the library shows (`gather`). */
+  function adopt(map){
+    home=map;
+    known=[...new Set(known.map(id=>home.get(id)||id))];
+  }
+  live.list={load,start,sync,adopt,ready:()=>ready};
 })();

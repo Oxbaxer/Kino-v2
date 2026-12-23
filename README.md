@@ -616,17 +616,20 @@ Dans Kino, **Administration** › **Options** › **Activer les téléchargement
 
 1. **Où ranger les titres téléchargés** : cliquez sur **Choisir un dossier**. Prenez un dossier nouveau et vide (par exemple
    `D:\Kino`), ou celui qui contient déjà vos dossiers `Film` et `serie`. Kino a le droit d'y écrire.
-2. **Ton VPN** : choisissez votre VPN et un pays, puis collez le jeton (ou la clé).
-3. **La recherche de titres** : collez la **clé TMDb**.
-4. Cliquez sur **Activer** et gardez la page ouverte.
+2. **Où garder les téléchargements en cours et partagés** : laissez tel quel, ou choisissez un autre disque.
+3. **Ton VPN** : choisissez votre VPN et un pays, puis collez le jeton (ou la clé).
+4. **La recherche de titres** : collez la **clé TMDb**.
+5. Cliquez sur **Activer** et gardez la page ouverte.
 
 Kino télécharge les programmes (quelques minutes la première fois), **essaie le VPN**, puis règle et relie tout **tout seul**.
 Si le VPN ne se connecte pas, il le dit et remet tout comme avant. Pour votre information :
-- les fichiers arrivent d'abord dans un dossier `Telechargements` du dossier choisi ci-dessus, puis sont rangés
-  automatiquement dans `Film`, ou dans `serie\<nom de la série>\Saison 01`…, **sans prendre de place en double** ;
+- les fichiers arrivent d'abord dans le dossier des téléchargements, puis sont rangés automatiquement dans `Film`, ou dans
+  `serie\<nom de la série>\Saison 01`… Si vous ne choisissez rien, c'est `Telechargements`, dans le dossier principal : rien n'y
+  prend de place en double. Vous pouvez le mettre **sur un autre disque** (**Administration** › **Options** › **Changer le VPN ou les
+  dossiers**) : Kino y déplace ce qui est en cours, mais un titre occupe alors deux fois sa place tant qu'il est partagé ;
 - un téléchargement terminé reste partagé avec les autres pendant **2 jours**, puis il est arrêté et nettoyé
   automatiquement. Le film, lui, reste dans votre bibliothèque. Cette durée se change dans **Administration** ›
-  **Téléchargements** (de 1 jour à sans limite) : partager plus longtemps ne prend aucune place en plus.
+  **Téléchargements** (de 1 jour à sans limite).
 
 La même page permet ensuite de **changer de VPN**, ou de **désactiver** les téléchargements (vos films et vos réglages restent).
 
@@ -661,6 +664,10 @@ sur l'ordinateur de Kino, ouvrez **`http://localhost:9696`**, puis **Indexers** 
   temps restant), avec **Pause**, **Reprendre** et **Retirer**, et les films terminés encore partagés.
   **Retirer** arrête le téléchargement pour de bon et efface ce qui était déjà téléchargé ; rien n'est relancé à
   sa place, et la demande revient « à valider » pour choisir une autre source ou la refuser.
+- **Ranger dans vos propres dossiers :** ouvrez **Administration** › **Médiathèques** › **Ajouter un dossier de cet ordinateur**,
+  puis cliquez sur **Autoriser** sous « Ranger les téléchargements dans tes dossiers ». Au moment de valider une demande, **Ranger dans**
+  propose alors vos dossiers, et Kino garde votre choix pour les suivantes. Tant qu'un téléchargement est partagé, il occupe
+  deux fois sa place.
 - **Catégories :** dans **Administration** › **Catégories**, vous pouvez créer vos propres rayons, par exemple
   « Manga » pour l'animation japonaise. Kino crée lui-même les dossiers et les médiathèques, et y range les titres
   qui correspondent.

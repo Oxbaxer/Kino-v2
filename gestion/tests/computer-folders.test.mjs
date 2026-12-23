@@ -1,12 +1,35 @@
 // Tests of what becomes of a folder of this computer once chosen (admin/computer-folders.js). node --test gestion/tests
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import '../../web/js/i18n.js';
 import '../setup.js';
 import '../admin/computer-folders.js';
 
-const { rowsInUse, categoriesOf, cleanCategory, guessCategory, libraryFor, libraryName, freeName, usesOf, rowsOf } = globalThis.KinoAdminFolders;
+const { rowsInUse, categoriesOf, cleanCategory, guessCategory, libraryFor, libraryName, freeName, usesOf, rowsOf, originOf, sortedFolders } = globalThis.KinoAdminFolders;
 const { guessKind } = globalThis.KinoSetup;
+
+test('a folder of a library is named as on the computer, with who put it there', () => {
+  const given = { main: 'C:/Kino/installation/media', folders: [{ name: 'serie', path: 'D:/Mes séries', target: '/dossiers/serie' }, { name: 'nas', path: '/mnt/nas', target: '/dossiers/nas' }] };
+  assert.deepEqual(originOf('/dossiers/serie', given), { path: 'D:\\Mes séries', from: 'yours' });
+  assert.deepEqual(originOf('/dossiers/serie/VO', given), { path: 'D:\\Mes séries\\VO', from: 'yours' });
+  assert.deepEqual(originOf('/dossiers/nas/Films', given), { path: '/mnt/nas/Films', from: 'yours' }, 'a Linux path stays as it is');
+  assert.deepEqual(originOf('/media/serie', given), { path: 'C:\\Kino\\installation\\media\\serie', from: 'main' });
+  assert.deepEqual(originOf('/config/data/collections', given), { path: '', from: 'kino' });
+  assert.deepEqual(originOf('/dossiers/series2', given), { path: '/dossiers/series2', from: '' }, 'a longer name is another folder');
+  assert.deepEqual(originOf('/media/serie', null), { path: '/media/serie', from: '' }, 'nothing is known: the server\'s own path');
+  assert.deepEqual(sortedFolders(['/media/serie', '/dossiers/serie'], given), ['/dossiers/serie', '/media/serie'], 'the owner\'s come first');
+});
+
+test('Médiathèques only uses what this file shares, and asks for it when needed', () => {
+  const read = (name) => readFileSync(new URL(`../admin/${name}.js`, import.meta.url), 'utf8');
+  const shared = /root\.KinoAdminFolders = \{ \.\.\.pure, (.*?) \}/.exec(read('computer-folders'))[1].split(', ').concat(Object.keys(globalThis.KinoAdminFolders));
+  const used = [...read('libraries').matchAll(/\bF\(\)\.(\w+)/g)].map((m) => m[1]);
+  assert.ok(used.length);
+  for (const name of used) assert.ok(shared.includes(name), name);
+  // The scripts of Administration load in any order: keeping the object at load time would keep nothing.
+  assert.doesNotMatch(read('libraries'), /= window\.KinoAdminFolders;/);
+});
 
 test('a second disk of films joins the library « Films », not another one', () => {
   const libs = [{ Name: 'Manga', CollectionType: 'movies' }, { Name: 'Films', CollectionType: 'movies' }];

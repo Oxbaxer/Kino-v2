@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 const load=name=>createRequire(import.meta.url)('../web/js/'+name+'.js');
-const {sortBonus,ordered,upNext,seasonName,seasonCount,shuffled,queue,mark}=load('episodes');
+const {sortBonus,ordered,upNext,seasonName,seasonCount,shuffled,queue,mark,gather}=load('episodes');
 const ep=(season,n,o={})=>({id:'e'+season+n,season,ep:n,seen:0,lastPlayed:0,...o});
 test('bonus folders leave the seasons, and take their own names back',()=>{
   const root='/dossiers/serie/Kaamelott (2005)';
@@ -50,6 +50,23 @@ test('seasons keep their own names, generic ones are said in French',()=>{
   assert.equal(seasonName(2,'Season 2'),'Saison 2');
   assert.equal(seasonName(1,'Livre I'),'Livre I');
   assert.equal(seasonName(3),'Saison 3');
+});
+test('a series kept in two folders shows the seasons of both',()=>{
+  const file=(series,root,s,n)=>({Id:series+s+'-'+n,SeriesId:series,SeriesName:'South Park',ParentIndexNumber:s,IndexNumber:n,Path:root+'/South Park/Saison '+s+'/E'+n+'.mkv'});
+  const main={Id:'new',Type:'Series',Name:'South Park',ProductionYear:1997,ProviderIds:{Tvdb:'75897'},Path:'/media/serie/South Park'};
+  const other={Id:'x',Type:'Series',Name:'Pulse',ProviderIds:{Tvdb:'1'},Path:'/dossiers/serie/Pulse'};
+  const twin={Id:'old',Type:'Series',Name:'South Park',ProviderIds:{Tvdb:'75897',Tmdb:'2190'},Path:'/dossiers/serie/South Park'};
+  const list=[file('new','/media/serie',1,1),file('new','/media/serie',1,2),file('old','/dossiers/serie',26,1),file('old','/dossiers/serie',1,2)];
+  const {episodes,home}=gather([main,other],list,[twin]);
+  assert.deepEqual(episodes.get('new').map(e=>e.Id),['new1-1','new1-2','old26-1'],'the same episode in both folders shows once');
+  assert.equal(home.get('old'),'new');
+  assert.equal(episodes.has('x'),false);
+  // The other folder's page could not be read: its episodes still say the name of their series.
+  assert.equal(gather([main,other],list).episodes.get('new').length,3);
+  // Same name, another series: never mixed.
+  const remake={...twin,ProviderIds:{Tvdb:'9'}};
+  assert.equal(gather([main],list,[remake]).episodes.get('new').length,2);
+  assert.equal(gather([main],list,[{...twin,ProviderIds:{},ProductionYear:2020}]).episodes.get('new').length,2);
 });
 test('the count is right for one episode',()=>{
   assert.equal(seasonCount([ep(1,1)]),'1 épisode');

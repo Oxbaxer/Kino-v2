@@ -1,6 +1,15 @@
 {
-  "version": "2026.12.23.2",
+  "version": "2026.12.23.3",
   "history": [
+    {
+      "version": "2026.12.23.3",
+      "items": [
+        "Une série rangée dans deux dossiers montre de nouveau toutes ses saisons, par exemple quand tu en télécharges une nouvelle.",
+        "Administration › Médiathèques : les dossiers portent leur vrai nom sur ton ordinateur, et tu vois ceux que tu as ajoutés.",
+        "Tu choisis où ranger un téléchargement : dans Administration › Demandes, « Ranger dans » propose tes propres dossiers. Autorise-les d’abord dans Médiathèques › « Ajouter un dossier de cet ordinateur ».",
+        "Tu choisis aussi où Kino garde les téléchargements en cours et partagés, sur le disque de ton choix : Administration › Options › « Changer le VPN ou les dossiers »."
+      ]
+    },
     {
       "version": "2026.12.23.2",
       "items": [

@@ -99,6 +99,13 @@
     }catch{/* the library opens without its categories */}
     return found;
   }
+  /** The series whose episodes are there but which the library does not list: the same series in another folder. */
+  async function twins(library,episodes){
+    const shown=new Set(library.map(i=>i.Id)),ids=[...new Set(episodes.map(e=>e.SeriesId))].filter(id=>id&&!shown.has(id)),out=[];
+    // One by one: asked together, the server would again keep one of each series.
+    for(let i=0;i<ids.length;i+=8)out.push(...await Promise.all(ids.slice(i,i+8).map(id=>server.api('/Items/'+encodeURIComponent(id)+'?'+account()).catch(()=>null))));
+    return out.filter(Boolean);
+  }
   async function ratings(){
     if(!window.KinoRatings||!window.KinoFeatures.on('ratings'))return ()=>null;
     await window.KinoRatings.load();
@@ -123,13 +130,9 @@
     window.KinoProfiles.all.splice(0,window.KinoProfiles.all.length,{id:me.Id,name:me.Name,letter:Array.from(me.Name)[0].toUpperCase(),colour:'#e9ae82',image:live.person?.image});
     const [library,episodes,sets,rate,category]=await Promise.all([items('Movie,Series','Overview,OriginalTitle,Genres,People,MediaSources,MediaStreams,ProviderIds,DateCreated,Path'),items('Episode','ParentIndexNumber,Overview,Path'),
       collections(),ratings(),categories(),live.list.load(),live.journal.load()]);
-    const grouped=new Map();
-    for(const e of episodes){
-      if(!grouped.has(e.SeriesId))grouped.set(e.SeriesId,[]);
-      grouped.get(e.SeriesId).push(e);
-    }
-    for(const s of library)if(grouped.has(s.Id))grouped.set(s.Id,EP.sortBonus(grouped.get(s.Id),s.Path).map(episode));
-    titles.splice(0,titles.length,...library.map(i=>title(i,grouped.get(i.Id)||[])));
+    const {episodes:grouped,home}=EP.gather(library,episodes,await twins(library,episodes));
+    live.list.adopt(home);
+    titles.splice(0,titles.length,...library.map(i=>title(i,(grouped.get(i.Id)||[]).map(episode))));
     for(const t of titles){t.rating=rate(t.imdbId);t.category=category.get(t.id)||'';}
     live.sagas=sets;
     rows.splice(0,rows.length,...window.KinoLibraryFacts.shelves(titles));

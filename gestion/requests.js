@@ -180,6 +180,10 @@
 
   const setCategory = (id, category) => call('PUT', path(id, 'category'), { category });
 
+  // Where a request is filed: { current, files, home, folders: [{ path, freeGb, usable }], closed }. move: what it already has follows.
+  const folders = (id) => call('GET', path(id, 'folders'));
+  const setFolder = (id, to, move = false) => call('PUT', path(id, 'folder'), { path: to, move });
+
   // Categories (Administration › Catégories): { categories: [{ id, name, builtIn, kinds, rules, roots }], genres }
   const categories = () => call('GET', '/categories');
   const createCategory = (body) => call('POST', '/categories', body);
@@ -293,6 +297,6 @@
   window.KinoRequests = {
     available, running, search, title, discover, genres, platforms, list, ask, cancel, importWishes, migrateWishes, statusOf, inLibrary, mineFor, forget,
     sources, packs, approve, refuse, close, settings, saveSettings, pendingCount, paintAdminBadge, news, markNewsSeen, paintNewsBadge, paintBadges,
-    setCategory, categories, createCategory, updateCategory, deleteCategory, orderCategories, indexers, downloads,
+    setCategory, folders, setFolder, categories, createCategory, updateCategory, deleteCategory, orderCategories, indexers, downloads,
   };
 })();

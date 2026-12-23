@@ -3,6 +3,15 @@
 KinoI18n.add({
   // Shared by the services
   'Demande illisible.': 'Unreadable request.',
+  'Kino ne peut pas utiliser ce dossier pour les téléchargements : choisis-en un autre.': 'Kino cannot use this folder for downloads: choose another one.',
+  'Ajoute d’abord un dossier à Kino.': 'Add a folder to Kino first.',
+  'Seule une demande en attente peut changer de dossier.': 'Only a pending request can change folder.',
+  'Ce dossier n’est pas ouvert aux téléchargements.': 'This folder is not open to downloads.',
+  'Le dossier choisi n’est plus ouvert aux téléchargements : choisis-en un autre.': 'The chosen folder is no longer open to downloads: choose another one.',
+  'Des fichiers de ce titre sont déjà rangés ailleurs : confirme leur déplacement.': 'Files of this title are already filed elsewhere: confirm that they move.',
+  'Ce dossier contient déjà des fichiers du même nom pour ce titre : Kino ne les remplace pas.': 'This folder already has files with the same names for this title: Kino does not replace them.',
+  'Des fichiers sont encore en train de changer de dossier : réessaie dans quelques minutes.': 'Files are still being moved to another folder: try again in a few minutes.',
+  '{name} n’a pas le droit d’écrire dans ce dossier : choisis-en un autre.': '{name} is not allowed to write in this folder: choose another one.',
   'Demande trop longue.': 'Request too long.',
   'Adresse inconnue.': 'Unknown address.',
   'Adresse invalide.': 'Invalid address.',

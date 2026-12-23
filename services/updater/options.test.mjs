@@ -64,6 +64,18 @@ test("the job never shows a key: not in its settings, only in the file put into 
   assert.equal(runView({ State: { ExitCode: 1 }, Config: { Labels: spec.Labels } }, "KINO_FAIL vpn").reason, "vpn");
 });
 
+test("turning downloads on or off names the added folders again, with or without the programs that file there", () => {
+  const folders = [{ name: "Films", path: "D:/Films", write: true }];
+  const given = (option, on, list = folders) => optionJob(planOf(labels), "docker:cli", labels, "windows", { option, on, was: !on, folders: list }).spec.Env.find((e) => e.startsWith("KINO_FOLDERS="));
+  assert.match(given("downloads", true), /"radarr"/);
+  assert.doesNotMatch(given("downloads", false), /"radarr"/);
+  assert.match(given("downloads", false), /"write\\":true|write/);
+  assert.equal(given("remote", true), "KINO_FOLDERS=");
+  const { spec } = optionJob(planOf(labels), "docker:cli", labels, "windows", { option: "downloads", on: true, was: false, share: "D:/Kino-Telechargements" });
+  assert.ok(spec.Env.some((e) => e.startsWith("KINO_FOLDERS=") && e.includes("/mnt/host/d/Kino-Telechargements")), "the folder of the downloads is kept");
+  assert.equal(given("downloads", true, []), "KINO_FOLDERS=");
+});
+
 test("what is on comes from the containers, without any key", () => {
   const gluetun = { Config: { Env: ["VPN_SERVICE_PROVIDER=nordvpn", "SERVER_COUNTRIES=France", "VPN_TYPE=wireguard", `WIREGUARD_PRIVATE_KEY=${KEY}`] }, State: { Status: "running", Health: { Status: "healthy" } } };
   const view = optionsOf({ gluetun, kino: { HostConfig: { DeviceRequests: [{ Driver: "nvidia" }] } } });

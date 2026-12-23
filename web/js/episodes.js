@@ -31,6 +31,36 @@
       // A number read in the file's name brought the title, summary and picture of a real episode.
       ...(folder.has(i)&&i.IndexNumber!=null?{Name:fileTitle(i.Path),Overview:'',ImageTags:{}}:{})}))];
   }
+  /** One series filed in two folders: known by the same number on TheTVDB, TMDb or IMDb, or by name when a number is missing. */
+  function sameSeries(a,b){
+    const shared=['Tvdb','Tmdb','Imdb'].filter(k=>a.ProviderIds?.[k]&&b.ProviderIds?.[k]);
+    if(shared.length)return shared.some(k=>a.ProviderIds[k]===b.ProviderIds[k]);
+    return !!a.Name&&a.Name===b.Name&&(!a.ProductionYear||!b.ProductionYear||a.ProductionYear===b.ProductionYear);
+  }
+  /**
+   * The server's episodes by series of the library. It lists a series filed in two folders once, but each episode belongs to
+   * the series of its own folder: `twins` are those the library does not list. { episodes: id → items, home: twin id → id }.
+   */
+  function gather(library,items,twins=[]){
+    const series=library.filter(i=>i.Type==='Series'),shown=new Set(series.map(s=>s.Id)),folders=new Map();
+    for(const i of items){
+      if(!folders.has(i.SeriesId))folders.set(i.SeriesId,[]);
+      folders.get(i.SeriesId).push(i);
+    }
+    const episodes=new Map(),home=new Map();
+    for(const s of series)if(folders.has(s.Id))episodes.set(s.Id,sortBonus(folders.get(s.Id),s.Path));
+    for(const [id,list] of folders){
+      if(shown.has(id))continue;
+      const twin=twins.find(t=>t.Id===id)||{Id:id,Name:list[0].SeriesName};
+      const main=series.find(s=>sameSeries(s,twin));
+      if(!main)continue;
+      home.set(id,main.Id);
+      const there=episodes.get(main.Id)||[],key=e=>e.ParentIndexNumber>0&&e.IndexNumber!=null?e.ParentIndexNumber+'-'+e.IndexNumber:e.Id;
+      const known=new Set(there.map(key));
+      episodes.set(main.Id,[...there,...sortBonus(list,twin.Path).filter(e=>!known.has(key(e)))]);
+    }
+    return {episodes,home};
+  }
   const rank=e=>e.season===BONUS?Infinity:e.season;
   const order=(a,b)=>(rank(a)===rank(b)?0:rank(a)-rank(b))||a.ep-b.ep;
   /** Seasons in order, bonus videos last. */
@@ -71,7 +101,7 @@
   const queue=(list,random)=>({list:shuffled(regular(list),random).map(e=>[e.season,e.ep]),at:0});
   /** The same episodes with some marked as seen, or not seen any more. */
   const mark=(list,ids,on,now=Date.now())=>list.map(e=>ids.includes(e.id)?{...e,seen:on?1:0,lastPlayed:on?now:0}:e);
-  const api={sortBonus,ordered,regular,upNext,seasonName,seasonCount,shuffled,queue,mark};
+  const api={sortBonus,gather,ordered,regular,upNext,seasonName,seasonCount,shuffled,queue,mark};
   if(typeof window==='undefined')module.exports=api;
   else window.KinoEpisodes=api;
 })();

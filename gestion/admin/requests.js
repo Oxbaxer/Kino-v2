@@ -14,7 +14,7 @@
   const RECENT_MAX = 20;
   const dateFR = new Intl.DateTimeFormat(window.KinoI18n.locale, { day: 'numeric', month: 'long' });
 
-  let state = null;   // { items, settings, categories, open: Map(id → panel) }
+  let state = null;   // { items, settings, categories, given (the computer's folders), open: Map(id → panel) }
 
   const ui = () => window.KinoAdmin.ui;
   const asError = (err) => ({ message: err?.message || t('Le service des demandes ne répond pas.'), kind: 'requests' });
@@ -29,6 +29,63 @@
     const options = fits.map((c) => `<option value="${u.esc(c.id)}"${c.id === current ? ' selected' : ''}>${u.esc(c.name)}</option>`).join('');
     return `<label class="small req-adm-category">${t('Catégorie {select}', { select: `<select class="adm-input adm-select" data-category>${options}</select>` })}</label>`;
   }
+
+  // ---------- « Ranger dans » ----------
+
+  const folderName = (path) => window.KinoAdminFolders?.originOf(path, state.given).path || path;
+
+  /** Where the download goes, among the folders the service offers; a word on what that means, and on the owner's folders still closed. */
+  function placeHTML(panel) {
+    const u = ui();
+    const f = panel.folders;
+    if (!f) return '';
+    const label = (x) => [folderName(x.path), x.path === f.home ? t('déjà des épisodes ici') : '',
+      x.usable ? (Number.isInteger(x.freeGb) ? t('{size} Go libres', { size: x.freeGb.toLocaleString(window.KinoI18n.locale) }) : '') : t('plus accessible')].filter(Boolean).join(' · ');
+    const options = f.folders.map((x) => `<option value="${u.esc(x.path)}"${x.path === f.current ? ' selected' : ''}${x.usable ? '' : ' disabled'}>${u.esc(label(x))}</option>`).join('');
+    const copied = f.ownDownloads || f.current.startsWith('/dossiers/');
+    const closed = f.closed.length
+      ? `<p class="adm-hint">${t('Pas encore ouvert aux téléchargements : {folders}.', { folders: f.closed.map((p) => u.esc(folderName(p))).join(', ') })} <a href="#/admin/libraries/dossier">${t('Ouvrir mes dossiers aux téléchargements')}</a></p>` : '';
+    return `<div class="req-adm-place">
+      <label class="adm-field">${t('Ranger dans')} <select class="adm-input adm-select" data-folder${panel.placing || panel.busy ? ' disabled' : ''}>${options}</select></label>
+      ${panel.placing ? `<p class="adm-hint" role="status">${t('Kino change le dossier…')}</p>` : ''}
+      ${copied ? `<p class="adm-hint">${t('Tant qu’il est partagé, le téléchargement occupe aussi sa place dans le dossier des téléchargements.')}</p>` : ''}
+      ${closed}
+    </div>`;
+  }
+
+  async function loadFolders(view, id) {
+    try {
+      const folders = await R.folders(id);
+      if (view.isConnected && state.open.has(id)) setPanel(view, id, { folders });
+    } catch { /* an older service: the title goes to its category's folder, as before */ }
+  }
+
+  async function refile(view, id, to) {
+    const r = state.items.find((x) => x.id === id);
+    const { folders } = state.open.get(id);
+    const move = folders.files > 0;
+    if (move && !(await ui().confirm({
+      title: t('Déplacer « {title} » ?', { title: r.title }),
+      text: r.kind === 'movie' ? t('Le film déjà rangé dans {from} sera déplacé dans {to}.', { from: folderName(folders.current), to: folderName(to) })
+        : n(folders.files, 'L’épisode déjà rangé dans {from} sera déplacé dans {to}, pour garder la série au même endroit.', 'Les {n} épisodes déjà rangés dans {from} seront déplacés dans {to}, pour garder la série au même endroit.', { from: folderName(folders.current), to: folderName(to) }),
+      confirmLabel: t('Déplacer'),
+    }))) return redraw(view, id);
+    setPanel(view, id, { placing: true });
+    try {
+      const updated = await R.setFolder(id, to, move);
+      state.items = state.items.map((x) => (x.id === id ? updated : x));
+      ui().toast(t('« {title} » ira dans {name}.', { title: updated.title, name: folderName(to) }), 'good');
+      if (!state.open.has(id)) return;
+      // The new folder may already hold some seasons: looked at again.
+      setPanel(view, id, { placing: false, folders: null, seasonInfo: null, skipped: new Set() });
+      await load(view, id, state.open.get(id).season);
+    } catch (err) {
+      ui().toast(err.message, 'bad');
+      if (state.open.has(id)) setPanel(view, id, { placing: false });
+      loadFolders(view, id);
+    }
+  }
+
   const AUTO_PICK = '__auto__';
   const blankPanel = () => ({
     sources: new Map(),
@@ -36,6 +93,8 @@
     warnings: new Map(),
     skipped: new Set(),
     seasonInfo: null,
+    folders: null,      // where it may be filed (placeHTML)
+    placing: false,
     allOnDisk: false,   // every requested season is already on disk (no search was made)
     notAired: null,     // a series not out yet: the date of its first episode ('' when unknown)
     approveError: '',   // why the last « Valider » failed, kept in the panel (a toast is easy to miss)
@@ -440,10 +499,11 @@
       ${seasonBarHTML(panel)}
       ${seasonControlsHTML(r, panel)}
       ${sourcesBlock(r, panel)}
+      ${placeHTML(panel)}
       ${approveSummaryHTML(r, panel)}
       ${panel.approveError ? `<p class="req-adm-error" role="alert">${u.esc(panel.approveError)}</p>` : ''}
       <div class="req-adm-actions">
-        ${panel.loading || panel.busy || panel.searchingAll ? '' : u.button({ label, action: 'approve', variant: 'primary', disabled: noneActive })}
+        ${panel.loading || panel.busy || panel.placing || panel.searchingAll ? '' : u.button({ label, action: 'approve', variant: 'primary', disabled: noneActive })}
         ${panel.busy ? `<span class="muted">${label}</span>` : u.button({ label: t('Refuser'), action: 'refuse' })}
       </div>
     </div>`;
@@ -607,6 +667,7 @@
         warnings,
         skipped,
       });
+      if (!current.folders) loadFolders(view, id);
       if (!out.allOnDisk && out.seasons && out.seasons.length >= 2 && current.packs === null && !current.packsLoading) {
         loadPacks(view, id);
       }
@@ -887,6 +948,7 @@
       ui().toast(err.message, 'bad');
     }
     redraw(view, id);
+    if (state.open.has(id)) loadFolders(view, id);
   }
 
   function onChange(view, e) {
@@ -894,6 +956,7 @@
     if (id && e.target.matches('[data-category]')) return recategorize(view, id, e.target.value);
     const panel = id && state.open.get(id);
     if (!panel) return;
+    if (e.target.matches('[data-folder]')) return refile(view, id, e.target.value);
     if (e.target.matches('[data-season]')) {
       const season = Number(e.target.value);
       if (panel.sources.has(season)) setPanel(view, id, { season });
@@ -939,11 +1002,11 @@
       return;
     }
     try {
-      const [items, settings, cats] = await Promise.all([
-        R.list({ all: true }), R.settings().catch(() => null), R.categories().catch(() => null),
+      const [items, settings, cats, given] = await Promise.all([
+        R.list({ all: true }), R.settings().catch(() => null), R.categories().catch(() => null), window.KinoAdminFolders?.load(),
       ]);
       if (!ctx.isCurrent()) return;
-      state = { items, settings, categories: cats?.categories || [], open: new Map() };
+      state = { items, settings, categories: cats?.categories || [], given, open: new Map() };
     } catch (err) {
       if (ctx.isCurrent()) view.innerHTML = u.error(asError(err));
       return;

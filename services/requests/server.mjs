@@ -24,6 +24,7 @@
 //   POST /requests/:id/close          a series already all on disk: available, nothing downloaded
 //   PUT  /requests/:id/category       { category } (a pending request)
 //   GET  /health/details              free space, Radarr / Sonarr problems, VPN (État du serveur)
+//   GET  /requests/:id/folders        where it is filed, and the folders it may go to; PUT /requests/:id/folder { path, move }
 //   GET  /settings, PUT /settings     { minFreeGb, quality: { movie, tv }, maxMovieGb, seedingDays } (and the free
 //                                     space now; `notice` when qBittorrent could not take the sharing time yet)
 //   GET  /categories                  every category (with its folders) and TMDb genres
@@ -44,12 +45,13 @@ import {
 import { appClient, ensureSeedingLimit, linkStack, nextLinkMs, prowlarrClient, qbitCall, vpnState } from "./link.mjs";
 import { createIndexersRoute } from "./indexers.mjs";
 import { createDownloadsRoute } from "./downloads.mjs";
+import { addedRoots, defaultPlace, folderIn, homeOf, isAdded, roomFor, usualKey } from "./places.mjs";
 import { rankSources, enoughSpace, indexerWarningOf, rankMultiSeasonPacks } from "./sources.mjs";
 import {
   allCategories, rootFor, proposeCategory, categoryOf, parseNewCategory, parseCategoryChange, reorder,
 } from "./categories.mjs";
 import {
-  ensureTitle, seasonsOf, seasonDetailsOf, notAiredOf, releasesFor, indexerStatuses, retestIndexers, searchProwlarrSeries, startDownload, removeTitle, freeBytes, healthOf, queues, snapshotOf, moveTitle, prepareRoots, rescan,
+  ensureTitle, seasonsOf, seasonDetailsOf, notAiredOf, releasesFor, indexerStatuses, retestIndexers, searchProwlarrSeries, startDownload, removeTitle, freeBytes, diskOf, downloadsDisk, ownDownloads, canFile, placeOf, placeTitle, healthOf, queues, snapshotOf, prepareRoots, rescan,
 } from "./arr.mjs";
 import { createReader } from "../keys/stored.mjs";
 import { ownedKeys, recentlyAvailable, scansDue, CHECK_MS } from "./library.mjs";
@@ -63,6 +65,7 @@ const FILE = path.join(cfg.dataDir, "requests.json");
 const SETTINGS_FILE = path.join(cfg.dataDir, "settings.json");
 const NEWS_FILE = path.join(cfg.dataDir, "news.json");
 const CATEGORIES_FILE = path.join(cfg.dataDir, "categories.json");
+const USUAL_FILE = path.join(cfg.dataDir, "folders.json");
 const GENRES_CACHE_MS = 24 * 3_600_000;
 const WATCH_MS = 30_000;          // how often downloads are followed
 const WATCH_SOON_MS = 5_000;      // the first look after « Valider »
@@ -374,8 +377,9 @@ async function arrOf(request) {
   if (request.kind === "tv" && !request.tvdbId) {
     current = { ...request, tvdbId: (await details("tv", request.tmdbId)).tvdbId };
   }
-  const arr = await ensureTitle(current, rootFor(categoryOf(request, categories), request.kind), settings.quality[request.kind]);
-  await update(request.id, (r) => ({ ...r, tvdbId: current.tvdbId ?? r.tvdbId ?? null, arr }));
+  const arr = await ensureTitle(current, (await placesFor(current)).place, settings.quality[request.kind]);
+  const { root } = await placeOf(arr);
+  await update(request.id, (r) => ({ ...r, tvdbId: current.tvdbId ?? r.tvdbId ?? null, arr, root }));
   return arr;
 }
 
@@ -478,16 +482,18 @@ async function approve(request, input, admin) {
     });
     const need = input.picks.reduce((sum, p) => sum + sizeOf(current, p), 0)
       + resolvedPacks.reduce((sum, p) => sum + (p.size || 0), 0);
-    const free = await freeBytes();
-    if (!enoughSpace(free, need, settings.minFreeGb)) {
-      throw new HttpError(409, `Pas assez de place : il resterait moins de ${settings.minFreeGb} Go libres sur le disque (${Math.floor(free / GB)} Go libres aujourd’hui).`);
-    }
     const arr = await arrOf(current);
+    const { root } = await placeOf(arr);
+    if (isAdded(root) && !(await canFile(root))) throw new HttpError(409, "Le dossier choisi n’est plus ouvert aux téléchargements : choisis-en un autre.");
+    const short = roomFor(need, await downloadsDisk(), isAdded(root) || await ownDownloads() ? await diskOf(root) : null).find((d) => !enoughSpace(d.free, d.need, settings.minFreeGb));
+    if (short) {
+      throw new HttpError(409, `Pas assez de place : il resterait moins de ${settings.minFreeGb} Go libres sur le disque (${Math.floor(short.free / GB)} Go libres aujourd’hui).`);
+    }
     await startDownload(current, arr, input.picks, input.seasons, resolvedPacks);
     found.forEach((_, key) => { if (key.startsWith(`${current.id}:`)) found.delete(key); });
     foundPacks.delete(current.id);
     setTimeout(watch, WATCH_SOON_MS);
-    return update(current.id, (r) => ({ ...approveRequest(r, admin, Date.now()), arr: { ...arr, added: false } }));
+    return update(current.id, (r) => ({ ...approveRequest(r, admin, Date.now()), arr: { ...arr, added: false }, root }));
   });
 }
 
@@ -496,7 +502,7 @@ async function refuse(request, reason, admin) {
     const current = findRequest(request.id);
     refuseRequest(current, admin, reason, Date.now());
     await removeTitle(current.arr);
-    return update(current.id, (r) => ({ ...refuseRequest(r, admin, reason, Date.now()), arr: null }));
+    return update(current.id, (r) => ({ ...refuseRequest(r, admin, reason, Date.now()), arr: null, root: null }));
   });
 }
 
@@ -540,6 +546,8 @@ async function adminRoute(req, parts, url, user) {
   if (req.method === "POST" && parts[2] === "approve") return approve(request, parseApproval(await readJson(req)), user);
   if (req.method === "POST" && parts[2] === "refuse") return refuse(request, (await readJson(req))?.reason, user);
   if (req.method === "POST" && parts[2] === "close") return close(request, user);
+  if (req.method === "GET" && parts[2] === "folders") return foldersOf(request);
+  if (req.method === "PUT" && parts[2] === "folder") return refile(request, await readJson(req));
   if (req.method === "PUT" && parts[2] === "category") return recategorize(request, (await readJson(req))?.category);
   throw new HttpError(404, "Adresse inconnue.");
 }
@@ -612,8 +620,76 @@ async function recategorize(request, id) {
     if (!category || !category.kinds.includes(current.kind)) {
       throw new InputError(`Cette catégorie ne contient pas de ${current.kind === "movie" ? "films" : "séries"}.`);
     }
-    await moveTitle(current.arr, rootFor(category, current.kind));
-    return update(current.id, (r) => ({ ...r, category: category.id, updatedAt: new Date().toISOString() }));
+    let { root } = current;
+    if (current.arr?.added) {
+      const { place, home } = await placesFor({ ...current, category: category.id });
+      const now = await placeOf(current.arr);
+      if (!now.files) {
+        await placeTitle(current.arr, { root: place.root, folder: folderIn(place.root, home, now.path) });
+        root = place.root;
+      }
+    }
+    return update(current.id, (r) => ({ ...r, category: category.id, root, updatedAt: new Date().toISOString() }));
+  });
+}
+
+// ---------- Folders (places.mjs) ----------
+
+let usual = {};   // "category:kind" → the folder the administrator last chose for it
+
+async function loadUsual() {
+  try {
+    const parsed = JSON.parse(await readFile(USUAL_FILE, "utf8"));
+    usual = parsed && typeof parsed === "object" ? parsed : {};
+  } catch (err) {
+    if (err.code !== "ENOENT") console.error(`requests: unreadable ${USUAL_FILE} (${err.message}), starting empty`);
+  }
+}
+
+/**
+ * Where a request may be filed: main (its category's folder), open and closed (the owner's folders of that kind, those
+ * closed to downloads apart), home (where a series already is among them) and place, the one taken when nothing is chosen.
+ */
+async function placesFor(request) {
+  const category = categoryOf(request, categories);
+  const main = rootFor(category, request.kind);
+  const libraries = serverKey() ? await serverCall("/Library/VirtualFolders").catch(() => []) : [];
+  const roots = addedRoots(libraries, request.kind);
+  const writable = await Promise.all(roots.map(canFile));
+  const open = roots.filter((_, i) => writable[i]);
+  const items = roots.length && request.kind === "tv"
+    ? (await serverCall("/Items?Recursive=true&IncludeItemTypes=Series&Fields=ProviderIds,Path&EnableImages=false").catch(() => null))?.Items : [];
+  const home = homeOf(request, items, roots);
+  return { main, open, closed: roots.filter((_, i) => !writable[i]), home, place: defaultPlace({ main, open, home, usual: usual[usualKey(category.id, request.kind)] }) };
+}
+
+/** For « Ranger dans »: the title's folder now, how many files it has there, and the folders it may go to with their free space. */
+async function foldersOf(request) {
+  const [{ main, open, closed, home }, now] = await Promise.all([placesFor(request), placeOf(await arrOf(request))]);
+  const paths = [...new Set([now.root, main, ...open])];
+  const folders = await Promise.all(paths.map(async (p) => {
+    const disk = await diskOf(p).catch(() => null);
+    return { path: p, freeGb: disk && Math.floor(disk.free / GB), usable: !isAdded(p) || open.includes(p) };
+  }));
+  return { current: now.root, files: now.files, ownDownloads: await ownDownloads(), home: home?.root || null, folders, closed };
+}
+
+/** The administrator files a pending request in another folder. It becomes the usual one of its category, for a title not filed before. */
+async function refile(request, body) {
+  return withRequestLock(request.id, async () => {
+    const current = findRequest(request.id);
+    if (current.status !== "pending") throw new InputError("Seule une demande en attente peut changer de dossier.");
+    const arr = await arrOf(current);
+    const { main, open, home } = await placesFor(findRequest(current.id));
+    const root = body?.path;
+    if (![main, ...open].includes(root)) throw new InputError("Ce dossier n’est pas ouvert aux téléchargements.");
+    const now = await placeOf(arr);
+    if (now.root !== root) await placeTitle(arr, { root, folder: folderIn(root, home, now.path) }, { move: body?.move === true });
+    if (arr.added && home?.root !== root) {
+      usual = { ...usual, [usualKey(categoryOf(current, categories).id, current.kind)]: root };
+      await writeJsonQueued(USUAL_FILE, JSON.stringify(usual));
+    }
+    return update(current.id, (r) => ({ ...r, root, updatedAt: new Date().toISOString() }));
   });
 }
 
@@ -690,7 +766,7 @@ async function checkLibrary() {
       serverCall("/Items?Recursive=true&IncludeItemTypes=Movie,Series&Fields=ProviderIds&EnableImages=false"),
       serverCall("/Library/VirtualFolders"),
     ]);
-    const rootOf = (r) => rootFor(categoryOf(r, categories), r.kind);
+    const rootOf = (r) => r.root || rootFor(categoryOf(r, categories), r.kind);
     const due = scansDue(requests, ownedKeys(items?.Items), folders || [], rootOf, scannedAt, now);
     if (!due.length) return;
     // The whole scan (« Analyser toutes les médiathèques »): scanning only that library does not help when the
@@ -861,6 +937,7 @@ await loadRequests();
 await loadSettings();
 await loadSeen();
 await loadCategories();
+await loadUsual();
 server.listen(cfg.port, () => console.log(`requests: listening on ${cfg.port}, ${requests.length} requests, TMDb ${tmdbKey() ? "on" : "off (no TMDb key yet)"}`));
 relink();
 setInterval(relinkOnNewKey, WATCH_MS).unref();

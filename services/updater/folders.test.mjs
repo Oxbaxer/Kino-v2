@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { alreadySeen, composeOf, entriesOf, foldersScript, foldersSpec, givenOf, kinoDirOf, lookSpec, mayAdd, nameFor, partsOf, pathOf, systemOf } from "./folders.mjs";
+import { FILERS, alreadySeen, composeOf, shareIn, shareOf, withWrite, entriesOf, foldersScript, foldersSpec, givenOf, kinoDirOf, lookSpec, mayAdd, nameFor, partsOf, pathOf, systemOf } from "./folders.mjs";
 import { planOf, runView, updateScript } from "./lib.mjs";
 import { programScript } from "./programs.mjs";
 
@@ -63,7 +63,7 @@ test("a folder Kino already sees needs no restart: where it is inside Kino is gi
   assert.equal(alreadySeen("windows", partsOf("windows", "D:/bibliotheque/Docs"), given), "/media/Docs");
   assert.equal(alreadySeen("windows", partsOf("windows", "E:/Séries"), given), "/dossiers/Séries");
   assert.equal(alreadySeen("windows", partsOf("windows", "D:/Bibliotheque2"), given), null);
-  assert.deepEqual(givenOf("linux", { Config: { Labels: { "kino.folders": "oops" } } }), { main: null, folders: [] });
+  assert.deepEqual(givenOf("linux", { Config: { Labels: { "kino.folders": "oops" } } }), { main: null, share: null, folders: [] });
 });
 
 test("two folders of the same name keep different names", () => {
@@ -77,6 +77,31 @@ test("the Compose file gives every folder read-only, and no name can change its 
   const file = JSON.parse(composeOf("windows", [{ name: "Été $HOME", path: "D:/Été $HOME" }]).replace(/^#.*\n/, ""));
   assert.deepEqual(file.services.kino.volumes, [{ type: "bind", source: "/run/desktop/mnt/host/d/Été $$HOME", target: "/dossiers/Été $$HOME", read_only: true, bind: { create_host_path: true } }]);
   assert.deepEqual(Object.keys(file.services), ["kino"]);
+});
+
+test("allowed by the owner, the programs that file downloads write in the same folders; the server still only reads", () => {
+  const services = (folders, downloads) => JSON.parse(composeOf("windows", folders, downloads).replace(/^#.*\n/, "")).services;
+  const folders = [{ name: "Films", path: "D:/Films" }];
+  assert.deepEqual(Object.keys(services(folders, true)), ["kino"]);
+  const open = withWrite(folders, true);
+  assert.deepEqual(Object.keys(services(open, false)), ["kino"], "named without compose.downloads.yaml, Compose would refuse the file");
+  const on = services(open, true);
+  assert.deepEqual(Object.keys(on), ["kino", ...FILERS]);
+  assert.equal(on.kino.volumes[0].read_only, true);
+  for (const s of FILERS) assert.deepEqual(on[s].volumes, [{ type: "bind", source: "/run/desktop/mnt/host/d/Films", target: "/dossiers/Films", read_only: false, bind: { create_host_path: true } }]);
+  assert.deepEqual(withWrite(open, false), folders);
+});
+
+test("the downloads may live in a folder of their own, seen at the same place by every program that uses them", () => {
+  const file = (downloads) => JSON.parse(composeOf("windows", [], downloads, "D:/Kino-Telechargements").replace(/^#.*\n/, "")).services;
+  const on = file(true);
+  assert.deepEqual(Object.keys(on), ["kino", "qbittorrent", ...FILERS]);
+  assert.deepEqual(on.qbittorrent.volumes.map((v) => [v.source, v.target, v.read_only]), [["/run/desktop/mnt/host/d/Kino-Telechargements", "/media/Telechargements", false]]);
+  assert.deepEqual(on.kino.volumes, []);
+  assert.equal(givenOf("windows", { Config: { Labels: file(false).kino.labels } }).share, "D:/Kino-Telechargements", "remembered while downloads are off");
+  assert.equal(shareIn("D:/"), "D:/Kino-Telechargements");
+  assert.equal(shareIn("D:/Kino-Telechargements"), "D:/Kino-Telechargements");
+  assert.equal(shareOf({ main: "C:/Kino/media", share: null }), "C:/Kino/media/Telechargements");
 });
 
 test("looking at the disks: read-only, no network, no right but reading", () => {

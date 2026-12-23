@@ -1,13 +1,16 @@
 // Kino updater, the folders of this computer shown to Kino from Administration › Médiathèques (no .env to edit): what may be
 // browsed and added, the Compose file that holds them (installation/compose.dossiers.yaml) and the job that applies it.
 // Every folder is given to the server read-only, under /dossiers. System folders, hidden ones and Kino's own are refused.
+// Once the owner allows it (`write` on each folder), the programs that file downloads may write there too, at the same path.
 import { createHash } from "node:crypto";
 import { hostPath } from "./lib.mjs";
 
 export const FOLDERS = "folders";                       // the target of this job, in « kino.version »
 export const FOLDERS_FILE = "compose.dossiers.yaml";
+const SHARE_LABEL = "kino.downloads";                   // the same, for the folder of the downloads (their owner's choice)
 export const LABEL = "kino.folders";                    // on the server's container: what it was started with
 const ROOT = "/dossiers";
+export const FILERS = ["radarr", "sonarr", "kino-requests"];   // compose.downloads.yaml: what files a finished download
 const MAX_FOLDERS = 20;
 const NAME_MAX = 60;
 
@@ -91,6 +94,7 @@ export function givenOf(system, inspect) {
   const main = (inspect?.Mounts || []).find((m) => m.Destination === "/media");
   return {
     main: main ? shownPath(system, main.Source) : null,
+    share: inspect?.Config?.Labels?.[SHARE_LABEL] || null,
     folders: (Array.isArray(folders) ? folders : []).filter((f) => typeof f?.name === "string" && typeof f?.path === "string"),
   };
 }
@@ -104,6 +108,11 @@ export function alreadySeen(system, parts, given) {
   }
   return null;
 }
+
+/** Kino's folder for the downloads, inside the one the owner chose (itself when it is that folder already). */
+export const shareIn = (path) => (path.split("/").pop() === SHARE_NAME ? path : `${path.replace(/\/$/, "")}/${SHARE_NAME}`);
+/** Where the downloads are now: the folder chosen, else the one inside the main folder. */
+export const shareOf = (given) => given.share || (given.main ? `${given.main.replace(/\/$/, "")}/Telechargements` : null);
 
 export const targetOf = (name) => `${ROOT}/${name}`;
 
@@ -119,18 +128,32 @@ export function nameFor(parts, taken) {
 
 export const isFull = (folders) => folders.length >= MAX_FOLDERS;
 
+const SHARERS = ["qbittorrent", ...FILERS];                    // what reads or writes the files being downloaded and shared
+const SHARE_TARGET = "/media/Telechargements";                 // where those programs see them, wherever they are
+const SHARE_NAME = "Kino-Telechargements";                     // Kino's own folder inside the one chosen: nothing else is touched
+
+/** The same folders, open or closed to downloads. */
+export const withWrite = (folders, write) => folders.map(({ name, path }) => (write ? { name, path, write: true } : { name, path }));
+
 /**
- * compose.dossiers.yaml. create_host_path: Kino still starts when a disk is unplugged, with that folder empty.
+ * compose.dossiers.yaml. `downloads`: whether compose.downloads.yaml is on; its programs may only be named here with it, so
+ * options.mjs writes this file again when that option changes. create_host_path: Kino still starts when a disk is unplugged, with that folder empty.
  * JSON, which Compose reads as YAML, so no name can change its meaning.
  */
-export function composeOf(system, folders) {
+export function composeOf(system, folders, downloads = false, share = null) {
   const plain = (s) => s.replace(/\$/g, "$$$$");
+  const mount = (path, target, readOnly) => ({ type: "bind", source: plain(sourceOf(system, path)), target: plain(target), read_only: readOnly, bind: { create_host_path: true } });
+  const mounts = (list, readOnly) => list.map((f) => mount(f.path, targetOf(f.name), readOnly));
+  const open = mounts(folders.filter((f) => f.write), false);
+  const shared = share ? [mount(share, SHARE_TARGET, false)] : [];
+  const needs = SHARERS.map((s) => [s, [...shared, ...(FILERS.includes(s) ? open : [])]]).filter(([, volumes]) => downloads && volumes.length);
   return `# Written by Kino (Administration > Mediatheques): the folders of this computer it may read. Change them there.\n${JSON.stringify({
     services: {
       kino: {
-        labels: { [LABEL]: plain(JSON.stringify(folders)) },
-        volumes: folders.map((f) => ({ type: "bind", source: plain(sourceOf(system, f.path)), target: plain(targetOf(f.name)), read_only: true, bind: { create_host_path: true } })),
+        labels: { [LABEL]: plain(JSON.stringify(folders)), ...(share ? { [SHARE_LABEL]: plain(share) } : {}) },
+        volumes: mounts(folders, true),
       },
+      ...Object.fromEntries(needs.map(([s, volumes]) => [s, { volumes }])),
     },
   }, null, 2)}\n`;
 }
@@ -157,7 +180,7 @@ fi`;
 
 /**
  * Writes the file, names it in .env (COMPOSE_FILE) so that « docker compose up -d » typed by hand reads it too, then starts the
- * server again with it. Anything that fails puts both files back and starts the server as it was. .env is never printed.
+ * server again with it, and the programs that file downloads (KINO_FILERS) when they see these folders or did. Anything that fails puts both files back and starts the server as it was. .env is never printed.
  */
 export function foldersScript() {
   return `set -u
@@ -195,13 +218,32 @@ esac
 before="$COMPOSE_FILE"
 ${WITH_FOLDERS}
 docker compose config -q 2>/dev/null || { undo; fail copy; }
+# The downloads change folder: copied while the programs that use them are stopped, erased at the old place only at the very end.
+if [ "$KINO_MOVE" = yes ]; then
+  echo "KINO_STEP move"
+  need=$(du -sk /from | cut -f1); free=$(df -Pk /to | awk 'NR==2 { print $4 }')
+  [ "$free" -gt $((need + 1048576)) ] || { undo; fail room; }
+  [ -z "$KINO_FILERS" ] || docker compose stop $KINO_FILERS >/dev/null 2>&1
+  each() { find "$1" -mindepth 1 -maxdepth 1 | while IFS= read -r e; do printf '%s\\n' "\${e##*/}"; done; }
+  sizes() { (cd "$1" && find . -type f -exec stat -c '%s %n' {} + | sort); }
+  drop() { each /from | while IFS= read -r e; do rm -rf "$1/$e"; done; }
+  # .ignore: the server never takes a film being downloaded for one of the library's
+  if ! { chmod 777 /to && : > /to/.ignore && cp -a /from/. /to/ && sizes /from > /tmp/from.txt && (cd /from && find . -type f) | (cd /to && while IFS= read -r p; do stat -c '%s %n' "$p" || exit 1; done) | sort > /tmp/to.txt && cmp -s /tmp/from.txt /tmp/to.txt; }; then
+    drop /to
+    undo
+    [ -z "$KINO_FILERS" ] || docker compose start $KINO_FILERS >/dev/null 2>&1
+    fail move
+  fi
+fi
 echo "KINO_STEP start"
-if ! docker compose up -d --no-deps --pull never kino; then
+if ! docker compose up -d --no-deps --pull never kino $KINO_FILERS; then
+  [ "$KINO_MOVE" != yes ] || drop /to
   undo
   [ -f "$f" ] || export COMPOSE_FILE="$before"
-  docker compose up -d --no-deps --pull never kino
+  docker compose up -d --no-deps --pull never kino $KINO_FILERS
   fail start
 fi
+[ "$KINO_MOVE" != yes ] || drop /from
 echo "KINO_DONE"
 `;
 }
@@ -214,17 +256,22 @@ export function filesLine(labels, separator) {
   return (files.length ? files : ["compose.yaml"]).join(separator);
 }
 
-/** The container that applies a list of folders (Docker Engine API body). labels: those of the server's container. */
-export function foldersSpec(plan, image, labels, system, folders) {
+/** The container that applies a list of folders (Docker Engine API body). labels: those of the server's container; downloads: whether they are on;
+ * share: the folder of the downloads, when chosen; move: { from, to } when they change folder. */
+export function foldersSpec(plan, image, labels, system, folders, { downloads = false, share = null, move = null } = {}) {
   const separator = system === "windows" ? ";" : ":";
   return {
     Image: image,
     Cmd: ["sh", "-c", foldersScript()],
     WorkingDir: plan.root,
     Env: [`KINO_DIR=${plan.root}`, `COMPOSE_PROJECT_NAME=${plan.project}`, `COMPOSE_FILE=${plan.files.join(":")}`,
-      `KINO_FOLDERS=${composeOf(system, folders)}`, `KINO_FILES=${filesLine(labels, separator)}`, `KINO_SEP=${separator}`],
+      `KINO_FOLDERS=${composeOf(system, folders, downloads, share)}`, `KINO_FILERS=${downloads ? SHARERS.join(" ") : ""}`,
+      `KINO_MOVE=${move ? "yes" : ""}`, `KINO_FILES=${filesLine(labels, separator)}`, `KINO_SEP=${separator}`],
     Labels: { "kino.update": "1", "kino.version": FOLDERS },
-    HostConfig: { Binds: ["/var/run/docker.sock:/var/run/docker.sock", `${plan.root}:${plan.root}`] },
+    HostConfig: {
+      Binds: ["/var/run/docker.sock:/var/run/docker.sock", `${plan.root}:${plan.root}`],
+      Mounts: move ? [["from", "/from"], ["to", "/to"]].map(([k, Target]) => ({ Type: "bind", Source: sourceOf(system, move[k]), Target, BindOptions: { CreateMountpoint: true } })) : [],
+    },
   };
 }
 

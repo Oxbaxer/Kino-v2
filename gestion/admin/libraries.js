@@ -10,6 +10,7 @@
   const formatCount = (count) => count.toLocaleString(locale);
 
   const BASE = '#/admin/libraries';
+  const F = () => window.KinoAdminFolders;   // asked when used: the scripts of Administration load in any order
   // Image fetchers that read the files themselves (kept when online fetching is turned off).
   const LOCAL_IMAGE_FETCHERS = ['Embedded Image Extractor', 'Image Extractor', 'Screen Grabber'];
 
@@ -79,8 +80,8 @@
     }
     if (!ctx.isCurrent()) return;
     const extras = await loadExtras(ctx, libs);
-    const computer = await window.KinoAdminFolders.load();
-    if (ctx.isCurrent()) root.innerHTML = listHTML(ui, libs, extras, Boolean(computer));
+    const computer = await F().load();
+    if (ctx.isCurrent()) root.innerHTML = listHTML(ui, libs, extras, computer);
   }
 
   // Item counts and last scan dates. A failure here only blanks the figure, never the page.
@@ -115,19 +116,19 @@
       + (computer ? ui.button({ label: t('Ajouter un dossier de cet ordinateur'), action: 'lib-computer', variant: 'primary' }) : '');
     const header = ui.header({
       title: t('Médiathèques'),
-      intro: t('Les dossiers du serveur où Kino va chercher tes films, séries et musiques.'),
+      intro: t('Les dossiers où Kino va chercher tes films, séries et musiques.'),
       actions,
     });
     if (!libs.length) {
       return header + ui.empty({ title: t('Aucune médiathèque pour l’instant'), text: computer ? t('Commence par « Ajouter un dossier de cet ordinateur » : montre à Kino où sont tes films, il s’occupe du reste.') : t('Ajoute ta première médiathèque : choisis un type, puis le dossier où sont rangés tes fichiers.') });
     }
-    return header + `<div class="adm-lib-list">${libs.map((lib, i) => libraryCard(ui, lib, extras[i])).join('')}</div>`;
+    return header + `<div class="adm-lib-list">${libs.map((lib, i) => libraryCard(ui, lib, extras[i], computer)).join('')}</div>`;
   }
 
-  function libraryCard(ui, lib, extra) {
+  function libraryCard(ui, lib, extra, given) {
     const info = typeInfo(lib.CollectionType);
     const folders = (lib.Locations || []).length
-      ? `<ul class="adm-lib-folders">${lib.Locations.map((p) => `<li><code>${ui.esc(p)}</code></li>`).join('')}</ul>`
+      ? `<ul class="adm-lib-folders">${F().sortedFolders(lib.Locations, given).map((p) => `<li>${F().folderHTML(ui, p, given)}</li>`).join('')}</ul>`
       : `<span class="adm-muted">${t('Aucun dossier')}</span>`;
     const scanning = lib.RefreshStatus === 'Active'
       ? ui.badge(typeof lib.RefreshProgress === 'number' ? t('Analyse en cours : {pct} %', { pct: Math.round(lib.RefreshProgress) }) : t('Analyse en cours'), 'warn')
@@ -296,13 +297,13 @@
   }
 
   async function newState(ctx) {
-    const [libs, locales, avail] = await Promise.all([
-      ctx.api('/Library/VirtualFolders'), loadLocales(ctx), loadAvailable(ctx, 'movies', true),
+    const [libs, locales, avail, given] = await Promise.all([
+      ctx.api('/Library/VirtualFolders'), loadLocales(ctx), loadAvailable(ctx, 'movies', true), F().load(),
     ]);
     const taken = (libs || []).map((l) => l.Name || '');
     return {
       isNew: true, type: 'movies', name: uniqueName('Films', taken), nameTouched: false, taken,
-      folders: [], locales, avail, opts: newLibraryOptions('movies', avail), initialOnline: true, fetchersDirty: false,
+      folders: [], given, locales, avail, opts: newLibraryOptions('movies', avail), initialOnline: true, fetchersDirty: false,
     };
   }
 
@@ -311,13 +312,13 @@
     const lib = libs.find((l) => l.ItemId === id);
     if (!lib) return null;
     const type = lib.CollectionType || 'mixed';
-    const [locales, avail] = await Promise.all([loadLocales(ctx), loadAvailable(ctx, type, false)]);
+    const [locales, avail, given] = await Promise.all([loadLocales(ctx), loadAvailable(ctx, type, false), F().load()]);
     const base = lib.LibraryOptions || newLibraryOptions(type, avail);
     const opts = { ...base, TypeOptions: normalizeTypeOptions(base.TypeOptions, avail) };
     return {
       isNew: false, id, type, name: lib.Name || '', originalName: lib.Name || '',
       taken: libs.filter((l) => l !== lib).map((l) => l.Name || ''),
-      folders: [...(lib.Locations || [])], originalFolders: [...(lib.Locations || [])],
+      folders: [...(lib.Locations || [])], originalFolders: [...(lib.Locations || [])], given,
       locales, avail, opts, initialOnline: hasOnlineFetchers(opts), fetchersDirty: false,
     };
   }
@@ -355,15 +356,15 @@
   function foldersCard(ui, s) {
     return ui.card({
       title: s.isNew ? t('3. Dossiers') : t('Dossiers'),
-      intro: t('Où sont rangés tes fichiers sur le serveur. Avec Docker, ils se trouvent sous /media.'),
-      body: `<div id="lib-folders">${foldersHTML(ui, s.folders)}</div>`,
+      intro: t('Où sont rangés tes fichiers.'),
+      body: `<div id="lib-folders">${foldersHTML(ui, s.folders, s.given)}</div>`,
       footer: ui.button({ label: t('Ajouter un dossier'), action: 'lib-folder-add', variant: 'ghost' }),
     });
   }
 
-  function foldersHTML(ui, folders) {
+  function foldersHTML(ui, folders, given) {
     if (!folders.length) return `<p class="adm-muted">${t('Aucun dossier pour l’instant. Ajoutes-en au moins un.')}</p>`;
-    return `<ul class="adm-lib-folders">${folders.map((p) => `<li data-path="${ui.esc(p)}"><code>${ui.esc(p)}</code> ${ui.button({ label: t('Retirer'), action: 'lib-folder-remove', variant: 'ghost' })}</li>`).join('')}</ul>`;
+    return `<ul class="adm-lib-folders">${folders.map((p) => `<li data-path="${ui.esc(p)}">${F().folderHTML(ui, p, given)} ${ui.button({ label: t('Retirer'), action: 'lib-folder-remove', variant: 'ghost' })}</li>`).join('')}</ul>`;
   }
 
   function optionsHTML(ui, s) {
@@ -515,14 +516,14 @@
       return;
     }
     state.folders = [...state.folders, path];
-    root.querySelector('#lib-folders').innerHTML = foldersHTML(ctx.ui, state.folders);
+    root.querySelector('#lib-folders').innerHTML = foldersHTML(ctx.ui, state.folders, state.given);
   }
 
   function removeFolder(root, ctx, state, btn) {
     const li = btn.closest('[data-path]');
     if (!li) return;
     state.folders = state.folders.filter((p) => p !== li.dataset.path);
-    root.querySelector('#lib-folders').innerHTML = foldersHTML(ctx.ui, state.folders);
+    root.querySelector('#lib-folders').innerHTML = foldersHTML(ctx.ui, state.folders, state.given);
     const next = root.querySelector('[data-adm-action="lib-folder-add"]');
     if (next) next.focus();
   }

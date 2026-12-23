@@ -48,6 +48,7 @@
   const STEPS = {
     prepare: t('Préparation…'),
     files: t('Kino enregistre tes réglages…'),
+    move: t('Kino déplace les téléchargements vers leur nouveau dossier : cela peut être long s’il y en a beaucoup…'),
     pull: t('Téléchargement des programmes : quelques minutes la première fois…'),
     vpn: t('Connexion au VPN (deux minutes au plus)…'),
     start: t('Démarrage…'),
@@ -55,6 +56,8 @@
   const UNDONE = {
     copy: t('Kino n’a pas pu enregistrer ces réglages. Rien n’a changé.'),
     pull: t('Les programmes n’ont pas pu être téléchargés (connexion coupée ?). Rien n’a changé : réessaie plus tard.'),
+    room: t('Il n’y a pas assez de place dans ce dossier pour les téléchargements déjà là. Rien n’a changé.'),
+    move: t('Les téléchargements n’ont pas pu être copiés dans ce dossier. Ils sont restés où ils étaient.'),
     nokey: t('Aucun VPN n’est enregistré : remplis la partie VPN. Rien n’a changé.'),
     vpn: t('Le VPN ne se connecte pas. Vérifie ce que tu as copié et ton abonnement, ou essaie OpenVPN. Kino a remis les réglages d’avant.'),
     ports: t('Un autre programme de cet ordinateur occupe déjà la porte 80 ou 443. Arrête-le, puis réessaie. Kino a remis les réglages d’avant.'),
@@ -116,9 +119,9 @@
     const sites = !s.tmdb ? ui.badge(t('Clé TMDb manquante'), 'warn') : s.sites === null ? ui.badge(t('Démarrage en cours'), 'neutral') : s.sites ? String(s.sites) : ui.badge(t('Aucun : Kino ne trouvera rien'), 'warn');
     return ui.card({
       title: t('Demandes et téléchargements'),
-      body: `<p>${ui.badge(t('Activé'), 'good')}</p><ul class="adm-computer-folders">${row(t('VPN'), vpnText)}${row(t('Dossier de rangement'), ui.esc(s.media || ''))}${row(t('Sites de téléchargement'), sites)}</ul>`,
+      body: `<p>${ui.badge(t('Activé'), 'good')}</p><ul class="adm-computer-folders">${row(t('VPN'), vpnText)}${row(t('Dossier principal'), ui.esc(shown(s.media)))}${row(t('Téléchargements en cours et partagés'), ui.esc(shown(s.share)))}${row(t('Sites de téléchargement'), sites)}</ul>`,
       footer: (s.tmdb ? goTo('#/admin/sources', t('Choisir mes sites'), !s.sites) : goTo('#/admin/keys', t('Ajouter la clé TMDb'), true))
-        + goTo('#/admin/options/downloads', t('Changer le VPN ou le dossier')) + ui.button({ label: t('Désactiver'), action: 'off-downloads', variant: 'danger' }),
+        + goTo('#/admin/options/downloads', t('Changer le VPN ou les dossiers')) + ui.button({ label: t('Désactiver'), action: 'off-downloads', variant: 'danger' }),
     });
   }
 
@@ -163,20 +166,26 @@
       + (PROVIDERS[provider].openvpn ? ui.toggle({ id: 'openvpn', label: t('Passer par OpenVPN'), hint: t('Plus lent. Seulement si le VPN ne se connecte pas autrement.'), checked: openvpn }) : '');
   }
 
+  const shown = (path) => (/^[A-Z]:/i.test(path || '') ? path.replace(/\//g, '\\') : path || '');
+  /** Where the downloads are, or will be with the folder just chosen. */
+  const shareText = (s, form) => (form.share ? `${form.share.replace(/\/$/, '')}/Kino-Telechargements`.replace(/(\/Kino-Telechargements)\1$/, '$1') : form.media ? `${form.media.replace(/\/$/, '')}/Telechargements` : s.share);
+
   function downloadsForm(ui, s, form) {
-    const folder = `<p><strong>${ui.esc(form.media || s.media || '')}</strong></p>${s.locked
-      ? `<p class="adm-hint">${t('Tes médiathèques utilisent déjà ce dossier : il ne peut plus changer d’ici.')}</p>`
-      : `<p class="adm-hint">${t('Kino y crée « Film », « serie » et « Telechargements ». Il a le droit d’y écrire, contrairement à tes autres dossiers. Si tes films sont dans « Film » et « serie » d’un même dossier, choisis celui-là.')}</p>${ui.button({ label: t('Choisir un dossier'), action: 'pick-media' })}`}`;
+    const folder = `<p><strong>${ui.esc(shown(form.media || s.media))}</strong></p>${s.locked
+      ? `<p class="adm-hint">${t('Tes médiathèques utilisent déjà ce dossier : il ne peut plus changer d’ici. Pour ranger ailleurs, autorise tes propres dossiers dans Médiathèques › Dossiers de cet ordinateur : tu choisiras à chaque demande.')}</p>`
+      : `<p class="adm-hint">${t('Kino y crée « Film » et « serie ». Il a le droit d’y écrire, contrairement à tes autres dossiers. Si tes films sont dans « Film » et « serie » d’un même dossier, choisis celui-là.')}</p>${ui.button({ label: t('Choisir un dossier'), action: 'pick-media' })}`}`;
+    const share = `<p><strong>${ui.esc(shown(shareText(s, form)))}</strong></p><p class="adm-hint">${t('Les fichiers y restent le temps de se télécharger, puis d’être partagés. Prends un disque avec de la place : un titre partagé y occupe sa place en plus de celle dans ta collection.')}</p>${ui.button({ label: t('Choisir un dossier'), action: 'pick-share' })}`;
     const vpn = form.keep
       ? `<p>${t('Le VPN actuel est gardé.')}</p>${ui.button({ label: t('Changer le VPN'), action: 'change-vpn' })}`
       : vpnForm(ui, form, !s.downloads.on);
     const tmdb = s.tmdb ? '' : ui.card({
-      title: t('3. La recherche de titres'),
+      title: t('4. La recherche de titres'),
       body: `<p>${t('Kino cherche les films dans TMDb, une base gratuite. Crée un compte sur {link}, puis Paramètres › API › Créer › Developer, et copie la « Clé d’API ».', { link: link('https://www.themoviedb.org/settings/api', 'themoviedb.org') })}</p>${ui.field({ id: 'tmdb', label: t('Clé TMDb'), type: 'password' })}`,
     });
     return `${ui.header({ title: s.downloads.on ? t('Régler les téléchargements') : t('Activer les téléchargements'), intro: t('Ne télécharge que ce que tu as le droit de télécharger.') })}
       <form data-option="downloads">${ui.card({ title: t('1. Où ranger les titres téléchargés'), body: folder })}
-      ${ui.card({ title: t('2. Ton VPN'), intro: t('Tous les téléchargements passent par lui. S’il se coupe, rien ne se télécharge.'), body: vpn })}${tmdb}
+      ${ui.card({ title: t('2. Où garder les téléchargements en cours et partagés'), body: share })}
+      ${ui.card({ title: t('3. Ton VPN'), intro: t('Tous les téléchargements passent par lui. S’il se coupe, rien ne se télécharge.'), body: vpn })}${tmdb}
       <p class="adm-hint">${t('Kino essaie d’abord le VPN. S’il change de dossier, il redémarre : une lecture en cours s’arrête.')}</p>
       <div class="adm-actions"><button class="btn adm-btn adm-btn--primary" type="submit">${s.downloads.on ? t('Enregistrer') : t('Activer')}</button>${ui.button({ label: t('Annuler'), action: 'back' })}</div></form>`;
   }
@@ -219,13 +228,17 @@
 
     /** Follows the job until its end; what failed becomes an Error in plain words. */
     async function follow() {
-      const until = Date.now() + WAIT_MS;
+      let until = Date.now() + WAIT_MS;
       while (ctx.isCurrent() && Date.now() < until) {
         await new Promise((resolve) => { setTimeout(resolve, POLL_MS); });
         // Away for a moment while Kino starts again: asked once more.
         const now = await load().catch(() => null);
         if (!now) continue;
-        if (now.run.state === 'running') { working(STEPS[now.run.step] || STEPS.prepare); continue; }
+        if (now.run.state === 'running') {
+          if (now.run.step === 'move') until = Date.now() + WAIT_MS;   // as long as the files take
+          working(STEPS[now.run.step] || STEPS.prepare);
+          continue;
+        }
         if (now.run.state === 'failed') throw new Error(UNDONE[now.run.reason] || t('Kino s’est arrêté avant la fin. Regarde État du serveur, puis réessaie.'));
         if (await ctx.api('/System/Info').catch(() => null)) return true;
       }
@@ -258,7 +271,7 @@
     function show() {
       if (ctx.arg === 'downloads') {
         const { vpn, on } = s.downloads;
-        form ??= { media: '', keep: on, provider: PROVIDERS[vpn?.provider] ? vpn.provider : 'nordvpn', country: COUNTRIES.some(([id]) => id === vpn?.country) ? vpn.country : 'France', openvpn: vpn?.type === 'openvpn' };
+        form ??= { media: '', share: '', keep: on, provider: PROVIDERS[vpn?.provider] ? vpn.provider : 'nordvpn', country: COUNTRIES.some(([id]) => id === vpn?.country) ? vpn.country : 'France', openvpn: vpn?.type === 'openvpn' };
         paint(downloadsForm(ui, s, form));
       } else if (ctx.arg === 'remote') paint(remoteForm(ui, s));
       else paint(ui.header({ title: t('Options'), intro: t('Ce que Kino sait faire en plus. Tout s’active et se règle ici, sans ouvrir de fichier.') }) + downloadsCard(ui, s) + remoteCard(ui, s) + nvidiaCard(ui, s));
@@ -302,9 +315,17 @@
       const blank = vpn && vpnFields(form.provider, form.openvpn).every((id) => !values[id]);
       if (values.tmdb?.trim()) await saveTmdb(values.tmdb.trim());
       if (!s.serverKey) { await call('/keys-api/keys/kino/create', 'POST', {}); s = { ...s, serverKey: true }; }
-      if (!await apply('downloads', { on: true, vpn: blank ? undefined : vpn, media: form.media || undefined })) return;
-      working(t('Kino prépare les dossiers…'));
-      await fileInLibraries();
+      // Only the downloads' folder changes: the VPN and the programs are left alone.
+      if (!s.downloads.on || !form.keep || form.media) {
+        if (!await apply('downloads', { on: true, vpn: blank ? undefined : vpn, media: form.media || undefined })) return;
+        working(t('Kino prépare les dossiers…'));
+        await fileInLibraries();
+      }
+      if (form.share) {
+        working(STEPS.prepare);
+        await call('/update-api/folders/downloads', 'PUT', { path: form.share });
+        if (!await follow()) return;
+      }
       ui.toast(s.downloads.on ? t('Tes réglages sont enregistrés.') : t('Les téléchargements sont activés. Il reste à choisir tes sites.'), 'good');
       ctx.go('#/admin/options');
     }
@@ -352,6 +373,13 @@
       redraw();
     }
 
+    async function pickShare() {
+      const path = await root.KinoAdminFolders.pick(ui, t('Où garder les téléchargements ?'), t('Kino y crée son propre dossier, « Kino-Telechargements », et ne touche à rien d’autre.'));
+      if (!path || !ctx.isCurrent()) return;
+      form = { ...form, share: path };
+      redraw();
+    }
+
     /** One thing at a time; after a failure the form comes back as it was filled. */
     async function act(work, retry) {
       if (busy) return;
@@ -382,6 +410,7 @@
     view.addEventListener('click', (e) => {
       const actions = {
         back: home,
+        'pick-share': () => act(pickShare, () => {}),
         'pick-media': () => act(pickMedia, () => {}),
         'change-vpn': () => { form = { ...form, keep: false }; redraw(); view.querySelector('#provider')?.focus(); },
         'on-nvidia': () => act(() => setNvidia(true)),

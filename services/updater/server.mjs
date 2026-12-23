@@ -12,9 +12,11 @@
 //                  every 12 h, nothing downloaded) and the versions kept aside (programs.mjs)
 //   POST /programs/:key/update   (admin) newer version of that one program, the current one kept aside first
 //   POST /programs/:key/rollback (admin) { to: stamp } back to a version kept aside
-//   GET  /folders (admin) the folders of this computer Kino sees: { main, folders: [{ name, path, target }], run }
+//   GET  /folders (admin) the folders of this computer Kino sees: { main, folders: [{ name, path, target }], downloads, write, run }
 //   GET  /folders/look?path= (admin) the folders inside one (names only, never a file); no path: the disks
 //   POST /folders (admin) { path } gives one more to the server, read-only, and starts it again; { seen } when it already sees it
+//   PUT  /folders (admin) { write } lets finished downloads be filed in the added folders, or not any more
+//   PUT  /folders/downloads (admin) { path } keeps the downloads, under way and shared, in another folder; those there already follow
 //   DELETE /folders/:name (admin) takes one back. What may be given: folders.mjs
 //   GET  /options (admin) the optional parts of Kino, on or off, and Kino's main folder: { media, downloads, remote, nvidia, run }
 //   POST /options/(downloads|remote|nvidia) (admin) { on, vpn?, media?, name?, token? } turns one on or off (options.mjs)
@@ -24,7 +26,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { createAdminGate } from "../keys/auth.mjs";
 import { HttpError } from "../keys/lib.mjs";
 import { PROGRAMS, REPO, RUN_NAME, VERSION, demuxLogs, gitHead, planOf, runSpec, runView, splitImage, versionsOf } from "./lib.mjs";
-import { FOLDERS, alreadySeen, entriesOf, foldersSpec, givenOf, isFull, kinoDirOf, lookName, lookSpec, mayAdd, nameFor, partsOf, pathOf, sourceOf, systemOf, targetOf } from "./folders.mjs";
+import { FOLDERS, alreadySeen, entriesOf, foldersSpec, givenOf, isFull, kinoDirOf, lookName, lookSpec, mayAdd, nameFor, partsOf, pathOf, shareIn, shareOf, sourceOf, systemOf, targetOf, withWrite } from "./folders.mjs";
 import { OPTIONS, optionJob, optionsOf, remoteSettings, vpnSettings } from "./options.mjs";
 import { remoteVersion } from "./registry.mjs";
 import { CHECK_EVERY_MS, ROLLBACK_REPO, checkDue, isNewer, isPinned, isProgram, isStamp, jobEnv, programSpec, programsOf, rollbacksOf } from "./programs.mjs";
@@ -258,11 +260,29 @@ const GONE = "Ce dossier n’est plus là : vérifie que le disque est branché.
 const NOT_THIS = "Kino ne peut pas prendre ce dossier : choisis plutôt celui où sont rangés tes films.";
 
 async function foldersView() {
-  const { given } = await serverSetup();
-  return { main: given.main, folders: given.folders.map((f) => ({ ...f, target: targetOf(f.name) })), run: await status() };
+  const [{ given }, downloads] = await Promise.all([serverSetup(), downloadsOn()]);
+  return { main: given.main, share: shareOf(given), folders: given.folders.map((f) => ({ ...f, target: targetOf(f.name) })), downloads, write: isOpen(given.folders), run: await status() };
 }
 
-const applyFolders = (setup, folders) => launch(FOLDERS, () => foldersSpec(planOf(setup.labels), IMAGE, setup.labels, setup.system, folders));
+const downloadsOn = async () => optionsOf(await serviceContainers()).downloads.on;
+/** Whether downloads may be filed in the added folders: one answer for all of them. */
+const isOpen = (folders) => folders.some((f) => f.write);
+
+async function applyFolders(setup, folders, { share = setup.given.share, move = null } = {}) {
+  const downloads = await downloadsOn();
+  await launch(FOLDERS, () => foldersSpec(planOf(setup.labels), IMAGE, setup.labels, setup.system, folders, { downloads, share, move }));
+}
+
+/** PUT /folders/downloads { path }: where files are kept while they download and are shared; what is there already follows. */
+async function moveShare(setup, path) {
+  const { system, given, kinoDir } = setup;
+  const parts = partsOf(system, path);
+  if (!parts?.length || !mayAdd(system, parts, kinoDir)) throw new HttpError(400, "Kino ne peut pas utiliser ce dossier pour les téléchargements : choisis-en un autre.");
+  if (!(await look(system, parts))) throw new HttpError(404, GONE);
+  const [from, to] = [shareOf(given), shareIn(pathOf(system, parts))];
+  if (from !== to) await applyFolders(setup, given.folders, { share: to, move: from ? { from, to } : null });
+  return foldersView();
+}
 
 async function foldersRoute(req, url) {
   const setup = await serverSetup();
@@ -275,6 +295,15 @@ async function foldersRoute(req, url) {
     return { path: parts.length ? pathOf(system, parts) : "", up: parts.length > 1 ? pathOf(system, parts.slice(0, -1)) : "", add: mayAdd(system, parts, kinoDir), entries: entriesOf(system, parts, names, kinoDir) };
   }
   if (req.method === "GET") return foldersView();
+  if (url.pathname === "/folders/downloads") return moveShare(setup, (await readBody(req))?.path);
+  // The owner's yes (or no) to downloads being filed in their own folders.
+  if (req.method === "PUT") {
+    const write = (await readBody(req))?.write;
+    if (typeof write !== "boolean") throw new HttpError(400, "Demande illisible.");
+    if (!given.folders.length) throw new HttpError(409, "Ajoute d’abord un dossier à Kino.");
+    await applyFolders(setup, withWrite(given.folders, write));
+    return foldersView();
+  }
   if (req.method === "DELETE") {
     const name = decodeURIComponent(url.pathname.slice("/folders/".length));
     const left = given.folders.filter((f) => f.name !== name);
@@ -290,7 +319,7 @@ async function foldersRoute(req, url) {
   if (seen) return { seen };
   if (isFull(given.folders)) throw new HttpError(409, "Kino a déjà 20 dossiers : retires-en un, ou regroupe-les.");
   const folder = { name: nameFor(parts, given.folders.map((f) => f.name)), path: pathOf(system, parts) };
-  await applyFolders(setup, [...given.folders, folder]);
+  await applyFolders(setup, withWrite([...given.folders, folder], isOpen(given.folders)));
   return { target: targetOf(folder.name), run: await status() };
 }
 
@@ -307,7 +336,7 @@ async function serviceContainers() {
 
 async function optionsView() {
   const [{ given }, found] = await Promise.all([serverSetup(), serviceContainers()]);
-  return { media: given.main, ...optionsOf(found), run: await status() };
+  return { media: given.main, share: shareOf(given), ...optionsOf(found), run: await status() };
 }
 
 /** The main folder asked for, checked: { moved, settings }. */
@@ -332,13 +361,13 @@ async function optionRoute(req, option) {
   }
   // The address and its token are forgotten once turned off: links no longer use them.
   if (option === "remote") change = { moved: false, settings: body.on ? remoteSettings(body) : { KINO_DUCKDNS_NAME: "", KINO_DUCKDNS_TOKEN: "" } };
-  const { spec, file } = optionJob(planOf(setup.labels), IMAGE, setup.labels, setup.system, { option, on: body.on, was, ...change });
+  const { spec, file } = optionJob(planOf(setup.labels), IMAGE, setup.labels, setup.system, { option, on: body.on, was, folders: setup.given.folders, share: setup.given.share, ...change });
   await launch(`option:${option}`, () => spec, file);
   return { run: await status() };
 }
 
-const isFolders = (method, path) => (path === "/folders" ? ["GET", "POST"].includes(method)
-  : path === "/folders/look" ? method === "GET" : method === "DELETE" && /^\/folders\/[^/]+$/.test(path));
+const isFolders = (method, path) => (path === "/folders" ? ["GET", "POST", "PUT"].includes(method)
+  : path === "/folders/downloads" ? method === "PUT" || method === "DELETE" : path === "/folders/look" ? method === "GET" : method === "DELETE" && /^\/folders\/[^/]+$/.test(path));
 
 async function route(req, url) {
   if (req.method === "GET" && url.pathname === "/health") return { up: true };

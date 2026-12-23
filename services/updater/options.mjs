@@ -2,7 +2,7 @@
 // downloads (with their VPN and main folder), the address on the Internet, the NVIDIA card. Checks what the page sends, and
 // writes the job that applies it. Keys travel in a file put into the job's container, erased by the job: never in its
 // settings, its log or an answer to the page.
-import { WITH_FOLDERS, filesLine } from "./folders.mjs";
+import { FOLDERS_FILE, WITH_FOLDERS, composeOf, filesLine } from "./folders.mjs";
 import { HttpError } from "../keys/lib.mjs";
 
 /** Each option: its Compose file, the services it adds, and those that must start again to know about it. */
@@ -131,10 +131,11 @@ export function optionScript() {
   return `set -u
 umask 077
 step() { echo "KINO_STEP $1"; }
-trap 'rm -f /tmp/kino-settings /tmp/env.old /tmp/env.new /tmp/up.log' EXIT
+trap 'rm -f /tmp/kino-settings /tmp/env.old /tmp/env.new /tmp/folders.old /tmp/up.log' EXIT
 fail() { echo "KINO_FAIL $1"; exit 1; }
 cd "$KINO_DIR/installation" || fail copy
 f=$KINO_OPTION_FILE
+d=${FOLDERS_FILE}
 base="$COMPOSE_FILE"
 step files
 [ -f "$f" ] || fail copy
@@ -143,7 +144,11 @@ files() { export COMPOSE_FILE="$base"
 ${WITH_FOLDERS}
 }
 up() { docker compose up -d --no-deps --pull never "$@"; }
-restore() { if [ -f /tmp/env.old ]; then cat /tmp/env.old > .env; else rm -f .env; fi; files; }
+restore() {
+  if [ -f /tmp/env.old ]; then cat /tmp/env.old > .env; else rm -f .env; fi
+  [ ! -f /tmp/folders.old ] || cat /tmp/folders.old > "$d"
+  files
+}
 # undo reason services...: back to .env as it was; an option that was off leaves no container, the services given start again
 undo() {
   why=$1; shift
@@ -154,6 +159,10 @@ undo() {
 }
 # Turned off: its programs leave first, while Compose still knows them. Their data stays.
 if [ "$KINO_TURN" = off ] && [ -n "$KINO_ADDS" ]; then files; docker compose rm -sf $KINO_ADDS || fail start; fi
+# The added folders are named again, with or without the programs that file downloads there (folders.mjs).
+if [ -n "$KINO_FOLDERS" ] && [ -f "$d" ]; then
+  cp "$d" /tmp/folders.old && printf '%s' "$KINO_FOLDERS" > "$d" || { restore; fail copy; }
+fi
 cr=$(printf '\\r')
 line=$(grep '^COMPOSE_FILE=' .env 2>/dev/null | tail -n 1 | tr -d "\\"' $cr")
 value="\${line#COMPOSE_FILE=}"
@@ -212,7 +221,7 @@ echo "KINO_DONE"
 }
 
 /** The container that applies an option (Docker Engine API body), and the file to put in it before it starts. */
-export function optionJob(plan, image, labels, system, { option, on, was, moved = false, settings = {} }) {
+export function optionJob(plan, image, labels, system, { option, on, was, moved = false, settings = {}, folders = [], share = null }) {
   const { file, services } = OPTIONS[option];
   const separator = system === "windows" ? ";" : ":";
   return {
@@ -222,7 +231,8 @@ export function optionJob(plan, image, labels, system, { option, on, was, moved 
       WorkingDir: plan.root,
       Env: [`KINO_DIR=${plan.root}`, `COMPOSE_PROJECT_NAME=${plan.project}`, `COMPOSE_FILE=${plan.files.join(":")}`,
         `KINO_FILES=${filesLine(labels, separator)}`, `KINO_SEP=${separator}`, `KINO_OPTION=${option}`, `KINO_OPTION_FILE=${file}`,
-        `KINO_TURN=${on ? "on" : "off"}`, `KINO_WAS=${was ? "on" : "off"}`, `KINO_MOVED=${moved ? "yes" : "no"}`, `KINO_ADDS=${services.join(" ")}`],
+        `KINO_TURN=${on ? "on" : "off"}`, `KINO_WAS=${was ? "on" : "off"}`, `KINO_MOVED=${moved ? "yes" : "no"}`, `KINO_ADDS=${services.join(" ")}`,
+        `KINO_FOLDERS=${option === "downloads" && (folders.length || share) ? composeOf(system, folders, on, share) : ""}`],
       Labels: { "kino.update": "1", "kino.version": `option:${option}` },
       HostConfig: { Binds: ["/var/run/docker.sock:/var/run/docker.sock", `${plan.root}:${plan.root}`] },
     },
