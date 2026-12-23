@@ -168,12 +168,19 @@
 .upnext-count { margin-top: 4px !important; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .upnext .btn { grid-column: 1 / -1; justify-content: center; height: 44px; }
 .player.is-idle .upnext:not([hidden]) { opacity: 1; }
+/* « Passer le générique »: alone on the picture at first, then only with the controls. */
+.player-skip { position: absolute; right: var(--pad); bottom: 170px; z-index: 1; height: 48px; padding-inline: 22px;
+  transition: opacity var(--d-normal), transform var(--spring-gentle-d, 500ms) var(--spring-gentle), display var(--d-normal) allow-discrete; transition-behavior: allow-discrete; }
+.player-skip[hidden] { display: none; opacity: 0; }
+@starting-style { .player-skip { opacity: 0; transform: translateX(24px); } }
+.player.is-idle .player-skip, .player:has(> :is(.sheet, .cast-sheet, .chapters-sheet):not([hidden])) .player-skip { opacity: 0; pointer-events: none; }
+.player.is-idle.is-skip-new .player-skip { opacity: 1; pointer-events: auto; }
 .film.is-cut { opacity: 0; transition: opacity 150ms linear; }
 .player-watch { margin-left: auto; align-self: center; }
 .player.is-trailer-end .player-watch { background: #fff; color: #0b0b0d; }
 .player.is-trailer-end .film { filter: brightness(.55); }
 .player.is-switching .film { opacity: 0; transition: opacity 260ms var(--ease-io); }
-@media (max-width: 720px) { .upnext { bottom: 200px; right: 16px; } }
+@media (max-width: 720px) { .upnext, .player-skip { bottom: 200px; right: 16px; } }
 /* The volume: a button, and a slider beside it with a mouse. Phones and televisions have their own keys for it. */
 .dock-start { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .volume { display: flex; align-items: center; gap: 4px; }

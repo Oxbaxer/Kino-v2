@@ -1,6 +1,21 @@
 {
-  "version": "2026.12.23.5",
+  "version": "2026.12.23.7",
   "history": [
+    {
+      "version": "2026.12.23.7",
+      "items": [
+        "Quand tu te déplaces dans un film, les vraies images du film s’affichent au-dessus de la barre, et sur les chapitres. Ton serveur les prépare la nuit : les titres récents peuvent attendre un jour ou deux.",
+        "« Passer le générique » apparaît au début des épisodes dont le fichier indique ses chapitres, et « Épisode suivant » dès le générique de fin.",
+        "Application sur la télé : la barre de lecture se déplace enfin avec la télécommande. Mets l’application à jour pour profiter de tout cela."
+      ]
+    },
+    {
+      "version": "2026.12.23.6",
+      "items": [
+        "Application du téléphone : sur un Chromecast, les épisodes s’enchaînent tout seuls, même téléphone en veille, avec un bouton « Suivant ».",
+        "Ce que tu regardes sur le Chromecast depuis l’application compte : épisodes vus et « Reprendre » au bon endroit. Mets l’application à jour pour en profiter."
+      ]
+    },
     {
       "version": "2026.12.23.5",
       "items": [

@@ -51,4 +51,6 @@ test('a rejected stream change keeps the working settings',async()=>{
 test('only actual chapter names and timestamps are used',()=>{
   const {chapters}=createRequire(import.meta.url)('../web/js/live-media.js');
   assert.deepEqual(chapters([{name:'Final',startTicks:160e7}]),[{name:'Final',at:160,n:1}]);
+  assert.deepEqual(chapters([{name:'Chapter 01',startTicks:0},{name:'Intro',startTicks:60e7},{name:'',startTicks:90e7}]),
+    [{name:'Chapitre 1',at:0,n:1},{name:'Générique',at:60,n:2,kind:'intro'},{name:'Chapitre 3',at:90,n:3}]);
 });

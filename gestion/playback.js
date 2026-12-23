@@ -456,6 +456,8 @@
       // The file's own picture width, so the quality menu can say what « Auto » gives (4K, 1080p…).
       sourceWidth: streams.find((st) => st.Type === 'Video')?.Width || 0,
       chapters: toChapters(item),
+      // The pictures of the film the server cut for the bar, by version (previews.js reads them).
+      trickplay: item?.Trickplay || null,
     };
   }
 

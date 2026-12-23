@@ -156,6 +156,14 @@ name, start time, the current one ringed and focused) and choosing one jumps the
 closes the strip first. Films get 9 chapters, episodes 6, the last being « Générique de fin »; made up from the length
 in the mockup (pure `of`, `at`), read from the file on a real server.
 
+On a real server the stills are the film's own (`previews.js`): Jellyfin cuts them at night, many to a sheet, and a sheet is
+fetched once, only when somebody looks there. They show while hovering, dragging (the film jumps once, on release) and moving
+with the keys. Without them, only the name and the time. The Android app does the same (`SeekPreview.java`).
+
+« Passer le générique » (`skips.js`, pure `kind`, `ranges`, `at`): offered during a chapter the file names Intro, Opening or
+Recap (8 s to 5 min, first half), and « Épisode suivant » during the end credits. Alone on the picture for 10 s (Enter or OK
+takes it), then only with the controls. S on a keyboard. Files without named chapters offer nothing.
+
 ## Écran de veille
 
 After 5 or 15 minutes without a touch (Ambiance › Écran de veille: 5 min / 15 min / Jamais, `kino2.saver`; « Essayer
@@ -331,6 +339,7 @@ the next kept episode follows by itself. `offline-sw.js` keeps Kino's own files 
 
 ## Inside the Android app
 
+Sent to a Chromecast, an episode takes up to 20 following ones with it (`next` in `startClassicCast`): the Chromecast chains them by itself, phone asleep, and the app's `cast` events let the page tell the server what was seen.
 `live-native.js`, only when the app gives `window.KinoNative`. The pages stay the v2; films, episodes and the app's own copies play in the app's player, which gets
 the profile's sound, subtitles and their look, the v2 quality names, the chapters and an accent taken from the poster. A shared viewing, a trailer or a file the
 app cannot read (after two simpler forms) stays in the page's player. Back closes what is open, then goes back a page, and leaves only from the home page.

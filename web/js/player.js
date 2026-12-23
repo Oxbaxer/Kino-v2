@@ -9,6 +9,7 @@
 
   const { byId } = window.KinoData;
   const { backdrop, still, esc } = window.KinoArt;
+  const SKIP_MS = 10000;  // « Passer le générique » stays this long by itself
   const UP_NEXT_S = 20;   // the next episode is offered this many seconds before the end
   const I = window.KinoPlayerInput;
   const root = document.getElementById('player');
@@ -95,6 +96,7 @@
         </div>
       </div>
       ${upNext}
+      <button class="btn glass player-skip" type="button" data-p="skip" data-focus hidden></button>
       ${ch.sheet}
       ${t.live?'<div class="sheet glass live-sheet" hidden></div>':`<div class="sheet glass" hidden>
         <div><p class="ambiance-title">${tr('Audio')}</p>
@@ -148,6 +150,7 @@
       state.pos=v.readyState?v.currentTime:state.pos;
       state.playing=!v.paused;
     }else if (state.playing) state.pos = Math.min(state.dur, state.pos + (now - state.last) / 1000);
+    if (state.scrub != null) state.pos = state.scrub;   // the bar is held: the film waits for the finger to lift
     state.last = now;
     if (state.corner && ended() && !(state.after && window.KinoPrefs.read().autoNext)) { close(); return; }   // over: the corner is given back
     if (state.extra && state.pos >= state.dur && state.playing) {
@@ -171,6 +174,7 @@
       state.stamp = stamp;
       render();
       paintUpNext();
+      paintSkip();
     } else if (state.playing) {
       root.querySelector('.player-dock').style.setProperty('--pos', (state.pos / state.dur).toFixed(5));
     }
@@ -191,7 +195,8 @@
   function seekBy(s) {
     state.pos = Math.min(state.dur, Math.max(0, state.pos + s));
     state.media?.seek(state.pos);
-    flash(s > 0 ? '+10 s' : '−10 s');
+    if (state.previews && !root.classList.contains('is-corner')) window.KinoChapters.look(root, state, state.pos, 1500);
+    else flash(s > 0 ? '+10 s' : '−10 s');
     state.say?.(s > 0 ? tr('Tout le monde avance de 10 s') : tr('Tout le monde recule de 10 s'));
     render();
   }
@@ -241,6 +246,7 @@
       if (act === 'corner') shrink();
       if (act === 'close') close();
       if (act === 'toggle') toggle();
+      if (act === 'skip') skip();
       if (act === 'rw') seekBy(-10);
       if (act === 'ff') seekBy(10);
       if (act === 'sheet') toggleSheet();
@@ -263,7 +269,7 @@
   }
 
   function bindParts() {
-    if(state.chapters.length) window.KinoChapters.mount(root, () => state, (s) => {
+    window.KinoChapters.mount(root, () => state, (s) => {
       state.pos = s;
       state.media?.seek(s);
       flash(window.KinoChapters.at(state.chapters, s).name);
@@ -280,14 +286,21 @@
     const seekTo = (e) => {
       const r = scrub.getBoundingClientRect();
       state.pos = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * state.dur;
-      state.media?.seek(state.pos);
+      if (state.media) state.scrub = state.pos;
       render();
     };
     scrub.addEventListener('pointerdown', (e) => {
       scrub.setPointerCapture(e.pointerId); root.classList.add('is-scrubbing'); seekTo(e);
       const move = (ev) => seekTo(ev);
-      const up = () => { root.classList.remove('is-scrubbing'); scrub.removeEventListener('pointermove', move); scrub.removeEventListener('pointerup', up); };
-      scrub.addEventListener('pointermove', move); scrub.addEventListener('pointerup', up); scrub.addEventListener('pointercancel', up, { once: true });
+      const up = () => {
+        root.classList.remove('is-scrubbing');
+        for (const type of ['pointermove', 'pointerup', 'pointercancel']) scrub.removeEventListener(type, type === 'pointermove' ? move : up);
+        if (state?.scrub == null) return;
+        const to = state.scrub;
+        state.scrub = null;
+        state.media.seek(to);   // once, where the finger lifts: each jump may start a new conversion on the server
+      };
+      scrub.addEventListener('pointermove', move); scrub.addEventListener('pointerup', up); scrub.addEventListener('pointercancel', up);
     });
     scrub.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.stopPropagation(); e.preventDefault(); seekBy(e.key === 'ArrowLeft' ? -10 : 10); }
@@ -367,7 +380,9 @@
   function onKey(e) {
     if (!state) return;
     const idle = root.classList.contains('is-idle') && !root.classList.contains('is-casting');   // while casting the controls stay
+    const offered = idle && e.key === 'Enter' && !root.querySelector('.player-skip').hidden && root.classList.contains('is-skip-new');
     wake();
+    if (offered) { e.preventDefault(); skip(); return; }   // the only thing on screen
     if (e.target.matches?.('input') && e.key.startsWith('Arrow')) { e.stopPropagation(); return; }   // the volume slider
     if (e.key === 'Escape' || e.key === 'Backspace') {
       e.preventDefault();
@@ -397,9 +412,10 @@
     return true;
   }
 
-  /** I: the film in a corner. N and P: next and previous episode. C: subtitles on or off. G and H: subtitles earlier or later. */
+  /** I: the film in a corner. S: past the opening. N and P: next and previous episode. C: subtitles on or off. G and H: subtitles earlier or later. */
   function shortcut(key) {
     if (key === 'i') shrink();
+    if (key === 's') skip();
     if (key === 'n' && state.after) playNext();
     if (key === 'p' && state.before) playPrevious();
     if (key === 'c') flash(state.media ? state.media.subtitles() : demoSubtitles());
@@ -424,6 +440,33 @@
     const show = !elsewhere && left <= UP_NEXT_S && (state.playing || atEnd);
     if (card.hidden === show) { card.hidden = !show; if (show) wake(); }
     if (show) card.querySelector('.upnext-count').textContent = window.KinoPrefs.read().autoNext ? tr('Dans {left} s',{left}) : (atEnd ? tr('À toi de choisir') : tr('Encore {left} s',{left}));
+  }
+
+  /** « Passer le générique », or the next episode once the credits roll: a few seconds by itself, then with the controls. */
+  function paintSkip() {
+    const b = root.querySelector('.player-skip');
+    const elsewhere = state.media?.casting() && !state.media.chromecast();
+    const offer = !elsewhere && state.scrub == null && window.KinoSkips.at(state.skips, state.pos);
+    const now = offer && !(offer.kind === 'next' && !root.querySelector('.upnext').hidden) ? offer : null;
+    if (now === state.offer) return;
+    state.offer = now;
+    const focused = document.activeElement === b;
+    if (now) b.textContent = now.label;
+    b.hidden = !now;
+    root.classList.toggle('is-skip-new', Boolean(now));
+    clearTimeout(state.skipTimer);
+    if (now) { const mine = state; state.skipTimer = setTimeout(() => { if (state === mine) root.classList.remove('is-skip-new'); }, SKIP_MS); }
+    else if (focused) root.querySelector('.player-dock [data-p="toggle"]').focus({ preventScroll: true });
+  }
+  function skip() {
+    const o = state.offer;
+    if (!o) return;
+    if (o.kind === 'next') { playNext(); return; }
+    state.pos = o.to;
+    state.media?.seek(o.to);
+    state.say?.(o.label);
+    render();
+    paintSkip();
   }
 
   function saveProgress() {
@@ -568,7 +611,9 @@
     if (opts.copy) { const n = window.KinoCopies.next(opts.copy); if (n) after = [n.series.season, n.series.number]; }   // the next one kept on this device
     if (opts.trailer) { ep = null; dur = TRAILER_S; pos = 0; after = null; }
     const together = opts.together?.length ? opts.together : null;
-    state = { t, ep, after, before, queue: opts.queue, dur, pos, extra, extraIndex:opts.extra, playing: true, last: performance.now(), raf: 0, idle: 0, back, together, say: null, trailer: Boolean(opts.trailer), shots: 0,
+    window.KinoPreviews.clear();
+    root.classList.remove('is-skip-new');
+    state = { skips: [], offer: null, scrub: null, t, ep, after, before, queue: opts.queue, dur, pos, extra, extraIndex:opts.extra, playing: true, last: performance.now(), raf: 0, idle: 0, back, together, say: null, trailer: Boolean(opts.trailer), shots: 0,
       chapters: extra ? [{n:1,at:0,name:extra.title}] : opts.trailer ? [{ n: 1, at: 0, name: tr('Bande-annonce') }] : window.KinoChapters.of(dur, t.kind) };
     if(t.live){
       state.sync=opts.group;
@@ -578,6 +623,8 @@
       state.dur=opts.stream.info.durationTicks/1e7 || (ep||t).seconds;
       state.pos=opts.stream.pos;
       state.chapters=opts.stream.chapters;
+      state.previews=opts.stream.previews;
+      state.skips=window.KinoSkips.ranges(state.chapters,state.dur,Boolean(after));
     }
     state.corner = Boolean(opts.corner);
     root.classList.toggle('is-corner', state.corner);

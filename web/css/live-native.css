@@ -4,7 +4,9 @@
 .screen-remote p { flex: 1; min-width: 0; margin: 0 6px 0 0; }
 .screen-remote :is(small, b) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .screen-remote small { color: var(--ink-2); }
-@media (max-width: 720px) { .screen-remote { inset-inline: 12px; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 70px); max-width: none; } }
+@media (max-width: 720px) { .screen-remote { inset-inline: 12px; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 70px); max-width: none; flex-wrap: wrap; padding: 12px 14px; }
+  .screen-remote p { flex: 1 0 100%; margin: 0 4px 2px; }
+  .screen-remote .btn { flex: 1; justify-content: center; padding-inline: 10px; } }
 .app-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
 [data-app-card] b { overflow-wrap: anywhere; }
 /* Inside the Android app the window already keeps clear of the system bars and the camera: no second gap. */

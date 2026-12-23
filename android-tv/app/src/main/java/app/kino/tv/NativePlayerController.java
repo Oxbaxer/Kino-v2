@@ -390,6 +390,8 @@ final class NativePlayerController {
         player.addListener(playerListener);
 
         buildUi(eyebrow, title, byline, hasPrev, hasNext, accent, shade);
+        chrome.setSkips(payload.optJSONArray("skips"));
+        chrome.setPreview(SeekPreview.from(activity, payload.optJSONObject("previews"), headers));
         // The episode after one that ended in the corner, or a retry of a film there, stays in the corner.
         if (payload.optBoolean("mini", false)) setInCorner(true);
         playerView.setPlayer(player);
@@ -943,6 +945,10 @@ final class NativePlayerController {
             }
             if (code == KeyEvent.KEYCODE_DPAD_LEFT) {
                 if (up) { player.seekBack(); chrome.showSeekRipple(-1); }
+                return true;
+            }
+            if (chrome.isSkipAlone() && (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER)) {
+                if (up) chrome.performSkip();
                 return true;
             }
             if (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER

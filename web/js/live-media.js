@@ -2,7 +2,11 @@
 (function(){
   'use strict';
   function chapters(list){
-    return list.map((c,i)=>({n:i+1,name:c.name||tr('Chapitre {x}',{x:i+1}),at:c.startTicks/1e7}));
+    const K=typeof window==='undefined'?require('./skips.js'):window.KinoSkips;
+    return list.map((c,i)=>{
+      const kind=K.kind(c.name);
+      return {n:i+1,name:K.label(c.name)||tr('Chapitre {x}',{x:i+1}),at:c.startTicks/1e7,...(kind?{kind}:{})};
+    });
   }
   async function change(settings,field,value,request){
     const next={...settings,[field]:value};
@@ -57,7 +61,9 @@
         info=await ask();
       }
     }
-    return {info,tracks,pos:at,chapters:chapters(info.chapters)};
+    const previews=window.KinoPreviews.of(info.trickplay,info.mediaSourceId,width=>PB.absoluteUrl(
+      '/Videos/'+encodeURIComponent(info.itemId)+'/Trickplay/'+width+'/0.jpg?mediaSourceId='+encodeURIComponent(info.mediaSourceId)));
+    return {info,tracks,pos:at,chapters:chapters(info.chapters),previews};
   }
   function stop(info){
     info?.revoke?.();
@@ -297,5 +303,5 @@
       toggle:()=>sync?sync.request(video.paused?'play':'pause'):cast?.active()?cast.toggle():video.paused?play():video.pause(),
       seek:pos=>{if(sync)return sync.request("seek",pos);if(cast?.active())return cast.seek(pos);if(video.readyState)video.currentTime=pos;render();}};
   }
-  window.KinoLiveMedia={mount,prepare,stop,options,save,qualities};
+  window.KinoLiveMedia={mount,prepare,chapters,stop,options,save,qualities};
 })();

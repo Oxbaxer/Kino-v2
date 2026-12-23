@@ -10,7 +10,9 @@
 .scrub-peek-pic { aspect-ratio: 16 / 9; border-radius: 9px; background: center / cover no-repeat; }
 .scrub-peek b { padding: 0 4px; font: 600 13px/1.2 var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .scrub-peek-time { padding: 0 4px; color: var(--ink-2); font: 500 12px/1 var(--font-text); font-variant-numeric: tabular-nums; }
-.player.is-scrubbing .scrub-peek { opacity: 0; }
+.scrub-peek.is-film { width: 252px; }
+.scrub-peek-pic[hidden] { display: none; }
+.scrub-peek b:empty { display: none; }
 
 .chapters-sheet { position: absolute; z-index: 3; left: 0; right: 0; bottom: 160px; width: min(940px, calc(100% - 32px)); margin-inline: auto; padding: 16px 0 14px; border-radius: var(--r-panel);
   transition: opacity var(--d-fast), transform var(--spring-gentle-d, 400ms) var(--spring-gentle), display var(--d-fast) allow-discrete;
@@ -36,4 +38,5 @@
 @media (max-width: 720px) {
   .chapters-sheet { bottom: 210px; }
   .chapter { flex-basis: 140px; }
+  .scrub-peek.is-film { width: 212px; }
 }

@@ -21,9 +21,10 @@
     return {id:'kino2',accent:hex(accent.map(v=>Math.min(255,v))),shade:hex((rgb(palette[0])||[20,16,14]).map(v=>v*.1))};
   }
   const SHORT={0:tr('Auto'),10:'1080p',4:'720p',1.5:tr('Éco')};
-  function payload({title,eyebrow,byline,palette,info,settings,at,limit,prefs,chapters,hasNext,hasPrev,mini,headers}){
+  function payload({title,eyebrow,byline,palette,info,settings,at,limit,prefs,chapters,previews,hasNext,hasPrev,mini,headers}){
     const local=info.mode==='local';
     const {qualities}=typeof window==='undefined'?require('./live-media.js'):window.KinoLiveMedia;
+    const {ranges}=typeof window==='undefined'?require('./skips.js'):window.KinoSkips;
     const list=local?[]:qualities(info.sourceWidth,limit).map(q=>({mbit:q.index/1e6,short:SHORT[q.index/1e6],label:q.label}));
     const quality=list.find(q=>q.mbit*1e6===settings.maxBitrate)||list[0]||{mbit:0,short:tr('Auto')};
     const audio=info.audioTracks.find(a=>a.index===settings.audioIndex)||info.audioTracks[0];
@@ -37,6 +38,8 @@
       allSubtitles:info.subtitleTracks.map(named),
       subtitles:info.subtitleTracks.filter(s=>s.isExternal&&s.vttUrl).map(s=>({...named(s),url:s.vttUrl,selected:s===sub})),
       chapters:chapters.map(c=>({name:c.name,startMs:Math.round(c.at*1000)})),
+      skips:ranges(chapters,info.durationTicks/1e7||Infinity,!!hasNext).map(r=>({kind:r.kind,label:r.label,startMs:Math.round(r.from*1000),endMs:Math.round(r.to*1000)})),
+      previews:previews||null,
       qualities:list,selectedQualityMbit:quality.mbit,selectedQualityShort:quality.short,
       hasNext:!!hasNext,hasPrev:!!hasPrev,mini:!!mini,headers};
   }
@@ -47,6 +50,19 @@
       ...(kinos.length?kinos.map(k=>({kind:'cast-plus',id:k.sessionId,name:k.name,label:k.name+' · '+tr('qualité d’origine')})):[hint(tr('Ouvre Kino sur ta télé pour l’envoyer là-bas'))]),
       ...(chromecasts.length?chromecasts.map(c=>({kind:'cast-classic',id:c.id,name:c.name,label:c.name+' · Chromecast'})):google?[hint(tr('Aucun Chromecast trouvé sur ce Wi-Fi'))]:[])];
   }
+  /**
+   * What the Chromecast went through since the last word from it, perhaps with the phone asleep.
+   * at, pos: the title it was on, and where; lengths: of every title sent; skipped: the viewer asked for the next one.
+   * done: [title, where it stopped]; over: nothing plays there any more.
+   */
+  function castStep({at,pos,lengths,skipped},ev){
+    const now=Math.min(Math.max(at,ev.index),lengths.length-1),done=[];
+    for(let i=at;i<now;i++)done.push([i,skipped&&i===at?pos:lengths[i]]);
+    const over=!['playing','paused'].includes(ev.state);
+    const last=ev.state==='ended'?lengths[now]:Math.max(0,ev.positionMs/1000)||(now===at?pos:0);
+    if(over)done.push([now,last]);
+    return {done,at:now,pos:last,over};
+  }
   /** What the Back button does now. locked: the sign-in pages, which have nothing behind them. */
   function backStep({saver,dialog,layer,route,pages,locked}){
     if(saver)return 'saver';
@@ -55,7 +71,7 @@
     if(locked||/^#?\/?$/.test(route||''))return 'leave';
     return pages>1?'page':'home';
   }
-  if(typeof window==='undefined'){module.exports={fallback,takes,tint,payload,castChoices,backStep};return;}
+  if(typeof window==='undefined'){module.exports={fallback,takes,tint,payload,castChoices,castStep,backStep};return;}
 
   const app=window.KinoNative,html=document.documentElement;
   if(!app)return;
@@ -115,7 +131,7 @@
     app.play(JSON.stringify(payload({
       title:ep?ep.title:t.title,eyebrow:ep?t.title+' · '+(ep.season?'S'+ep.season+' ·'+tr(' É')+ep.ep:tr('Bonus {ep}',{ep:ep.ep}))+(queue?' · '+tr('Lecture aléatoire'):''):copy?t.by:String(t.year||''),
       byline:!ep&&!copy&&t.by?tr('Un film de {by}',{by:t.by}):'',palette:t.palette,info,settings,at,limit:PB.allowedWidth(),prefs:window.KinoPrefs.read(),
-      chapters:stream.chapters,hasNext:after,hasPrev:before,mini:opts.corner,
+      chapters:stream.chapters,previews:stream.previews,hasNext:after,hasPrev:before,mini:opts.corner,
       headers:token&&!copy?{Authorization:PB.authHeader(token)}:{}})));
     front();
   }
@@ -196,26 +212,87 @@
         remote(name,title,command=>plus.sendCommand(id,{pause:tr('Pause'),play:'Unpause',stop:'Stop'}[command]));
       }else{
         const info=await PB.getPlaybackInfo(s.item.id,{...M.options(s.t),audioIndex,subtitleIndex,startTicks,profile:'cast'});
-        app.startClassicCast(JSON.stringify({routeId:id,url:info.url,mimeType:info.mimeType||'video/mp4',title,subtitle:'',image:s.t.poster||'',startMs:Math.round(s.pos*1000)}));
-        remote(name,title,async command=>app.controlClassicCast(command));
+        const list=[{t:s.t,ep:s.ep,info,title},...(app.castsQueue?.()&&!s.copy&&s.ep&&window.KinoPrefs.read().autoNext?await following(s):[])];
+        const media=x=>({url:x.info.url,mimeType:x.info.mimeType||'video/mp4',title:x.title,subtitle:'',image:x.t.poster||''});
+        endCast();
+        const run=Date.now();
+        app.startClassicCast(JSON.stringify({...media(list[0]),routeId:id,startMs:Math.round(s.pos*1000),run,next:list.slice(1).map(media)}));
+        const bar=remote(name,title,async command=>{
+          if(command==='stop')endCast();
+          if(command==='next'&&cast)cast.skipped=true;
+          app.controlClassicCast(command);
+        },list.length>1);
+        if(app.castsQueue?.())cast={run,list,at:0,pos:s.pos,started:false,skipped:false,bar};
       }
     }catch{live.say(tr('Cet écran ne répond pas. Vérifie sa connexion.'));}
   }
-  function remote(name,title,command){
+  const QUEUED=20,TOGETHER=5;
+  /** The episodes after this one, ready for the Chromecast to play by itself. It stops at the first one that is not. */
+  async function following(s){
+    const S=window.KinoSeries,places=[];
+    if(s.opts.queue)places.push(...s.opts.queue.list.slice(s.opts.queue.at+1,s.opts.queue.at+1+QUEUED));
+    else for(let to=s.after;to&&places.length<QUEUED;to=S.next(s.t,to[0],to[1]))places.push(to);
+    const out=[];
+    for(let i=0;i<places.length;i+=TOGETHER){
+      const got=await Promise.all(places.slice(i,i+TOGETHER).map(async([season,n])=>{
+        const ep=S.episode(s.t,season,n);
+        const {info,tracks}=await M.prepare(s.t,ep,true,{profile:'cast'});
+        const chosen=tracks.subtitleIndex>=0?await PB.getPlaybackInfo(ep.id,{...M.options(s.t),...tracks,startTicks:0,profile:'cast'}):info;
+        return {t:s.t,ep,info:chosen,title:s.t.title+' · '+ep.title};
+      }).map(p=>p.catch(()=>null)));
+      const bad=got.indexOf(null);
+      out.push(...(bad<0?got:got.slice(0,bad)));
+      if(bad>=0)break;
+    }
+    return out;
+  }
+  let cast=null;   // what plays on the Chromecast: the titles sent, the one it is on, where
+  const castEnd=(x,pos)=>PB.reportStopped(x.info,PB.secondsToTicks(pos)).catch(ignore);
+  /** The film leaves the Chromecast: the server knows where, and the pages show it. */
+  function endCast(done=cast?.started?[[cast.at,cast.pos]]:[]){
+    if(!cast)return;
+    const {list,bar}=cast;
+    cast=null;
+    bar.remove();
+    Promise.all(done.map(([i,pos])=>castEnd(list[i],pos))).then(()=>live.load()).then(()=>{
+      if(!session&&!(scrollY>0))dispatchEvent(new Event('kino:refreshed'));
+    }).catch(ignore);
+  }
+  function onCast(ev){
+    const c=cast;
+    if(!c||ev.run!==c.run)return;
+    const step=castStep({at:c.at,pos:c.pos,skipped:c.skipped,lengths:c.list.map(x=>x.info.durationTicks/1e7||(x.ep||x.t).seconds||0)},ev);
+    if(ev.state==='error')live.say(tr('Cet écran ne répond pas. Vérifie sa connexion.'));
+    if(step.over){endCast(step.done);return;}
+    for(const [i,pos] of step.done)castEnd(c.list[i],pos);
+    const at=PB.secondsToTicks(step.pos),{info,title}=c.list[step.at];
+    if(!c.started||step.at!==c.at){
+      PB.reportStart(info,at).catch(ignore);
+      c.bar.querySelector('b').textContent=title;
+      c.bar.querySelector('[data-next]')?.toggleAttribute('hidden',step.at===c.list.length-1);
+    }else PB.reportProgress(info,{positionTicks:at,isPaused:ev.state==='paused'}).catch(ignore);
+    Object.assign(c,{at:step.at,pos:step.pos,started:true,skipped:c.skipped&&step.at===c.at});
+    c.bar.paused(ev.state==='paused');
+  }
+  function remote(name,title,command,next){
     document.querySelector('.screen-remote')?.remove();
     const bar=document.createElement('section');
     bar.className='screen-remote glass';
     bar.setAttribute('aria-label',tr('Télécommande'));
-    bar.innerHTML='<p><small>'+tr('Sur {name}',{name:esc(name)})+'</small><b>'+esc(title)+'</b></p><button type="button" class="btn glass" data-focus data-toggle>'+tr('Pause')+'</button><button type="button" class="btn glass" data-focus data-stop>'+tr('Arrêter')+'</button>';
+    bar.innerHTML='<p><small>'+tr('Sur {name}',{name:esc(name)})+'</small><b>'+esc(title)+'</b></p><button type="button" class="btn glass" data-focus data-toggle>'+tr('Pause')+'</button>'+(next?'<button type="button" class="btn glass" data-focus data-next aria-label="'+tr('Épisode suivant')+'">'+tr('Suivant')+'</button>':'')+'<button type="button" class="btn glass" data-focus data-stop>'+tr('Arrêter')+'</button>';
     let paused=false;
     const toggle=bar.querySelector('[data-toggle]');
     const failed=()=>live.say(tr('Cet écran ne répond pas. Vérifie sa connexion.'));
-    toggle.onclick=()=>command(paused?'play':'pause').then(()=>{paused=!paused;toggle.textContent=paused?tr('Reprendre'):tr('Pause');}).catch(failed);
+    bar.paused=on=>{paused=on;toggle.textContent=paused?tr('Reprendre'):tr('Pause');};
+    toggle.onclick=()=>command(paused?'play':'pause').then(()=>bar.paused(!paused)).catch(failed);
+    if(next)bar.querySelector('[data-next]').onclick=()=>command('next').catch(failed);
     bar.querySelector('[data-stop]').onclick=()=>{bar.remove();command('stop').catch(failed);};
     document.body.append(bar);
+    return bar;
   }
 
   window.__kinoNativeEvent=ev=>{
+    if(ev?.type==='cast'){onCast(ev);return;}
     const s=session;
     if(!s||!ev)return;
     s.mini=!!ev.mini;

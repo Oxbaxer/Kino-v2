@@ -66,7 +66,7 @@
     if(!info.url)throw Error('Missing file');
     info.revoke=data?.revoke;
     return {info,pos:r.position<r.durationTicks/1e7*.95?r.position:0,preferred:r.preferredSub,
-      chapters:info.chapters.map((c,i)=>({name:c.name||tr('Chapitre {x}',{x:i+1}),at:c.startTicks/1e7,n:i+1}))};
+      chapters:window.KinoLiveMedia.chapters(info.chapters)};
   }
   async function shell(){
     if(!navigator.serviceWorker){

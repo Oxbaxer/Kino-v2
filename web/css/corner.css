@@ -2,7 +2,7 @@
 .player.is-corner { inset: auto max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) auto; width: clamp(280px, 27vw, 440px); aspect-ratio: 16 / 9;
   border-radius: 20px; box-shadow: 0 0 0 1px rgb(255 255 255 / .22), 0 24px 60px -12px #000; animation: none; }
 .player.is-corner.is-leaving { animation: player-out 260ms var(--ease-io) both; }
-.player.is-corner > :is(.player-top, .player-dock, .film-shade, .upnext, .sheet, .cast-sheet, .chapters-sheet) { display: none; }
+.player.is-corner > :is(.player-top, .player-dock, .film-shade, .upnext, .player-skip, .sheet, .cast-sheet, .chapters-sheet) { display: none; }
 .player.is-corner .film { inset: 0; }
 .player.is-corner .stream-status { top: 40%; margin: 0; font-size: 14px; }
 .player.is-corner .subtitle { bottom: 14px !important; max-width: 94%; font-size: 14px; }

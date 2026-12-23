@@ -33,6 +33,9 @@ import android.widget.TextView;
 
 import androidx.core.graphics.Insets;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.util.Calendar;
 import java.util.Locale;
 
@@ -72,6 +75,9 @@ final class KinoPlayerChrome {
     private static final int IVORY_BUF = Color.argb(105, 242, 237, 228);
     private static final long AUTO_HIDE_MS = 3_200L;
     private static final long RIPPLE_HOLD_MS = 700L;
+    private static final long KEY_SEEK_MS = 600L;      // the remote stopped moving the bar: the film goes there
+    private static final long KEY_STEP_MS = 10_000L;
+    private static final long SKIP_ALONE_MS = 10_000L; // « Passer le générique » stays this long without the controls
 
     private final Activity activity;
     private final Actions actions;
@@ -97,6 +103,13 @@ final class KinoPlayerChrome {
     private final Button playBtn;
     private Button qualityBtn;
 
+    private final Button skipBtn;
+    private JSONArray skips = new JSONArray();
+    private JSONObject skipOffer;
+    private boolean skipFresh;
+    private SeekPreview preview;
+    private boolean keySeeking;
+
     private FrameLayout sheetBackdrop;
     private PickerCallback sheetCancelCallback;
 
@@ -115,6 +128,8 @@ final class KinoPlayerChrome {
         if (!destroyed && playing && !scrubbing && !isSheetOpen()) setChromeVisible(false, true);
     };
     private final Runnable clearRippleTask = this::clearRipples;
+    private final Runnable keySeekTask = this::commitKeySeek;
+    private final Runnable skipAgedTask = () -> { skipFresh = false; paintSkip(); };
 
     private void clearRipples() {
         rippleSide = 0;
@@ -289,12 +304,23 @@ final class KinoPlayerChrome {
                 if (fromUser && durationMs > 0) {
                     long target = (durationMs * progress) / 1000L;
                     paintTimes(target, durationMs);
-                    scheduleAutoHide();
+                    if (preview != null) preview.show(target, seekBar, root, durationMs);
+                    if (!scrubbing || keySeeking) {   // a remote moves the bar without ever « letting go » of it
+                        keySeeking = true;
+                        scrubbing = true;
+                        main.removeCallbacks(hideTask);
+                        main.removeCallbacks(keySeekTask);
+                        main.postDelayed(keySeekTask, KEY_SEEK_MS);
+                    } else {
+                        scheduleAutoHide();
+                    }
                 }
             }
 
             @Override
             public void onStartTrackingTouch(SeekBar bar) {
+                main.removeCallbacks(keySeekTask);
+                keySeeking = false;
                 scrubbing = true;
                 main.removeCallbacks(hideTask);
             }
@@ -302,6 +328,7 @@ final class KinoPlayerChrome {
             @Override
             public void onStopTrackingTouch(SeekBar bar) {
                 scrubbing = false;
+                if (preview != null) preview.hide();
                 if (durationMs > 0) {
                     long target = (durationMs * bar.getProgress()) / 1000L;
                     actions.onSeekTo(target);
@@ -404,6 +431,13 @@ final class KinoPlayerChrome {
         rrLp.rightMargin = dp(36);
         root.addView(rippleRight, rrLp);
 
+        // « Passer le générique », above the seek bar; it also shows without the controls.
+        skipBtn = kinoPill("", true);
+        skipBtn.setVisibility(View.GONE);
+        skipBtn.setOnClickListener(v -> performSkip());
+        root.addView(skipBtn, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.END));
+
         // 4. 35 mm film reel loading indicator.
         loaderBox = new LinearLayout(activity);
         loaderBox.setOrientation(LinearLayout.VERTICAL);
@@ -450,6 +484,10 @@ final class KinoPlayerChrome {
         int bottom = Math.max(dp(16), safeInsets.bottom + dp(8));
         topScrim.setPadding(left, top, right, dp(36));
         bottomScrim.setPadding(left, dp(40), right, bottom);
+        FrameLayout.LayoutParams skipLp = (FrameLayout.LayoutParams) skipBtn.getLayoutParams();
+        skipLp.rightMargin = right;
+        skipLp.bottomMargin = bottom + dp(116);
+        skipBtn.setLayoutParams(skipLp);
         notifyLift();
     }
 
@@ -464,6 +502,69 @@ final class KinoPlayerChrome {
         }
     }
 
+    /** What can be skipped along the film: { kind, label, startMs, endMs } from the page. */
+    void setSkips(JSONArray list) {
+        skips = list != null ? list : new JSONArray();
+    }
+
+    void setPreview(SeekPreview pictures) {
+        preview = pictures;
+        if (pictures != null) root.addView(pictures.getView());
+    }
+
+    /** True when « Passer… » is the only thing on the picture: the OK key means it. */
+    boolean isSkipAlone() {
+        return !chromeVisible && skipBtn.getVisibility() == View.VISIBLE;
+    }
+
+    void performSkip() {
+        JSONObject offer = skipOffer;
+        if (offer == null) return;
+        if ("next".equals(offer.optString("kind"))) {
+            actions.onNextEpisode();
+            return;
+        }
+        actions.onSeekTo(offer.optLong("endMs"));
+        setSkipOffer(null);
+    }
+
+    private JSONObject skipAt(long posMs) {
+        for (int i = 0; i < skips.length(); i++) {
+            JSONObject s = skips.optJSONObject(i);
+            if (s != null && posMs >= s.optLong("startMs") && posMs < s.optLong("endMs") - 1_000L) return s;
+        }
+        return null;
+    }
+
+    private void setSkipOffer(JSONObject offer) {
+        if (offer == skipOffer) return;
+        skipOffer = offer;
+        main.removeCallbacks(skipAgedTask);
+        skipFresh = offer != null;
+        if (offer != null) {
+            skipBtn.setText(offer.optString("label"));
+            main.postDelayed(skipAgedTask, SKIP_ALONE_MS);
+        }
+        paintSkip();
+    }
+
+    private void paintSkip() {
+        boolean show = skipOffer != null && !inPictureInPicture && !destroyed && (chromeVisible || skipFresh);
+        if (show == (skipBtn.getVisibility() == View.VISIBLE)) return;
+        boolean focused = skipBtn.hasFocus();
+        skipBtn.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (!show && focused) focusPrimaryControl();
+    }
+
+    private void commitKeySeek() {
+        if (!keySeeking || destroyed) return;
+        keySeeking = false;
+        scrubbing = false;
+        if (preview != null) preview.hide();
+        if (durationMs > 0) actions.onSeekTo((durationMs * seekBar.getProgress()) / 1000L);
+        scheduleAutoHide();
+    }
+
     void setBuffering(boolean buffering) {
         loaderBox.setVisibility(buffering ? View.VISIBLE : View.GONE);
         reelView.setSpinning(buffering);
@@ -472,7 +573,9 @@ final class KinoPlayerChrome {
     void updateProgress(long posMs, long durMs, long bufMs) {
         positionMs = Math.max(0L, posMs);
         durationMs = Math.max(0L, durMs);
+        if (durationMs > 0) seekBar.setKeyProgressIncrement((int) Math.max(1L, (KEY_STEP_MS * 1000L + durationMs - 1) / durationMs));
         if (scrubbing) return;
+        setSkipOffer(skipAt(positionMs));
         paintTimes(positionMs, durationMs);
         if (durationMs > 0) {
             int p = (int) Math.min(1000L, (positionMs * 1000L) / durationMs);
@@ -488,6 +591,7 @@ final class KinoPlayerChrome {
     /** In the small window only the picture shows: no controls, no open sheet. */
     void setInPictureInPicture(boolean inPip) {
         inPictureInPicture = inPip;
+        paintSkip();
         if (inPip) {
             dismissSheet(true);
             setChromeVisible(false, false);
@@ -635,6 +739,9 @@ final class KinoPlayerChrome {
         destroyed = true;
         main.removeCallbacks(hideTask);
         main.removeCallbacks(clearRippleTask);
+        main.removeCallbacks(keySeekTask);
+        main.removeCallbacks(skipAgedTask);
+        if (preview != null) preview.close();
         reelView.setSpinning(false);
         dismissSheet(false);
     }
@@ -644,6 +751,8 @@ final class KinoPlayerChrome {
     private void setChromeVisible(boolean visible, boolean animate) {
         if (visible && inPictureInPicture) return;
         chromeVisible = visible;
+        if (!visible && preview != null) preview.hide();
+        paintSkip();
         chromeLayer.animate().cancel();
         if (visible) {
             chromeLayer.setVisibility(View.VISIBLE);

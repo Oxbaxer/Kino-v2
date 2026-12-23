@@ -104,7 +104,7 @@ public class MainActivity extends AppCompatActivity {
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         updater = new UpdateManager(this);
         downloads = new NativeDownloads(this);
-        castManager = new CastManager(this, tvMode);
+        castManager = new CastManager(this, tvMode, this::dispatchNativeEvent);
         rootContainer = new FrameLayout(this);
         rootContainer.setBackgroundColor(getColor(R.color.room));
         setContentView(rootContainer);
@@ -515,6 +515,10 @@ public class MainActivity extends AppCompatActivity {
         public boolean isClassicCastAvailable() {
             return castManager != null && castManager.isAvailable();
         }
+
+        /** This app can queue episodes on the Chromecast and says what plays there. */
+        @JavascriptInterface
+        public boolean castsQueue() { return true; }
 
         @JavascriptInterface
         public String getCastDevices() {

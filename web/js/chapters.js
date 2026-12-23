@@ -1,7 +1,8 @@
 // Kino v2 mockup: chapters in the player. Small gaps on the bar mark where each chapter starts; hovering the bar
 // shows a still, the chapter's name and the time there; a « Chapitres » button opens a strip of stills to jump to one.
-// Chapters are made up from the length (a real server reads them from the file). Nothing is kept.
-// API: window.KinoChapters = { of(dur, kind), at(list, pos), buttonHTML(), layersHTML(list, t, ep, dur), mount(root, get, seek), toggle(root, open?) }
+// On a server the chapters come from the file and the stills from the film itself (previews.js); the demo makes both up.
+// API: window.KinoChapters = { of(dur, kind), at(list, pos), buttonHTML(), layersHTML(list, t, ep, dur), mount(root, get, seek), toggle(root, open?),
+//   look(root, state, pos, holdMs?) }
 (function () {
   'use strict';
 
@@ -44,7 +45,7 @@
   function layersHTML(list, t, ep, dur) {
     return {
       marks: `<div class="scrub-marks" aria-hidden="true">${list.slice(1).map((c) => `<i style="left:${((c.at / dur) * 100).toFixed(3)}%"></i>`).join('')}</div>
-        <div class="scrub-peek" aria-hidden="true"><span class="scrub-peek-pic"></span><b></b><span class="scrub-peek-time"></span></div>`,
+        <div class="scrub-peek" aria-hidden="true"><span class="scrub-peek-pic" hidden></span><b></b><span class="scrub-peek-time"></span></div>`,
       sheet: `<div class="chapters-sheet glass" role="dialog" aria-label="${tr('Chapitres')}" hidden>
           <p class="ambiance-title">${tr('Chapitres')}</p>
           <div class="chapters-strip">${list.map((c) => `<button type="button" class="chapter" data-chapter="${c.at}" data-focus>
@@ -69,25 +70,57 @@
     here.focus({ preventScroll: true });
   }
 
-  /** Hover preview on the bar and jumps from the strip. `get()` gives { t, ep, dur, chapters }; `seek(seconds)`. */
+  /** Shows what is at `pos` above the bar: the picture, the chapter, the time. With holdMs it leaves by itself (keys, remote). */
+  let hold = 0;
+  function look(root, s, pos, holdMs) {
+    const peek = root.querySelector('.scrub-peek');
+    const el = peek.querySelector('.scrub-peek-pic');
+    const c = at(s.chapters, pos);
+    const width = root.querySelector('.scrub').clientWidth;
+    el.hidden = Boolean(s.t.live && !s.previews);   // no picture of this film: better none than a made-up one
+    if (s.previews) {
+      el.style.aspectRatio = `${s.previews.width} / ${s.previews.height}`;
+      window.KinoPreviews.paint(el, s.previews, pos);
+    } else if (!s.t.live && c) el.style.backgroundImage = `url('${pic(s.t, s.ep, c.n)}')`;
+    peek.querySelector('b').textContent = c?.name || '';
+    peek.querySelector('.scrub-peek-time').textContent = clock(pos);
+    peek.classList.toggle('is-film', Boolean(s.previews));
+    const half = peek.offsetWidth / 2;
+    peek.style.left = `${Math.min(width - half, Math.max(half, (pos / s.dur) * width))}px`;
+    peek.classList.add('is-on');
+    clearTimeout(hold);
+    if (holdMs) hold = setTimeout(() => peek.classList.remove('is-on'), holdMs);
+  }
+
+  /** The strip's own pictures of the film, each asked when it comes into view (a sheet weighs about a megabyte). */
+  function paintStrip(root, previews) {
+    const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      seen.unobserve(e.target);
+      window.KinoPreviews.paint(e.target, previews, Number(e.target.parentElement.dataset.chapter) + 2);   // a little after the cut
+    }), { root: root.querySelector('.chapters-strip') });
+    root.querySelectorAll('.chapter-pic').forEach((el) => seen.observe(el));
+  }
+
+  /** Hover preview on the bar and jumps from the strip. `get()` gives { t, ep, dur, chapters, previews }; `seek(seconds)`. */
   function mount(root, get, seek) {
     const scrub = root.querySelector('.scrub');
     const peek = root.querySelector('.scrub-peek');
     const sheet = root.querySelector('.chapters-sheet');
 
-    scrub.addEventListener('pointermove', (e) => {
-      if (e.pointerType !== 'mouse') return;
-      const s = get();
+    const follow = (e) => {
+      if (e.pointerType !== 'mouse' && !root.classList.contains('is-scrubbing')) return;
       const r = scrub.getBoundingClientRect();
-      const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
-      const c = at(s.chapters, x * s.dur);
-      peek.style.left = `${Math.min(r.width - 90, Math.max(90, x * r.width))}px`;
-      peek.querySelector('.scrub-peek-pic').style.backgroundImage = `url('${pic(s.t, s.ep, c.n)}')`;
-      peek.querySelector('b').textContent = c.name;
-      peek.querySelector('.scrub-peek-time').textContent = clock(x * s.dur);
-      peek.classList.add('is-on');
-    });
-    scrub.addEventListener('pointerleave', () => peek.classList.remove('is-on'));
+      const s = get();
+      look(root, s, Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * s.dur);
+    };
+    const leave = () => peek.classList.remove('is-on');
+    scrub.addEventListener('pointerdown', follow);
+    scrub.addEventListener('pointermove', follow);
+    scrub.addEventListener('pointerleave', leave);
+    scrub.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') leave(); });
+    scrub.addEventListener('pointercancel', leave);
+    if (get().previews) paintStrip(root, get().previews);
 
     sheet.addEventListener('click', (e) => {
       const b = e.target.closest('[data-chapter]');
@@ -98,5 +131,5 @@
     });
   }
 
-  window.KinoChapters = { of, at, buttonHTML, layersHTML, mount, toggle };
+  window.KinoChapters = { of, at, buttonHTML, layersHTML, mount, toggle, look };
 })();
