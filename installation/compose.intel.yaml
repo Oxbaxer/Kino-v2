@@ -1,0 +1,14 @@
+# Optional: let the Kino server convert videos with the graphics chip of an Intel processor (Quick Sync), as many NAS have.
+# Linux and NAS only: with Docker Desktop on Windows or Mac, the chip stays out of reach.
+#
+# Turn it on in Kino (Administration > Options): Kino tries the chip first, then sets the conversion. Or by hand in .env:
+#   COMPOSE_FILE=compose.yaml:compose.intel.yaml      (add the other files you use)
+# (one COMPOSE_FILE line only: if Kino already wrote one, add this file at its end)
+# then run `docker compose up -d`, and in Kino choose Administration > Lecture > Intel Quick Sync.
+
+name: ${KINO_PROJECT:-kino-v2-serveur}
+
+services:
+  kino:
+    devices:
+      - /dev/dri:/dev/dri

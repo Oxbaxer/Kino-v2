@@ -6,7 +6,7 @@ import '../admin/options.js';
 import '../admin/health-checks.js';
 import { COUNTRIES as KNOWN, PROVIDERS as SERVED } from '../../services/updater/options.mjs';
 
-const { COUNTRIES, PROVIDERS, networkFor, usesMain, vpnFields } = globalThis.KinoAdminOptions;
+const { COUNTRIES, PROVIDERS, networkFor, usesMain, vpnFields, chipEncoding } = globalThis.KinoAdminOptions;
 const { unseenFolders } = globalThis.KinoHealthChecks;
 
 test('the page offers exactly the VPNs and countries the service accepts, and asks what it needs', () => {
@@ -19,6 +19,13 @@ test('the page offers exactly the VPNs and countries the service accepts, and as
   assert.deepEqual(vpnFields('nordvpn', true), ['token'], 'its token gives both');
   assert.deepEqual(vpnFields('surfshark', true), ['user', 'password']);
   assert.deepEqual(vpnFields('mullvad', true), ['key', 'address']);
+});
+
+test('the chip found sets the conversion: it reads what it can, and other settings stay', () => {
+  const chip = { type: 'qsv', lowPower: true, device: '/dev/dri/renderD129', codecs: ['h264', 'hevc', 'hevc10', 'vp9'] };
+  const set = chipEncoding({ HardwareAccelerationType: 'none', HardwareDecodingCodecs: ['vc1'], EncodingThreadCount: 2 }, chip);
+  assert.deepEqual([set.HardwareAccelerationType, set.QsvDevice, set.HardwareDecodingCodecs], ['qsv', '/dev/dri/renderD129', ['h264', 'hevc', 'vp9']]);
+  assert.deepEqual([set.EnableDecodingColorDepth10Hevc, set.EnableDecodingColorDepth10Vp9, set.EnableIntelLowPowerH264HwEncoder, set.EncodingThreadCount], [true, false, true, 2]);
 });
 
 test('the main folder may move only while no library looks inside it', () => {

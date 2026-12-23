@@ -580,6 +580,17 @@ un film doit être converti pour l'écran qui le regarde (films 4K, HDR…).
 Dans Kino, **Administration** › **Options** › **Utiliser la carte NVIDIA**. Kino redémarre (une minute environ) et règle la
 conversion tout seul. Si la carte ne peut pas servir, il le dit et remet tout comme avant.
 
+### La puce graphique d'un processeur Intel (NAS, petit PC)
+
+Beaucoup de NAS et de petits PC n'ont pas de carte graphique, mais leur processeur **Intel** contient une puce qui sait
+convertir les films. Sans elle, un film 4K à convertir risque de saccader sur ce genre d'appareil.
+
+Dans Kino, **Administration** › **Options** › **Utiliser la puce Intel**. Kino l'essaie d'abord sur une petite vidéo : si elle
+marche, il redémarre (une minute environ) et règle la conversion tout seul ; sinon, il le dit et ne change rien.
+
+> - Elle ne peut pas servir avec Docker sur **Windows** ou **Mac**, seulement sur un NAS ou un ordinateur sous Linux.
+> - Certains NAS ont une puce Intel mais **ne la laissent pas utiliser** : renseignez-vous sur le modèle exact avant l'achat.
+
 ### Passer le générique, sur toutes vos séries
 
 Kino propose « Passer le générique » quand le fichier indique ses chapitres. Beaucoup ne le font pas. Dans

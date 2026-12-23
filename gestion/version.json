@@ -1,6 +1,12 @@
 {
-  "version": "2026.12.23.9",
+  "version": "2026.12.23.10",
   "history": [
+    {
+      "version": "2026.12.23.10",
+      "items": [
+        "Pour un NAS ou un petit PC sous Linux : Administration › Options › « Puce graphique Intel ». Kino essaie la puce, puis lui confie la conversion des films. Si elle ne marche pas, rien ne change."
+      ]
+    },
     {
       "version": "2026.12.23.9",
       "items": [

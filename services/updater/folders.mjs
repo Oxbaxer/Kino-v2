@@ -159,7 +159,7 @@ export function composeOf(system, folders, downloads = false, share = null) {
 }
 
 /** Kino's optional parts (options.mjs): once .env names the files, it alone says which are on. */
-const OPTION_FILES = ["compose.downloads.yaml", "compose.remote.yaml", "compose.nvidia.yaml"];
+const OPTION_FILES = ["compose.downloads.yaml", "compose.remote.yaml", "compose.nvidia.yaml", "compose.intel.yaml"];
 
 /** Shell, run inside installation/: the added folders and the options stay in every later update, whatever files Kino was first started with. */
 export const WITH_FOLDERS = `if [ -f ${FOLDERS_FILE} ]; then

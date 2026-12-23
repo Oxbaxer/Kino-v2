@@ -1,5 +1,5 @@
 // Kino admin: section "options": the optional parts of Kino turned on here instead of in installation/.env: requests and downloads
-// (their folder, their VPN, the TMDb key), the address on the Internet, the NVIDIA card. The updater service does the work
+// (their folder, their VPN, the TMDb key), the address on the Internet, the NVIDIA card, the Intel chip. The updater service does the work
 // (/update-api/options, services/updater/options.mjs): it never sends a key back, and undoes what fails.
 // Pages: #/admin/options, #/admin/options/downloads, #/admin/options/remote.
 // API: window.KinoAdminOptions = { off, + the pure part, for the tests }.
@@ -41,12 +41,23 @@
     return { ...config, KnownProxies: [...new Set([...proxies, 'kino-web'])], LocalNetworkSubnets: home.length ? home : ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'] };
   }
 
-  const pure = { PROVIDERS, COUNTRIES, vpnFields, usesMain, networkFor };
+  /** The server's conversion settings for the chip found (services/updater/chip.mjs): what it reads is read by it, nothing else. */
+  function chipEncoding(encoding, chip) {
+    return {
+      ...encoding, HardwareAccelerationType: chip.type, VaapiDevice: chip.device, QsvDevice: chip.device,
+      HardwareDecodingCodecs: chip.codecs.filter((c) => !c.endsWith('10')),
+      EnableDecodingColorDepth10Hevc: chip.codecs.includes('hevc10'), EnableDecodingColorDepth10Vp9: chip.codecs.includes('vp910'),
+      EnableIntelLowPowerH264HwEncoder: chip.lowPower, EnableIntelLowPowerHevcHwEncoder: chip.lowPower,
+    };
+  }
+
+  const pure = { PROVIDERS, COUNTRIES, vpnFields, usesMain, networkFor, chipEncoding };
   if (typeof document === 'undefined') { root.KinoAdminOptions = pure; return; }
 
   const ICON = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="6" rx="3"/><circle cx="17.5" cy="8" r="1"/><rect x="3" y="14" width="18" height="6" rx="3"/><circle cx="6.5" cy="17" r="1"/></svg>';
   const STEPS = {
     prepare: t('Préparation…'),
+    chip: t('Kino essaie la puce graphique sur une petite vidéo…'),
     files: t('Kino enregistre tes réglages…'),
     move: t('Kino déplace les téléchargements vers leur nouveau dossier : cela peut être long s’il y en a beaucoup…'),
     pull: t('Téléchargement des programmes : quelques minutes la première fois…'),
@@ -62,6 +73,7 @@
     vpn: t('Le VPN ne se connecte pas. Vérifie ce que tu as copié et ton abonnement, ou essaie OpenVPN. Kino a remis les réglages d’avant.'),
     ports: t('Un autre programme de cet ordinateur occupe déjà la porte 80 ou 443. Arrête-le, puis réessaie. Kino a remis les réglages d’avant.'),
     gpu: t('Docker n’a pas trouvé de carte NVIDIA utilisable : vérifie son pilote. Kino a remis les réglages d’avant.'),
+    chip: t('Kino n’a trouvé aucune puce graphique qui sache convertir ici. C’est normal avec Docker sur Windows ou Mac, et certains NAS ne la laissent pas utiliser. Rien n’a changé.'),
     start: t('Un programme n’a pas pu démarrer. Kino a remis les réglages d’avant.'),
     prepare: t('Kino n’a pas pu commencer (Docker ne répond pas ?). Réessaie dans un instant.'),
   };
@@ -134,6 +146,15 @@
         : `<p>${ui.badge(t('Pas activé'))}</p><p>${t('Kino reçoit sa propre adresse sur Internet, avec le cadenas : tes proches regardent de chez eux, et toi en vacances.')}</p>`,
       footer: remote.on ? goTo('#/admin/options/remote', t('Changer l’adresse')) + ui.button({ label: t('Désactiver'), action: 'off-remote', variant: 'danger' })
         : goTo('#/admin/options/remote', t('Activer l’accès extérieur'), true),
+    });
+  }
+
+  function intelCard(ui, { intel }) {
+    if (!intel) return '';   // an updater of before
+    return ui.card({
+      title: t('Puce graphique Intel'),
+      body: `<p>${intel.on ? ui.badge(t('Activé'), 'good') : ui.badge(t('Pas activé'))}</p><p>${t('Beaucoup de NAS et de petits PC ont une puce graphique dans leur processeur Intel : elle convertit les films sans fatiguer l’appareil. Kino l’essaie d’abord, et ne change rien si elle ne marche pas. Avec Docker sur Windows, elle ne peut pas servir.')}</p>`,
+      footer: intel.on ? ui.button({ label: t('Désactiver'), action: 'off-intel', variant: 'danger' }) : ui.button({ label: t('Utiliser la puce Intel'), action: 'on-intel', variant: 'primary' }),
     });
   }
 
@@ -241,7 +262,7 @@
           continue;
         }
         if (now.run.state === 'failed') throw new Error(UNDONE[now.run.reason] || t('Kino s’est arrêté avant la fin. Regarde État du serveur, puis réessaie.'));
-        if (await ctx.api('/System/Info').catch(() => null)) return true;
+        if (await ctx.api('/System/Info').catch(() => null)) return now.run;
       }
       if (ctx.isCurrent()) throw new Error(t('Le serveur met trop de temps à revenir. Regarde État du serveur, puis réessaie.'));
       return false;
@@ -275,7 +296,7 @@
         form ??= { media: '', share: '', keep: on, provider: PROVIDERS[vpn?.provider] ? vpn.provider : 'nordvpn', country: COUNTRIES.some(([id]) => id === vpn?.country) ? vpn.country : 'France', openvpn: vpn?.type === 'openvpn' };
         paint(downloadsForm(ui, s, form));
       } else if (ctx.arg === 'remote') paint(remoteForm(ui, s));
-      else paint(ui.header({ title: t('Options'), intro: t('Ce que Kino sait faire en plus. Tout s’active et se règle ici, sans ouvrir de fichier.') }) + downloadsCard(ui, s) + remoteCard(ui, s) + nvidiaCard(ui, s) + root.KinoAdminOpenings.card(ui, s.openings));
+      else paint(ui.header({ title: t('Options'), intro: t('Ce que Kino sait faire en plus. Tout s’active et se règle ici, sans ouvrir de fichier.') }) + downloadsCard(ui, s) + remoteCard(ui, s) + nvidiaCard(ui, s) + intelCard(ui, s) + root.KinoAdminOpenings.card(ui, s.openings));
     }
 
     /** Draws the form again, keeping what was typed. */
@@ -349,12 +370,30 @@
       if (!ok || !ctx.isCurrent()) return;
       const convert = async (type) => {
         const encoding = await ctx.api('/System/Configuration/encoding');
+        if (type === 'none' && encoding.HardwareAccelerationType !== 'nvenc') return;   // the Intel chip, if it took over, stays
         await ctx.api('/System/Configuration/encoding', { method: 'POST', body: { ...encoding, HardwareAccelerationType: type } });
       };
       // Off: conversions leave the card before it goes, or they would all fail.
       if (!on) await convert('none');
       if (await apply('nvidia', { on }) && on) await convert('nvenc');
       ui.toast(on ? t('Les films sont maintenant convertis par la carte NVIDIA.') : t('La carte NVIDIA n’est plus utilisée.'), 'good');
+      await refresh();
+    }
+
+    async function setIntel(on) {
+      const ok = await ui.confirm({ title: on ? t('Utiliser la puce graphique Intel ?') : t('Ne plus utiliser la puce graphique Intel ?'), text: t('Le serveur redémarre : une lecture en cours s’arrête, et tout revient en une minute environ.'), confirmLabel: on ? t('Activer') : t('Désactiver') });
+      if (!ok || !ctx.isCurrent()) return;
+      const url = '/System/Configuration/encoding';
+      const encoding = await ctx.api(url);
+      // Off: conversions leave the chip before it goes, or they would all fail. Another card in use stays.
+      if (!on && ['qsv', 'vaapi'].includes(encoding.HardwareAccelerationType)) await ctx.api(url, { method: 'POST', body: { ...encoding, HardwareAccelerationType: 'none' } });
+      const run = await apply('intel', { on });
+      if (!run) return;
+      if (on) {
+        if (!run.chip) throw new Error(UNDONE.chip);
+        await ctx.api(url, { method: 'POST', body: chipEncoding(encoding, run.chip) });
+      }
+      ui.toast(on ? t('Les films sont maintenant convertis par la puce Intel.') : t('La puce Intel n’est plus utilisée.'), 'good');
       await refresh();
     }
 
@@ -432,6 +471,8 @@
         'change-vpn': () => { form = { ...form, keep: false }; redraw(); view.querySelector('#provider')?.focus(); },
         'on-nvidia': () => act(() => setNvidia(true)),
         'off-nvidia': () => act(() => setNvidia(false)),
+        'on-intel': () => act(() => setIntel(true)),
+        'off-intel': () => act(() => setIntel(false)),
         'on-openings': () => act(() => setOpenings(true)),
         'off-openings': () => act(() => setOpenings(false)),
         'search-openings': () => act(searchOpenings),

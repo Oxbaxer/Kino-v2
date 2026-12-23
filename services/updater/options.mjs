@@ -1,8 +1,9 @@
 // Kino updater, the optional parts of Kino turned on and off from Administration › Options (no .env to edit): requests and
-// downloads (with their VPN and main folder), the address on the Internet, the NVIDIA card. Checks what the page sends, and
+// downloads (with their VPN and main folder), the address on the Internet, the NVIDIA card, the Intel chip. Checks what the page sends, and
 // writes the job that applies it. Keys travel in a file put into the job's container, erased by the job: never in its
 // settings, its log or an answer to the page.
 import { FOLDERS_FILE, WITH_FOLDERS, composeOf, filesLine } from "./folders.mjs";
+import { CHIP_PROBE } from "./chip.mjs";
 import { HttpError } from "../keys/lib.mjs";
 
 /** Each option: its Compose file, the services it adds, and those that must start again to know about it. */
@@ -10,8 +11,9 @@ export const OPTIONS = {
   downloads: { file: "compose.downloads.yaml", services: ["gluetun", "qbittorrent", "prowlarr", "radarr", "sonarr", "kino-requests"] },
   remote: { file: "compose.remote.yaml", services: ["caddy", "duckdns"] },
   nvidia: { file: "compose.nvidia.yaml", services: [] },
+  intel: { file: "compose.intel.yaml", services: [] },
 };
-export const OPTION_TARGET = /^option:(?:downloads|remote|nvidia)$/;
+export const OPTION_TARGET = /^option:(?:downloads|remote|nvidia|intel)$/;
 const SETTINGS = "kino-settings";   // in the job's /tmp
 
 // The VPN providers offered, as gluetun names them, and what each needs (« address »: the WireGuard address it gives).
@@ -120,6 +122,7 @@ export function optionsOf(found) {
     },
     remote: { on: Boolean(found.caddy), name: env(found.duckdns, "SUBDOMAINS"), state: stateOf(found.caddy) },
     nvidia: { on: (found.kino?.HostConfig?.DeviceRequests || []).some((d) => d.Driver === "nvidia") },
+    intel: { on: (found.kino?.HostConfig?.Devices || []).some((d) => String(d.PathOnHost).startsWith("/dev/dri")) },
   };
 }
 
@@ -137,6 +140,12 @@ cd "$KINO_DIR/installation" || fail copy
 f=$KINO_OPTION_FILE
 d=${FOLDERS_FILE}
 base="$COMPOSE_FILE"
+# The chip converts a short video first (chip.mjs), away from the server: nothing has changed yet if it cannot.
+if [ "$KINO_OPTION:$KINO_TURN" = intel:on ]; then
+  step chip
+  image=$(docker inspect -f '{{.Image}}' "$(docker compose ps -aq kino)") || fail copy
+  docker run --rm --network none --device /dev/dri:/dev/dri --entrypoint sh "$image" -c "$KINO_PROBE" || fail chip
+fi
 step files
 [ -f "$f" ] || fail copy
 [ -f .env ] && cp .env /tmp/env.old
@@ -215,6 +224,7 @@ case "$KINO_OPTION:$KINO_TURN" in
     } ;;
   remote:off) step start; up kino-keys || fail start ;;
   nvidia:*) step start; up kino || undo gpu kino ;;
+  intel:*) step start; up kino || undo start kino ;;
 esac
 echo "KINO_DONE"
 `;
@@ -231,7 +241,7 @@ export function optionJob(plan, image, labels, system, { option, on, was, moved 
       WorkingDir: plan.root,
       Env: [`KINO_DIR=${plan.root}`, `COMPOSE_PROJECT_NAME=${plan.project}`, `COMPOSE_FILE=${plan.files.join(":")}`,
         `KINO_FILES=${filesLine(labels, separator)}`, `KINO_SEP=${separator}`, `KINO_OPTION=${option}`, `KINO_OPTION_FILE=${file}`,
-        `KINO_TURN=${on ? "on" : "off"}`, `KINO_WAS=${was ? "on" : "off"}`, `KINO_MOVED=${moved ? "yes" : "no"}`, `KINO_ADDS=${services.join(" ")}`,
+        `KINO_TURN=${on ? "on" : "off"}`, `KINO_WAS=${was ? "on" : "off"}`, `KINO_MOVED=${moved ? "yes" : "no"}`, ...(option === "intel" ? [`KINO_PROBE=${CHIP_PROBE}`] : []), `KINO_ADDS=${services.join(" ")}`,
         `KINO_FOLDERS=${option === "downloads" && (folders.length || share) ? composeOf(system, folders, on, share) : ""}`],
       Labels: { "kino.update": "1", "kino.version": `option:${option}` },
       HostConfig: { Binds: ["/var/run/docker.sock:/var/run/docker.sock", `${plan.root}:${plan.root}`] },

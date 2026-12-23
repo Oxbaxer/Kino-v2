@@ -13,7 +13,7 @@ docker compose up -d
 
 3. Ouvrez `http://localhost:8080` : Kino vous guide pour créer votre compte, puis choisir vos dossiers de films (d'autres s'ajoutent plus tard dans Administration › Médiathèques). Depuis un autre appareil, remplacez `localhost` par l'adresse de l'ordinateur.
 
-En option, dans Kino, **Administration › Options** : les demandes et téléchargements (avec le VPN), l'accès hors de la maison, une carte graphique NVIDIA. Kino écrit lui-même les réglages dans `.env`. Seuls les ports, le fuseau horaire et la version du serveur se changent encore à la main dans ce fichier.
+En option, dans Kino, **Administration › Options** : les demandes et téléchargements (avec le VPN), l'accès hors de la maison, une carte graphique NVIDIA ou la puce d'un processeur Intel (NAS, Linux). Kino écrit lui-même les réglages dans `.env`. Seuls les ports, le fuseau horaire et la version du serveur se changent encore à la main dans ce fichier.
 
 L'application Android et TV se fabrique avec `android-tv/build.sh` ; elle est ensuite proposée dans Kino.
 

@@ -17,7 +17,7 @@ You need Docker. If Kino v1 already runs on the same machine, do not use this: s
 3. Run `docker compose up -d`.
 4. Open http://localhost:8080 and follow the first setup, then **Choose my films**: pick their folders on any disk. More can be added later in Administration › Libraries.
 
-Optional parts are turned on in Kino, under Administration › Options: requests and downloads (with the VPN), access from outside the home, NVIDIA graphics cards. Only the ports, the time zone and the server release are still changed in `.env`. The Android / Android TV app is built with [android-tv/build.sh](android-tv/README.md).
+Optional parts are turned on in Kino, under Administration › Options: requests and downloads (with the VPN), access from outside the home, NVIDIA graphics cards, the graphics chip of Intel processors (NAS, Linux). Only the ports, the time zone and the server release are still changed in `.env`. The Android / Android TV app is built with [android-tv/build.sh](android-tv/README.md).
 
 To see the interface without installing anything, open `web/index.html` in a browser: it is a demo with made-up films.
 

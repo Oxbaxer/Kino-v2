@@ -7,10 +7,11 @@ export const RUN_NAME = "kino-update-run";
 // Kino's own services, whose code comes from the Kino folder: restarted so they run the new code.
 export const CODE_SERVICES = ["kino-web", "kino-ratings", "kino-keys", "kino-backup", "kino-cleanup", "kino-requests", "kino-updater"];
 import { FOLDERS, WITH_FOLDERS } from "./folders.mjs";
+import { chipOf } from "./chip.mjs";
 import { OPTION_TARGET } from "./options.mjs";
 import { KEEP, KEEP_FUNCTIONS, jobEnv, stampOf } from "./programs.mjs";
 
-const REASONS = new Set(["modified", "network", "archive", "copy", "git", "pull", "save", "rollback", "missing", "start", "restart", "vpn", "nokey", "ports", "gpu"]);
+const REASONS = new Set(["modified", "network", "archive", "copy", "git", "pull", "save", "rollback", "missing", "start", "restart", "vpn", "nokey", "ports", "gpu", "chip"]);
 const PROGRAM_TARGET = /^program:[a-z]+:(?:update|rollback)$/;
 export const PROGRAMS = "programs";
 export const VERSION = /^\d{4}\.\d{2}\.\d{2}(?:\.\d{1,3})?$/;
@@ -233,6 +234,6 @@ export function runView(inspect, logs) {
     same,
   };
   if (s.Running) return { state: "running", reason: null, ...base };
-  if (done && s.ExitCode === 0) return { state: "done", reason: null, ...base };
+  if (done && s.ExitCode === 0) return { state: "done", reason: null, ...base, chip: chipOf(lines) };
   return { state: "failed", reason: REASONS.has(failed) ? failed : "unknown", ...base };
 }

@@ -10,7 +10,7 @@ const root=fileURLToPath(new URL('..',import.meta.url));
 const read=f=>readFileSync(join(root,f),'utf8');
 const composes=['docker','docker/serveur','installation'].flatMap(d=>readdirSync(join(root,d)).filter(f=>/^compose.*\.yaml$/.test(f)).map(f=>d+'/'+f));
 test('every folder and file given to a container is in this repository',()=>{
-  assert.equal(composes.length,7);
+  assert.equal(composes.length,8);
   for(const file of composes)for(const [,path] of read(file).matchAll(/^\s+- (\.\.?(?:\/[^:\s]*)?):\//gm)){
     const full=resolve(root,dirname(file),path);
     assert.ok((full+sep).startsWith(root),file+': '+path);
