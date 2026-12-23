@@ -108,6 +108,9 @@
 }
 .adm-lib-facts .adm-lib-folders li,#lib-folders li {display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:5px 0;overflow-wrap:anywhere}
 .adm-computer-folders li {display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:12px 0;overflow-wrap:anywhere}
+.adm-health-text {display:flex;flex-direction:column;align-items:flex-start;gap:5px}
+.adm-health-link {text-decoration:underline;text-underline-offset:3px}
+.adm-health-text .btn {margin-top:6px}
 .adm-computer-folders li + li {border-top:1px solid var(--line)}
 .adm-computer-folders .adm-actions {margin-left:auto}
 .studio .filter[aria-pressed="true"] {background:var(--ink);color:#111}

@@ -126,6 +126,12 @@ export function nameFor(parts, taken) {
   return name;
 }
 
+/** The name of a folder the libraries already look in (Kino came from another computer), given back as it was; null when it cannot be. */
+export function nameAgain(name, taken) {
+  if (typeof name !== "string" || !name.trim() || name.length > NAME_MAX + 5 || /^\.|[/\\:"'`$\u0000-\u001f]/.test(name)) return null;
+  return taken.some((n) => n.toLowerCase() === name.toLowerCase()) ? null : name;
+}
+
 export const isFull = (folders) => folders.length >= MAX_FOLDERS;
 
 const SHARERS = ["qbittorrent", ...FILERS];                    // what reads or writes the files being downloaded and shared

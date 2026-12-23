@@ -1,6 +1,13 @@
 {
-  "version": "2026.12.23.10",
+  "version": "2026.12.23.11",
   "history": [
+    {
+      "version": "2026.12.23.11",
+      "items": [
+        "Changer d'appareil (un NAS, un autre PC) : après être revenu à une sauvegarde, Kino vérifie tout, répare ce qui dépendait de l'ancien appareil et te demande où sont maintenant tes dossiers. Ce que chacun a vu est gardé.",
+        "« État du serveur » prévient quand un dossier de films est introuvable, quand la conversion attend une carte graphique absente, ou quand la clé du serveur n'est plus la bonne."
+      ]
+    },
     {
       "version": "2026.12.23.10",
       "items": [

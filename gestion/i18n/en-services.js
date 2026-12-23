@@ -174,6 +174,7 @@ KinoI18n.add({
   'Kino ne peut pas prendre ce dossier : choisis plutôt celui où sont rangés tes films.': 'Kino can’t take this folder: choose the one where your films are kept instead.',
   'Ce dossier n’est pas relié à Kino.': 'This folder isn’t linked to Kino.',
   'Kino a déjà {max} dossiers : retires-en un, ou regroupe-les.': 'Kino already has {max} folders: remove one, or group them together.',
+  'Ce dossier est déjà retrouvé.': 'This folder has already been found.',
 
   // Programs and updates
   'Le serveur : bibliothèque, comptes et lecture.': 'The server: library, accounts and playback.',

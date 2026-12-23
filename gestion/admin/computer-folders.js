@@ -91,7 +91,7 @@
     });
   }
 
-  const pure = { rowsInUse, categoriesOf, cleanCategory, guessCategory, libraryFor, libraryName, freeName, usesOf, rowsOf, originOf, sortedFolders };
+  const pure = { rowsInUse, categoriesOf, cleanCategory, guessCategory, libraryFor, libraryName, freeName, usesOf, rowsOf, originOf, sortedFolders, titlesIn };
   if (typeof document === 'undefined') { root.KinoAdminFolders = pure; return; }
 
   const FROM = { yours: ['good', t('Ajouté par toi')], main: ['neutral', t('Dossier de Kino')], kino: ['neutral', t('Géré par Kino')] };
@@ -195,6 +195,24 @@
     return names;
   }
 
+  /** A few titles a lost folder held, as the libraries remember them: « Film » or « Films », nobody can tell by the name alone. */
+  function titlesIn(items, name) {
+    return items.filter((i) => String(i.Path || '').startsWith(`/dossiers/${name}/`)).slice(0, 3).map((i) => i.Name);
+  }
+  const hadText = (f) => (f.titles?.length ? t('on y trouvait : {titles}', { titles: f.titles.join(', ') }) : '');
+
+  /** The folders the libraries wait for since a backup from another computer: each asked for by its name there. */
+  function lostCard(ui, lost) {
+    if (!lost.length) return '';
+    return ui.card({
+      title: t('Dossiers à retrouver'),
+      intro: t('Tes médiathèques viennent d’une sauvegarde. Montre à Kino où sont leurs dossiers sur cet appareil : ce que chacun a vu est gardé.'),
+      body: `<ul class="adm-lib-folders adm-computer-folders">${lost.map((f, i) => `<li><strong>${ui.esc(f.name)}</strong>
+        <span class="adm-muted">${ui.esc([t('Pour : {names}', { names: f.libraries.join(', ') }), hadText(f)].filter(Boolean).join(' · '))}</span>
+        <span class="adm-actions" data-lost="${i}">${ui.button({ label: t('Montrer où il est'), action: 'folder-find', variant: 'primary' })}</span></li>`).join('')}</ul>`,
+    });
+  }
+
   function listCard(ui, given, libs) {
     const main = given.main ? `<li><strong>${ui.esc(shown(given.main))}</strong> <span class="adm-muted">${t('Dossier principal de Kino')}</span></li>` : '';
     const rows = given.folders.map((f, i) => {
@@ -242,6 +260,7 @@
     let given = null;
     let libs = [];
     let asked = null;
+    let lost = [];
     let busy = false;
     const paint = (html) => { if (ctx.isCurrent()) view.innerHTML = html; };
     const heading = () => ui.header({ title: t('Dossiers de cet ordinateur'), intro: t('Montre à Kino où sont tes films et tes séries : il les ajoute tout seul à tes médiathèques.') });
@@ -262,7 +281,13 @@
         return;
       }
       asked = null;
-      paint(heading() + listCard(ui, given, libs) + `<div class="adm-actions">${ui.button({ label: t('Choisir un dossier'), action: 'folder-pick', variant: 'primary' })}${back()}</div>`);
+      lost = root.KinoHealthChecks.lostFolders(libs, given);
+      if (lost.length) {
+        const items = (await ctx.api('/Items', { query: { recursive: true, includeItemTypes: 'Movie,Series', fields: 'Path', limit: 3000, enableImages: false } }).catch(() => null))?.Items || [];
+        if (!ctx.isCurrent()) return;
+        lost = lost.map((f) => ({ ...f, titles: titlesIn(items, f.name) }));
+      }
+      paint(heading() + lostCard(ui, lost) + listCard(ui, given, libs) + `<div class="adm-actions">${ui.button({ label: t('Choisir un dossier'), action: 'folder-pick', variant: 'primary' })}${back()}</div>`);
     }
     const working = (text) => paint(`${heading()}${ui.card({ title: t('Un instant…'), body: `<p role="status">${ui.esc(text)}</p><p class="adm-hint">${t('Garde cette page ouverte.')}</p>` })}`);
 
@@ -289,6 +314,22 @@
       working(t('Kino ajoute tes titres…'));
       const names = await fillLibraries(ctx, answer.seen || answer.target, rows);
       ui.toast(t('C’est fait : tes titres arrivent dans {names} d’ici quelques minutes.', { names: [...new Set(names)].map((x) => `« ${x} »`).join(', ') }), 'good');
+      await refresh();
+    }
+
+    /** One of the libraries' own folders, wherever it is now: given under the name they know, so nothing else changes. */
+    async function find(folder) {
+      const { name } = folder;
+      const had = hadText(folder);
+      const path = await pick(ui, t('Où est « {name} » ?', { name }), `${t('Choisis le dossier qui contient les mêmes titres qu’avant, même s’il a changé de nom ou de disque.')}${had ? ` (${had})` : ''}`);
+      if (!path || !ctx.isCurrent()) return;
+      const ok = await ui.confirm({ title: t('C’est bien ce dossier ?'), text: t('« {name} » sera lu dans {path}. Kino redémarre : une lecture en cours s’arrête, et tout revient en une minute environ.', { name, path: shown(path) }), confirmLabel: t('Oui, c’est lui') });
+      if (!ok || !ctx.isCurrent()) return;
+      working(t('Kino relie ton dossier et redémarre…'));
+      await call('', 'POST', { path, name });
+      await applied(ctx);
+      await ctx.api('/Library/Refresh', { method: 'POST' }).catch(() => null);
+      ui.toast(t('Dossier retrouvé.'), 'good');
       await refresh();
     }
 
@@ -365,6 +406,7 @@
         'folder-back': () => ctx.go('#/admin/libraries'),
         'folder-cancel': () => act(refresh),
         'folder-pick': () => act(async () => { const path = await pick(ui); if (path && ctx.isCurrent()) await ask(path); }),
+        'folder-find': () => act(() => find(lost[btn.closest('[data-lost]').dataset.lost])),
         'folder-use': () => act(() => ask(folder.path)),
         'folder-edit': () => act(async () => edit(folder)),
         'folder-save': () => act(save),

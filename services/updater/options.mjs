@@ -121,7 +121,7 @@ export function optionsOf(found) {
       vpn: vpn ? { provider: env(vpn, "VPN_SERVICE_PROVIDER"), country: env(vpn, "SERVER_COUNTRIES"), type: env(vpn, "VPN_TYPE"), state: stateOf(vpn) } : null,
     },
     remote: { on: Boolean(found.caddy), name: env(found.duckdns, "SUBDOMAINS"), state: stateOf(found.caddy) },
-    nvidia: { on: (found.kino?.HostConfig?.DeviceRequests || []).some((d) => d.Driver === "nvidia") },
+    nvidia: { on: (found.kino?.HostConfig?.DeviceRequests || []).some((d) => d.Driver === "nvidia" || (d.Capabilities || []).flat().includes("gpu")) || found.kino?.HostConfig?.Runtime === "nvidia" },
     intel: { on: (found.kino?.HostConfig?.Devices || []).some((d) => String(d.PathOnHost).startsWith("/dev/dri")) },
   };
 }

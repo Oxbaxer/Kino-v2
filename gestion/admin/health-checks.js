@@ -2,7 +2,7 @@
 // server and Kino's services say into one line: a state (ok, warn, bad, off, unknown), a plain French
 // sentence, and where to fix it. Pure: no page, no network, so the tests can run it.
 // API: window.KinoHealthChecks = { server, libraries, storage, tasks, secure, keys, ratings, downloads, requestFolders, remote, update, backup, temporary, summary,
-//   seenKeys, alertOf }.
+//   seenKeys, alertOf, lostFolders, missingCard, moved }.
 (function (root) {
   'use strict';
 
@@ -173,6 +173,41 @@
     return REQUEST_FOLDERS.filter((folder) => !names(folder).some((name) => seen.some((p) => name === p || name.startsWith(`${p}/`))));
   }
 
+  /**
+   * The folders the libraries look in that this Kino was not given (a backup of another computer): [{ name, libraries }].
+   * `given`: the updater's /folders, or null when this installation cannot add any.
+   */
+  function lostFolders(folders, given) {
+    if (!Array.isArray(folders) || !given) return [];
+    const known = new Set(given.folders.map((f) => f.name));
+    const lost = new Map();
+    for (const lib of folders) {
+      for (const path of lib.Locations || []) {
+        const name = /^\/dossiers\/([^/]+)/.exec(path)?.[1];
+        if (name && !known.has(name)) lost.set(name, [...new Set([...(lost.get(name) || []), lib.Name])]);
+      }
+    }
+    return [...lost].map(([name, libraries]) => ({ name, libraries }));
+  }
+
+  /** Whether films are to be converted by a card the server was not given: every conversion would fail. `options`: the updater's, or null. */
+  function missingCard(encoding, options) {
+    const type = encoding?.HardwareAccelerationType;
+    if (type === 'nvenc') return options?.nvidia?.on === false;
+    return ['qsv', 'vaapi'].includes(type) && options?.intel?.on === false;
+  }
+
+  /** What ties Kino to its computer, and no longer fits after a backup from another one. */
+  function moved({ folders, given, encoding, options, keyWorks }) {
+    const fix = go(t('Réparer'), '#/admin/backup/suite');
+    const lost = lostFolders(folders, given);
+    return [
+      ...(lost.length ? [check('folders-lost', t('Dossiers de films'), 'bad', t('Kino ne sait pas où ils sont sur cet appareil : {names}. Leurs titres ne peuvent pas être lus.', { names: lost.map((f) => `« ${f.name} »`).join(', ') }), go(t('Retrouver mes dossiers'), '#/admin/libraries/dossier'))] : []),
+      ...(missingCard(encoding, options) ? [check('conversion', t('Conversion des films'), 'bad', t('Elle est réglée pour une carte graphique que Kino n’a pas ici : les films à convertir ne démarrent pas.'), fix)] : []),
+      ...(keyWorks === false ? [check('key-refused', t('Clé du serveur Kino'), 'bad', t('Le serveur ne la reconnaît plus : les sauvegardes automatiques, les notes et les demandes sont arrêtées.'), fix)] : []),
+    ];
+  }
+
   /** Requested titles filed where no library looks would never show up: only a line when that is the case. */
   function requestFolders(health, folders, given) {
     if (!health || !Array.isArray(folders) || !folders.length) return [];
@@ -277,5 +312,5 @@
     return { level: fresh.some((c) => c.state === 'bad') ? 'bad' : 'warn', count: fresh.length };
   }
 
-  root.KinoHealthChecks = { server, libraries, storage, tasks, secure, keys, ratings, downloads, unseenFolders, requestFolders, remote, update, backup, temporary, summary, seenKeys, alertOf };
+  root.KinoHealthChecks = { server, libraries, storage, tasks, secure, keys, ratings, downloads, unseenFolders, requestFolders, remote, update, backup, temporary, summary, seenKeys, alertOf, lostFolders, missingCard, moved };
 })(typeof window !== 'undefined' ? window : globalThis);

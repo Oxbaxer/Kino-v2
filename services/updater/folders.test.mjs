@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { FILERS, alreadySeen, composeOf, shareIn, shareOf, withWrite, entriesOf, foldersScript, foldersSpec, givenOf, kinoDirOf, lookSpec, mayAdd, nameFor, partsOf, pathOf, systemOf } from "./folders.mjs";
+import { FILERS, alreadySeen, composeOf, shareIn, shareOf, withWrite, entriesOf, foldersScript, foldersSpec, givenOf, kinoDirOf, lookSpec, mayAdd, nameAgain, nameFor, partsOf, pathOf, systemOf } from "./folders.mjs";
 import { planOf, runView, updateScript } from "./lib.mjs";
 import { programScript } from "./programs.mjs";
 
@@ -118,6 +118,12 @@ test("the job uses the files the server was last started with, and is named for 
   assert.ok(spec.Env.includes("KINO_FILES=compose.yaml;compose.nvidia.yaml"));
   assert.ok(spec.Env.some((e) => e.startsWith("COMPOSE_FILE=") && e.includes("compose.nvidia.yaml")));
   assert.equal(runView({ State: { Running: true }, Config: { Labels: spec.Labels } }, "KINO_STEP start").target, "folders");
+});
+
+test("a folder of a backup keeps the name its libraries know, and nothing odd passes for one", () => {
+  assert.equal(nameAgain("Disque D", ["Films"]), "Disque D");
+  assert.equal(nameAgain("Mes films (VF) 2", []), "Mes films (VF) 2");
+  for (const bad of ["films", "", " ", "../etc", "a/b", ".x", "a$b", "a:b", "a\nb", "x".repeat(80), 3, null]) assert.equal(nameAgain(bad, ["Films"]), null, String(bad));
 });
 
 test("every later update keeps the folders", () => {

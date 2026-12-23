@@ -14,7 +14,8 @@
 //   POST /programs/:key/rollback (admin) { to: stamp } back to a version kept aside
 //   GET  /folders (admin) the folders of this computer Kino sees: { main, folders: [{ name, path, target }], downloads, write, run }
 //   GET  /folders/look?path= (admin) the folders inside one (names only, never a file); no path: the disks
-//   POST /folders (admin) { path } gives one more to the server, read-only, and starts it again; { seen } when it already sees it
+//   POST /folders (admin) { path, name? } gives one more to the server, read-only, and starts it again; { seen } when it already sees it;
+//        name: the one the libraries know it by, after a backup from another computer
 //   PUT  /folders (admin) { write } lets finished downloads be filed in the added folders, or not any more
 //   PUT  /folders/downloads (admin) { path } keeps the downloads, under way and shared, in another folder; those there already follow
 //   DELETE /folders/:name (admin) takes one back. What may be given: folders.mjs
@@ -27,7 +28,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { createAdminGate } from "../keys/auth.mjs";
 import { HttpError } from "../keys/lib.mjs";
 import { PROGRAMS, REPO, RUN_NAME, VERSION, demuxLogs, gitHead, planOf, runSpec, runView, splitImage, versionsOf } from "./lib.mjs";
-import { FOLDERS, alreadySeen, entriesOf, foldersSpec, givenOf, isFull, kinoDirOf, lookName, lookSpec, mayAdd, nameFor, partsOf, pathOf, shareIn, shareOf, sourceOf, systemOf, targetOf, withWrite } from "./folders.mjs";
+import { FOLDERS, alreadySeen, entriesOf, foldersSpec, givenOf, isFull, kinoDirOf, lookName, lookSpec, mayAdd, nameAgain, nameFor, partsOf, pathOf, shareIn, shareOf, sourceOf, systemOf, targetOf, withWrite } from "./folders.mjs";
 import { OPTIONS, optionJob, optionsOf, remoteSettings, vpnSettings } from "./options.mjs";
 import { COPIES, copiesIn, copiesJob } from "./copies.mjs";
 import { remoteVersion } from "./registry.mjs";
@@ -330,14 +331,18 @@ async function foldersRoute(req, url) {
     await applyFolders(setup, left);
     return foldersView();
   }
-  const parts = partsOf(system, (await readBody(req))?.path);
+  const body = await readBody(req);
+  const parts = partsOf(system, body?.path);
   if (!parts?.length) throw new HttpError(400, NOT_THIS);
-  const seen = alreadySeen(system, parts, given);
+  const names = given.folders.map((f) => f.name);
+  const again = body.name === undefined ? null : nameAgain(body.name, names);
+  if (body.name !== undefined && !again) throw new HttpError(409, "Ce dossier est déjà retrouvé.");
+  const seen = again ? null : alreadySeen(system, parts, given);
   if (!seen && !mayAdd(system, parts, kinoDir)) throw new HttpError(400, NOT_THIS);
   if (!(await look(system, parts))) throw new HttpError(404, GONE);
   if (seen) return { seen };
   if (isFull(given.folders)) throw new HttpError(409, "Kino a déjà 20 dossiers : retires-en un, ou regroupe-les.");
-  const folder = { name: nameFor(parts, given.folders.map((f) => f.name)), path: pathOf(system, parts) };
+  const folder = { name: again || nameFor(parts, names), path: pathOf(system, parts) };
   await applyFolders(setup, withWrite([...given.folders, folder], isOpen(given.folders)));
   return { target: targetOf(folder.name), run: await status() };
 }

@@ -283,7 +283,7 @@
   }
 
   const OUTCOMES = {
-    back: [() => t('C’est fait'), (when) => t('Le serveur est revenu à la sauvegarde du {when}. Recharge Kino ; s’il te demande de te reconnecter, c’est normal.', { when })],
+    back: [() => t('C’est fait'), (when) => t('Le serveur est revenu à la sauvegarde du {when}. Recharge Kino : il vérifie que tout est en ordre. S’il te demande de te reconnecter, prends ton compte de cette sauvegarde.', { when })],
     'no-restart': [() => t('Pas de redémarrage'), () => t('Le serveur n’a pas redémarré : le retour en arrière n’a sans doute pas eu lieu. Recharge la page et regarde « État du serveur ».')],
     late: [() => t('Le serveur tarde'), () => t('Le serveur ne répond toujours pas. Vérifie sur l’ordinateur de Kino qu’il est bien démarré (Docker Desktop), puis recharge cette page.')],
   };
@@ -333,7 +333,10 @@
       return;
     }
     view.innerHTML = restartedHTML(ui, outcome, when);
-    view.querySelector('[data-reload]')?.addEventListener('click', () => window.location.reload());
+    view.querySelector('[data-reload]')?.addEventListener('click', () => {
+      if (outcome === 'back') ctx.go('#/admin/backup/suite');
+      window.location.reload();
+    });
   }
 
   async function create(view, ctx, button) {
@@ -354,6 +357,7 @@
 
   async function render(view, ctx) {
     const { ui, api } = ctx;
+    if (ctx.arg === 'suite') return window.KinoAdminAfterRestore.mount(view, ctx);
     view.innerHTML = ui.loading(t('Recherche des sauvegardes…'));
     let list;
     const autoLoad = autoCall('GET').catch((err) => ({ failed: err }));

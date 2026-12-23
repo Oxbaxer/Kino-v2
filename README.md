@@ -477,6 +477,23 @@ le disque n'est plus branché, **État du serveur** vous le dit.
 **Tout remettre dans un Kino neuf :** choisissez le même dossier sur la page **Sauvegarde** du nouveau Kino. Vos anciennes
 sauvegardes apparaissent : cliquez sur **Reprendre**, puis sur **Revenir à cette sauvegarde**.
 
+### Passer Kino sur un autre appareil (un NAS, un nouveau PC)
+
+Vos comptes, vos réglages, vos médiathèques, ce que chacun a vu et les favoris vous suivent. Vos films, eux, se copient à
+part, comme n'importe quels fichiers.
+
+1. **Sur l'ancien Kino :** **Administration** › **Sauvegarde**, choisissez un dossier dans **Garder une copie ailleurs**, puis
+   **Sauvegarder maintenant**. Copiez ensuite sur le nouvel appareil le dossier « Kino-Sauvegardes » et vos films. Ils peuvent
+   être rangés autrement qu'avant ; à l'intérieur de chaque dossier de films, gardez les mêmes sous-dossiers.
+2. **Sur le nouvel appareil :** installez Kino comme la première fois, avec un compte provisoire et sans ajouter de dossier.
+3. Dans **Administration** › **Sauvegarde**, choisissez le dossier **qui contient** « Kino-Sauvegardes », cliquez sur
+   **Reprendre**, puis sur **Revenir à cette sauvegarde**. Rechargez, et connectez-vous avec votre compte **d'avant**.
+4. Kino vérifie tout et répare ce qui dépendait de l'ancien appareil. Cliquez sur **Retrouver mes dossiers** : pour chacun,
+   Kino rappelle quelques titres qu'il contenait, et vous lui montrez où il est maintenant.
+
+Les demandes, les téléchargements, l'accès depuis l'extérieur et vos clés (TMDb, OMDb) ne sont pas dans la sauvegarde :
+activez-les de nouveau dans **Options** et **Clés et services**. N'effacez l'ancien Kino qu'une fois le nouveau vérifié.
+
 > [!TIP]
 > Les clés de la page **Clés et services** ne sont pas sauvegardées : gardez-les de votre côté.
 

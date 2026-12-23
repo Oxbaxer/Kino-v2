@@ -78,3 +78,9 @@ test('the libraries using a folder, and not those of a folder with a longer name
   const libs = [{ Name: 'Films', Locations: ['/media/Film', '/dossiers/Films'] }, { Name: 'Séries', Locations: ['/dossiers/Films 2', '/dossiers/Films/serie'] }];
   assert.deepEqual(usesOf(libs, '/dossiers/Films'), [{ name: 'Films', path: '/dossiers/Films' }, { name: 'Séries', path: '/dossiers/Films/serie' }]);
 });
+
+test('a folder to find again is told by the titles it held, not mixed with one of a close name', () => {
+  const items = [{ Name: 'A', Path: '/dossiers/Films/A/A.mkv' }, { Name: 'B', Path: '/dossiers/Film/B.mkv' }, { Name: 'C' }, ...['D', 'E', 'F'].map((Name) => ({ Name, Path: `/dossiers/Films/${Name}` }))];
+  assert.deepEqual(globalThis.KinoAdminFolders.titlesIn(items, 'Films'), ['A', 'D', 'E']);
+  assert.deepEqual(globalThis.KinoAdminFolders.titlesIn(items, 'Film'), ['B']);
+});

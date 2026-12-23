@@ -177,6 +177,22 @@ test('an open Radarr points to the update, no search site to the sources, other 
   assert.equal(other.action, undefined);
 });
 
+test('a backup from another computer: folders to find again, a card that is not here, a key the server does not know', () => {
+  const folders = [{ Name: 'Films', Locations: ['/dossiers/Film', '/dossiers/Disque D/Films'] }, { Name: 'Séries', Locations: ['/dossiers/serie', '/media/serie', '/config/data/x'] }];
+  const given = { folders: [{ name: 'serie', path: '/volume1/serie' }] };
+  assert.deepEqual(H.lostFolders(folders, given), [{ name: 'Film', libraries: ['Films'] }, { name: 'Disque D', libraries: ['Films'] }]);
+  assert.deepEqual(H.lostFolders(folders, null), [], 'an installation that cannot add folders is left alone');
+  const off = { nvidia: { on: false }, intel: { on: false } };
+  assert.equal(H.missingCard({ HardwareAccelerationType: 'nvenc' }, off), true);
+  assert.equal(H.missingCard({ HardwareAccelerationType: 'vaapi' }, off), true);
+  assert.equal(H.missingCard({ HardwareAccelerationType: 'nvenc' }, { nvidia: { on: true } }), false);
+  assert.equal(H.missingCard({ HardwareAccelerationType: 'qsv' }, { nvidia: { on: false } }), false, 'an updater of before says nothing of the Intel chip');
+  assert.equal(H.missingCard({ HardwareAccelerationType: 'none' }, off), false);
+  assert.equal(H.missingCard(null, null), false);
+  assert.deepEqual(H.moved({ folders, given, encoding: { HardwareAccelerationType: 'qsv' }, options: off, keyWorks: false }).map((c) => c.id), ['folders-lost', 'conversion', 'key-refused']);
+  assert.deepEqual(H.moved({ folders: [], given, encoding: null, options: null, keyWorks: null }), []);
+});
+
 test('requested titles filed where no library looks are pointed out, only with the downloads module', () => {
   const at = (...paths) => [{ Name: 'Films', Locations: paths }];
   assert.deepEqual(H.requestFolders({ tmdb: true }, at('/media/Film', '/media/serie/')), []);

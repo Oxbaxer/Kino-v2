@@ -13,16 +13,16 @@
     ok: [t('OK'), 'good'], warn: [t('À regarder|santé'), 'warn'], bad: [t('Problème'), 'bad'], off: [t('Désactivé'), 'neutral'], unknown: [t('Inconnu'), 'neutral'],
   };
   const GROUPS = [
-    [t('Le serveur'), ['server', 'update', 'libraries', 'disk', 'data-disk', 'tasks', 'backup', 'temporary']],
-    [t('Les services de Kino'), ['keys', 'key-omdb', 'key-tmdb', 'key-kino', 'ratings']],
+    [t('Le serveur'), ['server', 'update', 'libraries', 'folders-lost', 'conversion', 'disk', 'data-disk', 'tasks', 'backup', 'temporary']],
+    [t('Les services de Kino'), ['keys', 'key-omdb', 'key-tmdb', 'key-kino', 'key-refused', 'ratings']],
     [t('Téléchargements'), ['downloads', 'downloads-space', 'request-folders', 'radarr', 'sonarr', 'vpn']],
     [t('Accès'), ['secure', 'remote']],
   ];
 
   /** A call to one of Kino's own services with the session's token; null when it is not there or fails. */
-  async function service(path) {
+  async function service(path, method = 'GET') {
     try {
-      const res = await fetch(path, { headers: { 'X-Kino-Token': window.KinoServer.current()?.token || '' } });
+      const res = await fetch(path, { method, headers: { 'X-Kino-Token': window.KinoServer.current()?.token || '' } });
       const json = await res.json();
       return json?.ok ? window.KinoI18n.heardIn(json.data) : null;
     } catch {
@@ -44,21 +44,24 @@
 
   async function gather(api) {
     const value = (r) => (r.status === 'fulfilled' ? r.value : null);
-    const [info, folders, storage, tasks, keys, health, details, update, , backups, autoBackup, temporary, given] = (await Promise.allSettled([
+    const [info, folders, storage, tasks, keys, health, details, update, , backups, autoBackup, temporary, given, encoding, options, keyTry] = (await Promise.allSettled([
       api('/System/Info'), api('/Library/VirtualFolders'), api('/System/Info/Storage'),
       api('/ScheduledTasks', { query: { isHidden: false } }),
       service('/keys-api/keys'), service('/requests-api/health'), service('/requests-api/health/details'),
       window.KinoUpdate?.load?.(), window.KinoRatings?.load?.(), api('/Backup'), service('/backup-api/backup'),
       service('/cleanup-api/cleanup'), service('/update-api/folders'),
+      api('/System/Configuration/encoding'), service('/update-api/options'), service('/keys-api/keys/kino/test', 'POST'),
     ])).map(value);
     const remoteOk = keys?.remote?.set && keys.remote.name ? await reachable(keys.remote.name) : null;
-    return { info, folders, storage, tasks, keys, health, details, update, backups, autoBackup, temporary, given, remoteOk };
+    // Without a key at all, H.keys says it; a server that is away says nothing about its key.
+    const keyWorks = info && keyTry && keys?.keys.find((k) => k.id === 'kino')?.source ? keyTry.ok : null;
+    return { encoding, options, keyWorks, info, folders, storage, tasks, keys, health, details, update, backups, autoBackup, temporary, given, remoteOk };
   }
 
   function judge(d) {
     const ratingsOn = window.KinoFeatures ? window.KinoFeatures.on('ratings') : true;
     return [
-      H.server(d.info), H.update(d.update), H.libraries(d.folders), ...H.storage(d.storage), H.tasks(d.tasks), H.backup(d.backups, Date.now(), d.autoBackup), H.temporary(d.temporary),
+      H.server(d.info), H.update(d.update), H.libraries(d.folders), ...H.moved(d), ...H.storage(d.storage), H.tasks(d.tasks), H.backup(d.backups, Date.now(), d.autoBackup), H.temporary(d.temporary),
       ...H.keys(d.keys, { ratingsOn, requestsInstalled: Boolean(d.health) }),
       H.ratings(window.KinoRatings?.status?.() || null, { ratingsOn }),
       ...H.downloads(d.health, d.details), ...H.requestFolders(d.health, d.folders, d.given),

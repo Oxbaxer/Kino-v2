@@ -81,6 +81,8 @@ test("what is on comes from the containers, without any key", () => {
   const view = optionsOf({ gluetun, kino: { HostConfig: { DeviceRequests: [{ Driver: "nvidia" }] } } });
   assert.deepEqual(view.downloads, { on: true, vpn: { provider: "nordvpn", country: "France", type: "wireguard", state: "healthy" } });
   assert.equal(view.nvidia.on, true);
+  for (const HostConfig of [{ Runtime: "nvidia" }, { DeviceRequests: [{ Driver: "", Capabilities: [["gpu"]] }] }]) assert.equal(optionsOf({ kino: { HostConfig } }).nvidia.on, true, "given by hand");
+  assert.equal(optionsOf({ kino: { HostConfig: { Runtime: "runc", DeviceRequests: null } } }).nvidia.on, false);
   assert.equal(view.remote.on, false);
   assert.doesNotMatch(JSON.stringify(view), /AAAA/);
 });
