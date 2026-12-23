@@ -36,6 +36,14 @@ test('credits lead to the next episode only when there is one; doubtful chapters
   assert.deepEqual(K.ranges(list(['Credits',0],['Suite',90]),2700,true),[]);   // credits at the start
   assert.deepEqual(K.ranges([],2700,true),[]);
 });
+test('what the server heard fills what the file does not name',()=>{
+  const seg=(Type,a,b)=>({Type,StartTicks:a*1e7,EndTicks:b*1e7}),heard=[seg('Outro',640,670),seg('Intro',18.2,58),seg('Commercial',100,160),seg('Preview',655,670)];
+  const r=K.ranges(list(['Chapter 1',0]),670,true,heard);
+  assert.deepEqual(r.map(x=>[x.kind,x.from,x.to]),[['intro',18.2,58],['next',640,670]]);
+  assert.deepEqual(K.ranges(list(['Intro',20],['Suite',60]),670,false,heard).map(x=>x.from),[20]);   // named by the file
+  assert.deepEqual(K.ranges([],485,true,[seg('Outro',232,277),seg('Intro',0,400)]),[]);   // heard in the wrong place
+  assert.deepEqual(K.ranges([],670,true,undefined),[]);
+});
 test('usual chapter names are read, and shown in the viewer\'s language',()=>{
   assert.deepEqual(['Intro','Opening','Recap','Ending','Closing Credits','Générique de Fin','L’introduction de Paul','Scene 1',''].map(K.kind),
     ['intro','intro','recap','credits','credits','credits','','','']);

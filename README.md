@@ -574,6 +574,16 @@ un film doit être converti pour l'écran qui le regarde (films 4K, HDR…).
 Dans Kino, **Administration** › **Options** › **Utiliser la carte NVIDIA**. Kino redémarre (une minute environ) et règle la
 conversion tout seul. Si la carte ne peut pas servir, il le dit et remet tout comme avant.
 
+### Passer le générique, sur toutes vos séries
+
+Kino propose « Passer le générique » quand le fichier indique ses chapitres. Beaucoup ne le font pas. Dans
+**Administration** › **Options** › **Passer le générique partout**, cliquez sur **Repérer les génériques** : votre serveur
+compare le son des épisodes d'une même saison pour trouver le générique. Il redémarre une fois, puis la première
+recherche peut durer plusieurs heures avec une grande collection. Les nouveaux épisodes sont ensuite traités chaque nuit.
+
+Cela ajoute à votre serveur une extension libre, [Intro Skipper](https://github.com/intro-skipper/intro-skipper). Tout se
+passe chez vous, et **Désactiver** la retire.
+
 ### Les demandes de films et de séries
 
 Avec cette option, vous et vos proches pouvez **chercher un film ou une série qui n'est pas dans votre

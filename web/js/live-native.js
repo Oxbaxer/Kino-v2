@@ -21,7 +21,7 @@
     return {id:'kino2',accent:hex(accent.map(v=>Math.min(255,v))),shade:hex((rgb(palette[0])||[20,16,14]).map(v=>v*.1))};
   }
   const SHORT={0:tr('Auto'),10:'1080p',4:'720p',1.5:tr('Éco')};
-  function payload({title,eyebrow,byline,palette,info,settings,at,limit,prefs,chapters,previews,hasNext,hasPrev,mini,headers}){
+  function payload({title,eyebrow,byline,palette,info,settings,at,limit,prefs,chapters,segments,previews,hasNext,hasPrev,mini,headers}){
     const local=info.mode==='local';
     const {qualities}=typeof window==='undefined'?require('./live-media.js'):window.KinoLiveMedia;
     const {ranges}=typeof window==='undefined'?require('./skips.js'):window.KinoSkips;
@@ -38,7 +38,7 @@
       allSubtitles:info.subtitleTracks.map(named),
       subtitles:info.subtitleTracks.filter(s=>s.isExternal&&s.vttUrl).map(s=>({...named(s),url:s.vttUrl,selected:s===sub})),
       chapters:chapters.map(c=>({name:c.name,startMs:Math.round(c.at*1000)})),
-      skips:ranges(chapters,info.durationTicks/1e7||Infinity,!!hasNext).map(r=>({kind:r.kind,label:r.label,startMs:Math.round(r.from*1000),endMs:Math.round(r.to*1000)})),
+      skips:ranges(chapters,info.durationTicks/1e7||Infinity,!!hasNext,segments).map(r=>({kind:r.kind,label:r.label,startMs:Math.round(r.from*1000),endMs:Math.round(r.to*1000)})),
       previews:previews||null,
       qualities:list,selectedQualityMbit:quality.mbit,selectedQualityShort:quality.short,
       hasNext:!!hasNext,hasPrev:!!hasPrev,mini:!!mini,headers};
@@ -131,7 +131,7 @@
     app.play(JSON.stringify(payload({
       title:ep?ep.title:t.title,eyebrow:ep?t.title+' · '+(ep.season?'S'+ep.season+' ·'+tr(' É')+ep.ep:tr('Bonus {ep}',{ep:ep.ep}))+(queue?' · '+tr('Lecture aléatoire'):''):copy?t.by:String(t.year||''),
       byline:!ep&&!copy&&t.by?tr('Un film de {by}',{by:t.by}):'',palette:t.palette,info,settings,at,limit:PB.allowedWidth(),prefs:window.KinoPrefs.read(),
-      chapters:stream.chapters,previews:stream.previews,hasNext:after,hasPrev:before,mini:opts.corner,
+      chapters:stream.chapters,segments:stream.segments,previews:stream.previews,hasNext:after,hasPrev:before,mini:opts.corner,
       headers:token&&!copy?{Authorization:PB.authHeader(token)}:{}})));
     front();
   }

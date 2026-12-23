@@ -624,7 +624,7 @@
       state.pos=opts.stream.pos;
       state.chapters=opts.stream.chapters;
       state.previews=opts.stream.previews;
-      state.skips=window.KinoSkips.ranges(state.chapters,state.dur,Boolean(after));
+      state.skips=window.KinoSkips.ranges(state.chapters,state.dur,Boolean(after),opts.stream.segments);
     }
     state.corner = Boolean(opts.corner);
     root.classList.toggle('is-corner', state.corner);

@@ -223,7 +223,8 @@
         call('/keys-api/keys').catch(() => null), ctx.api('/Library/VirtualFolders').catch(() => null), options.downloads.on ? root.KinoRequests.indexers.list().catch(() => null) : null,
       ]);
       const has = (id) => Boolean(keys?.keys.find((k) => k.id === id)?.source);
-      return { ...options, tmdb: has('tmdb'), serverKey: has('kino'), locked: !libs || usesMain(libs), sites: sites ? sites.length : null };
+      const openings = await root.KinoAdminOpenings.gather(ctx);
+      return { ...options, openings, tmdb: has('tmdb'), serverKey: has('kino'), locked: !libs || usesMain(libs), sites: sites ? sites.length : null };
     }
 
     /** Follows the job until its end; what failed becomes an Error in plain words. */
@@ -274,7 +275,7 @@
         form ??= { media: '', share: '', keep: on, provider: PROVIDERS[vpn?.provider] ? vpn.provider : 'nordvpn', country: COUNTRIES.some(([id]) => id === vpn?.country) ? vpn.country : 'France', openvpn: vpn?.type === 'openvpn' };
         paint(downloadsForm(ui, s, form));
       } else if (ctx.arg === 'remote') paint(remoteForm(ui, s));
-      else paint(ui.header({ title: t('Options'), intro: t('Ce que Kino sait faire en plus. Tout s’active et se règle ici, sans ouvrir de fichier.') }) + downloadsCard(ui, s) + remoteCard(ui, s) + nvidiaCard(ui, s));
+      else paint(ui.header({ title: t('Options'), intro: t('Ce que Kino sait faire en plus. Tout s’active et se règle ici, sans ouvrir de fichier.') }) + downloadsCard(ui, s) + remoteCard(ui, s) + nvidiaCard(ui, s) + root.KinoAdminOpenings.card(ui, s.openings));
     }
 
     /** Draws the form again, keeping what was typed. */
@@ -357,6 +358,22 @@
       await refresh();
     }
 
+    async function setOpenings(on) {
+      const ok = await ui.confirm(on
+        ? { title: t('Repérer les génériques ?'), text: t('Kino installe l’extension Intro Skipper, puis le serveur redémarre : une lecture en cours s’arrête, et tout revient en une minute environ.'), confirmLabel: t('Activer') }
+        : { title: t('Ne plus repérer les génériques ?'), text: t('Kino retire l’extension, puis le serveur redémarre : une lecture en cours s’arrête, et tout revient en une minute environ.'), confirmLabel: t('Désactiver'), danger: true });
+      if (!ok || !ctx.isCurrent()) return;
+      await root.KinoAdminOpenings[on ? 'turnOn' : 'turnOff'](ctx, working);
+      if (ctx.isCurrent()) ui.toast(on ? t('C’est activé. La première recherche commence.') : t('C’est désactivé.'), 'good');
+      await refresh();
+    }
+
+    async function searchOpenings() {
+      await root.KinoAdminOpenings.search(ctx);
+      ui.toast(t('La recherche commence.'), 'good');
+      await refresh();
+    }
+
     async function turnOff(option) {
       const ok = await ui.confirm(option === 'downloads'
         ? { title: t('Désactiver les téléchargements ?'), text: t('Les programmes s’arrêtent et les demandes disparaissent de l’interface. Tes films, tes demandes et tes réglages sont gardés pour la prochaine fois.'), confirmLabel: t('Désactiver'), danger: true }
@@ -415,6 +432,9 @@
         'change-vpn': () => { form = { ...form, keep: false }; redraw(); view.querySelector('#provider')?.focus(); },
         'on-nvidia': () => act(() => setNvidia(true)),
         'off-nvidia': () => act(() => setNvidia(false)),
+        'on-openings': () => act(() => setOpenings(true)),
+        'off-openings': () => act(() => setOpenings(false)),
+        'search-openings': () => act(searchOpenings),
         'off-downloads': () => act(() => turnOff('downloads')),
         'off-remote': () => act(() => turnOff('remote')),
       };

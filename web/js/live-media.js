@@ -63,7 +63,7 @@
     }
     const previews=window.KinoPreviews.of(info.trickplay,info.mediaSourceId,width=>PB.absoluteUrl(
       '/Videos/'+encodeURIComponent(info.itemId)+'/Trickplay/'+width+'/0.jpg?mediaSourceId='+encodeURIComponent(info.mediaSourceId)));
-    return {info,tracks,pos:at,chapters:chapters(info.chapters),previews};
+    return {info,tracks,pos:at,chapters:chapters(info.chapters),previews,segments:info.segments};
   }
   function stop(info){
     info?.revoke?.();

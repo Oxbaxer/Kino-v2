@@ -1,6 +1,12 @@
 {
-  "version": "2026.12.23.7",
+  "version": "2026.12.23.8",
   "history": [
+    {
+      "version": "2026.12.23.8",
+      "items": [
+        "« Passer le générique » sur toutes tes séries : dans Administration › Options, un bouton demande à ton serveur de repérer les génériques en comparant le son des épisodes. Tout se passe chez toi."
+      ]
+    },
     {
       "version": "2026.12.23.7",
       "items": [

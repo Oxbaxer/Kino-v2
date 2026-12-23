@@ -433,10 +433,12 @@
       ...(audioIndex != null ? { AudioStreamIndex: audioIndex } : {}),
       ...(subtitleIndex != null ? { SubtitleStreamIndex: subtitleIndex } : {}),
     };
-    const [res, item] = await Promise.all([
+    const [res, item, segments] = await Promise.all([
       request(`/Items/${id}/PlaybackInfo?userId=${encodeURIComponent(s.userId)}`, { method: 'POST', body }),
       // Chapters are optional: a failure here must not block playback.
       request(`/Items/${id}?userId=${encodeURIComponent(s.userId)}`).catch(() => null),
+      // Openings and credits found by an extension of the server (admin/openings.js); nothing without one.
+      request(`/MediaSegments/${encodeURIComponent(mediaSourceId)}`).catch(() => null),
     ]);
     if (res?.ErrorCode) throw playbackError(res.ErrorCode);
     const source = res?.MediaSources?.[0];
@@ -458,6 +460,7 @@
       chapters: toChapters(item),
       // The pictures of the film the server cut for the bar, by version (previews.js reads them).
       trickplay: item?.Trickplay || null,
+      segments: segments?.Items || [],
     };
   }
 

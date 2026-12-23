@@ -162,7 +162,9 @@ with the keys. Without them, only the name and the time. The Android app does th
 
 « Passer le générique » (`skips.js`, pure `kind`, `ranges`, `at`): offered during a chapter the file names Intro, Opening or
 Recap (8 s to 5 min, first half), and « Épisode suivant » during the end credits. Alone on the picture for 10 s (Enter or OK
-takes it), then only with the controls. S on a keyboard. Files without named chapters offer nothing.
+takes it), then only with the controls. S on a keyboard. For files without named chapters, Administration › Options adds the
+extension Intro Skipper (`gestion/admin/openings.js`); the player reads what it found from `/MediaSegments`, after the file's
+own names and only in a plausible place (credits in the last 40 %).
 
 ## Écran de veille
 
