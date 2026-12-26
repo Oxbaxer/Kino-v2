@@ -2,7 +2,7 @@
 // server and Kino's services say into one line: a state (ok, warn, bad, off, unknown), a plain French
 // sentence, and where to fix it. Pure: no page, no network, so the tests can run it.
 // API: window.KinoHealthChecks = { server, libraries, storage, tasks, secure, keys, ratings, downloads, requestFolders, remote, update, backup, temporary, summary,
-//   seenKeys, alertOf, lostFolders, missingCard, moved }.
+//   seenKeys, alertOf, lostFolders, missingCard, flatHdr, colours, moved }.
 (function (root) {
   'use strict';
 
@@ -197,6 +197,19 @@
     return ['qsv', 'vaapi'].includes(type) && options?.intel?.on === false;
   }
 
+  /** Whether a graphics card converts films without adapting HDR colours: they come out washed out. */
+  function flatHdr(encoding) {
+    const type = encoding?.HardwareAccelerationType;
+    return ['nvenc', 'qsv', 'vaapi'].includes(type) && !encoding.EnableTonemapping && !(type !== 'nvenc' && encoding.EnableVppTonemapping);
+  }
+
+  /** The conversion of films, when something is to be seen: nothing on a card that is missing (moved says it). */
+  function colours(encoding, options) {
+    if (!flatHdr(encoding) || missingCard(encoding, options)) return [];
+    return [check('colours', t('Couleurs des films HDR'), 'warn', t('Convertis par la carte graphique, ils ont une image fade : elle n’adapte pas leurs couleurs.'),
+      encoding.HardwareAccelerationType === 'nvenc' && options?.nvidia?.on ? go(t('Corriger l’image'), '#/admin/options') : go(t('Voir les réglages'), '#/admin/playback'))];
+  }
+
   /** What ties Kino to its computer, and no longer fits after a backup from another one. */
   function moved({ folders, given, encoding, options, keyWorks }) {
     const fix = go(t('Réparer'), '#/admin/backup/suite');
@@ -312,5 +325,5 @@
     return { level: fresh.some((c) => c.state === 'bad') ? 'bad' : 'warn', count: fresh.length };
   }
 
-  root.KinoHealthChecks = { server, libraries, storage, tasks, secure, keys, ratings, downloads, unseenFolders, requestFolders, remote, update, backup, temporary, summary, seenKeys, alertOf, lostFolders, missingCard, moved };
+  root.KinoHealthChecks = { server, libraries, storage, tasks, secure, keys, ratings, downloads, unseenFolders, requestFolders, remote, update, backup, temporary, summary, seenKeys, alertOf, lostFolders, missingCard, flatHdr, colours, moved };
 })(typeof window !== 'undefined' ? window : globalThis);

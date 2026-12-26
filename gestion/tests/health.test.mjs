@@ -177,6 +177,16 @@ test('an open Radarr points to the update, no search site to the sources, other 
   assert.equal(other.action, undefined);
 });
 
+test('a card that does not adapt HDR colours is said, with the way to correct it', () => {
+  const options = { nvidia: { on: true }, intel: { on: false } };
+  const flat = { HardwareAccelerationType: 'nvenc', EnableTonemapping: false, EnableVppTonemapping: true };
+  assert.deepEqual(H.colours(flat, options).map((c) => [c.id, c.state]), [['colours', 'warn']]);
+  assert.deepEqual(H.colours({ ...flat, EnableTonemapping: true }, options), []);
+  assert.deepEqual(H.colours({ ...flat, HardwareAccelerationType: 'none' }, options), []);
+  assert.deepEqual(H.colours(flat, { nvidia: { on: false } }), [], 'the card is missing: said elsewhere');
+  assert.deepEqual(H.colours(null, null), []);
+});
+
 test('a backup from another computer: folders to find again, a card that is not here, a key the server does not know', () => {
   const folders = [{ Name: 'Films', Locations: ['/dossiers/Film', '/dossiers/Disque D/Films'] }, { Name: 'Séries', Locations: ['/dossiers/serie', '/media/serie', '/config/data/x'] }];
   const given = { folders: [{ name: 'serie', path: '/volume1/serie' }] };

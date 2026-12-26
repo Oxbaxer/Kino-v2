@@ -1,6 +1,13 @@
 {
-  "version": "2026.12.23.11",
+  "version": "2026.12.26",
   "history": [
+    {
+      "version": "2026.12.26",
+      "items": [
+        "Carte graphique : les films HDR convertis pour ton écran ne sont plus fades, et la carte lit aussi les films 4K, ce qui soulage le processeur. Si tu l'utilisais déjà : Administration › Options › « Corriger l'image ».",
+        "« État du serveur » prévient quand les couleurs des films HDR ne sont pas adaptées."
+      ]
+    },
     {
       "version": "2026.12.23.11",
       "items": [

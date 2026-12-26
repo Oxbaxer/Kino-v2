@@ -28,7 +28,12 @@ function probe(accepts, chips = ["renderD128"]) {
 }
 
 test("a chip that converts is found, with what it reads (never what it only writes)", { skip: !hasSh }, () => {
-  assert.deepEqual(probe("*h264_qsv*"), { status: 0, chip: { type: "qsv", lowPower: false, device: "/dev/dri/renderD128", codecs: ["h264", "hevc", "hevc10"] } });
+  assert.deepEqual(probe("*h264_qsv*"), { status: 0, chip: { type: "qsv", lowPower: false, device: "/dev/dri/renderD128", codecs: ["h264", "hevc", "hevc10"], hdr: false } });
+});
+
+test("whether the chip adapts HDR colours is tried too", { skip: !hasSh }, () => {
+  assert.equal(probe("*h264_qsv*|*tonemap_opencl*").chip.hdr, true);
+  assert.deepEqual(chipOf(["KINO_CHIP vaapi full renderD128  hdr"]), { type: "vaapi", lowPower: false, device: "/dev/dri/renderD128", codecs: [], hdr: true });
 });
 
 test("recent chips that only know low power, older ones without Quick Sync, and the second chip of a computer", { skip: !hasSh }, () => {

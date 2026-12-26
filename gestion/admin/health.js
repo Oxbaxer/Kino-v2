@@ -13,7 +13,7 @@
     ok: [t('OK'), 'good'], warn: [t('À regarder|santé'), 'warn'], bad: [t('Problème'), 'bad'], off: [t('Désactivé'), 'neutral'], unknown: [t('Inconnu'), 'neutral'],
   };
   const GROUPS = [
-    [t('Le serveur'), ['server', 'update', 'libraries', 'folders-lost', 'conversion', 'disk', 'data-disk', 'tasks', 'backup', 'temporary']],
+    [t('Le serveur'), ['server', 'update', 'libraries', 'folders-lost', 'conversion', 'colours', 'disk', 'data-disk', 'tasks', 'backup', 'temporary']],
     [t('Les services de Kino'), ['keys', 'key-omdb', 'key-tmdb', 'key-kino', 'key-refused', 'ratings']],
     [t('Téléchargements'), ['downloads', 'downloads-space', 'request-folders', 'radarr', 'sonarr', 'vpn']],
     [t('Accès'), ['secure', 'remote']],
@@ -61,7 +61,7 @@
   function judge(d) {
     const ratingsOn = window.KinoFeatures ? window.KinoFeatures.on('ratings') : true;
     return [
-      H.server(d.info), H.update(d.update), H.libraries(d.folders), ...H.moved(d), ...H.storage(d.storage), H.tasks(d.tasks), H.backup(d.backups, Date.now(), d.autoBackup), H.temporary(d.temporary),
+      H.server(d.info), H.update(d.update), H.libraries(d.folders), ...H.moved(d), ...H.colours(d.encoding, d.options), ...H.storage(d.storage), H.tasks(d.tasks), H.backup(d.backups, Date.now(), d.autoBackup), H.temporary(d.temporary),
       ...H.keys(d.keys, { ratingsOn, requestsInstalled: Boolean(d.health) }),
       H.ratings(window.KinoRatings?.status?.() || null, { ratingsOn }),
       ...H.downloads(d.health, d.details), ...H.requestFolders(d.health, d.folders, d.given),

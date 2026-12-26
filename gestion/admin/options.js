@@ -44,14 +44,26 @@
   /** The server's conversion settings for the chip found (services/updater/chip.mjs): what it reads is read by it, nothing else. */
   function chipEncoding(encoding, chip) {
     return {
-      ...encoding, HardwareAccelerationType: chip.type, VaapiDevice: chip.device, QsvDevice: chip.device,
+      ...encoding, HardwareAccelerationType: chip.type, EnableTonemapping: Boolean(chip.hdr), VaapiDevice: chip.device, QsvDevice: chip.device,
       HardwareDecodingCodecs: chip.codecs.filter((c) => !c.endsWith('10')),
       EnableDecodingColorDepth10Hevc: chip.codecs.includes('hevc10'), EnableDecodingColorDepth10Vp9: chip.codecs.includes('vp910'),
       EnableIntelLowPowerH264HwEncoder: chip.lowPower, EnableIntelLowPowerHevcHwEncoder: chip.lowPower,
     };
   }
 
-  const pure = { PROVIDERS, COUNTRIES, vpnFields, usesMain, networkFor, chipEncoding };
+  /**
+   * The same for an NVIDIA card. It must be told to adapt HDR colours (without it they come out washed out) and to read the
+   * films too, or the processor still does. AV1 is not added: only recent cards read it.
+   */
+  function cardEncoding(encoding) {
+    return {
+      ...encoding, HardwareAccelerationType: 'nvenc', EnableTonemapping: true,
+      HardwareDecodingCodecs: [...new Set([...(encoding.HardwareDecodingCodecs || []), 'h264', 'hevc', 'mpeg2video', 'vc1', 'vp9'])],
+      EnableDecodingColorDepth10Hevc: true, EnableDecodingColorDepth10Vp9: true,
+    };
+  }
+
+  const pure = { PROVIDERS, COUNTRIES, vpnFields, usesMain, networkFor, chipEncoding, cardEncoding };
   if (typeof document === 'undefined') { root.KinoAdminOptions = pure; return; }
 
   const ICON = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="6" rx="3"/><circle cx="17.5" cy="8" r="1"/><rect x="3" y="14" width="18" height="6" rx="3"/><circle cx="6.5" cy="17" r="1"/></svg>';
@@ -158,11 +170,12 @@
     });
   }
 
-  function nvidiaCard(ui, { nvidia }) {
+  function nvidiaCard(ui, { nvidia, encoding }) {
+    const flat = nvidia.on && root.KinoHealthChecks.flatHdr(encoding);
     return ui.card({
       title: t('Carte graphique NVIDIA'),
-      body: `<p>${nvidia.on ? ui.badge(t('Activé'), 'good') : ui.badge(t('Pas activé'))}</p><p>${t('Si l’ordinateur de Kino a une carte NVIDIA, elle convertit les films bien plus vite pour les écrans qui en ont besoin.')}</p>`,
-      footer: nvidia.on ? ui.button({ label: t('Désactiver'), action: 'off-nvidia', variant: 'danger' }) : ui.button({ label: t('Utiliser la carte NVIDIA'), action: 'on-nvidia', variant: 'primary' }),
+      body: `<p>${nvidia.on ? ui.badge(t('Activé'), 'good') : ui.badge(t('Pas activé'))}</p><p>${t('Si l’ordinateur de Kino a une carte NVIDIA, elle convertit les films bien plus vite pour les écrans qui en ont besoin.')}</p>${flat ? `<p class="adm-warn">${t('L’image des films HDR est fade : la carte n’adapte pas encore leurs couleurs.')}</p>` : ''}`,
+      footer: (flat ? ui.button({ label: t('Corriger l’image'), action: 'fix-hdr', variant: 'primary' }) : '') + (nvidia.on ? ui.button({ label: t('Désactiver'), action: 'off-nvidia', variant: 'danger' }) : ui.button({ label: t('Utiliser la carte NVIDIA'), action: 'on-nvidia', variant: 'primary' })),
     });
   }
 
@@ -240,12 +253,12 @@
 
     async function gather() {
       const options = await load();
-      const [keys, libs, sites] = await Promise.all([
-        call('/keys-api/keys').catch(() => null), ctx.api('/Library/VirtualFolders').catch(() => null), options.downloads.on ? root.KinoRequests.indexers.list().catch(() => null) : null,
+      const [keys, libs, encoding, sites] = await Promise.all([
+        call('/keys-api/keys').catch(() => null), ctx.api('/Library/VirtualFolders').catch(() => null), ctx.api('/System/Configuration/encoding').catch(() => null), options.downloads.on ? root.KinoRequests.indexers.list().catch(() => null) : null,
       ]);
       const has = (id) => Boolean(keys?.keys.find((k) => k.id === id)?.source);
       const openings = await root.KinoAdminOpenings.gather(ctx);
-      return { ...options, openings, tmdb: has('tmdb'), serverKey: has('kino'), locked: !libs || usesMain(libs), sites: sites ? sites.length : null };
+      return { ...options, encoding, openings, tmdb: has('tmdb'), serverKey: has('kino'), locked: !libs || usesMain(libs), sites: sites ? sites.length : null };
     }
 
     /** Follows the job until its end; what failed becomes an Error in plain words. */
@@ -371,12 +384,19 @@
       const convert = async (type) => {
         const encoding = await ctx.api('/System/Configuration/encoding');
         if (type === 'none' && encoding.HardwareAccelerationType !== 'nvenc') return;   // the Intel chip, if it took over, stays
-        await ctx.api('/System/Configuration/encoding', { method: 'POST', body: { ...encoding, HardwareAccelerationType: type } });
+        await ctx.api('/System/Configuration/encoding', { method: 'POST', body: type === 'nvenc' ? cardEncoding(encoding) : { ...encoding, HardwareAccelerationType: type } });
       };
       // Off: conversions leave the card before it goes, or they would all fail.
       if (!on) await convert('none');
       if (await apply('nvidia', { on }) && on) await convert('nvenc');
       ui.toast(on ? t('Les films sont maintenant convertis par la carte NVIDIA.') : t('La carte NVIDIA n’est plus utilisée.'), 'good');
+      await refresh();
+    }
+
+    async function fixHdr() {
+      const url = '/System/Configuration/encoding';
+      await ctx.api(url, { method: 'POST', body: cardEncoding(await ctx.api(url)) });
+      ui.toast(t('C’est corrigé. Quitte le film en cours et relance-le pour retrouver ses couleurs.'), 'good');
       await refresh();
     }
 
@@ -470,6 +490,7 @@
         'pick-media': () => act(pickMedia, () => {}),
         'change-vpn': () => { form = { ...form, keep: false }; redraw(); view.querySelector('#provider')?.focus(); },
         'on-nvidia': () => act(() => setNvidia(true)),
+        'fix-hdr': () => act(fixHdr),
         'off-nvidia': () => act(() => setNvidia(false)),
         'on-intel': () => act(() => setIntel(true)),
         'off-intel': () => act(() => setIntel(false)),
