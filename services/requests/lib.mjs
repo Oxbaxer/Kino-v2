@@ -87,6 +87,18 @@ export function toDetails(kind, json) {
   };
 }
 
+/**
+ * The seasons to offer for a series: Sonarr's (TheTVDB), the ones really searched and downloaded. TMDb sometimes cuts a
+ * series otherwise (Jujutsu Kaisen: one season of 59 episodes, against three), so its names and counts are kept only
+ * when both agree. Without an answer from Sonarr, TMDb's.
+ */
+export function seasonsToOffer(tmdbSeasons, sonarrSeasons) {
+  const numbers = (Array.isArray(sonarrSeasons) ? sonarrSeasons : []).map((s) => s?.seasonNumber)
+    .filter((n) => Number.isInteger(n) && n > 0).sort((a, b) => a - b);
+  if (!numbers.length || numbers.join() === tmdbSeasons.map((s) => s.number).join()) return tmdbSeasons;
+  return numbers.map((number) => ({ number, name: `Saison ${number}`, episodes: 0, year: null }));
+}
+
 /** The body of « Demander le téléchargement »: { kind, tmdbId, seasons: 'all' | [1, 2] }. Throws InputError. */
 export function parseRequestInput(body) {
   if (!body || typeof body !== "object") throw new InputError("Demande illisible.");

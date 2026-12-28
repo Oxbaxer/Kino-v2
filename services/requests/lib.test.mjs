@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   InputError, tmdbAuth, toResult, toDetails, parseRequestInput, newRequest, activeFor, joinRequest,
-  cancelRequest, visibleTo, parseWishes, bestMatch, parseApproval, approveRequest, refuseRequest, allOnDisk, closeAsAvailable, reopenRequest, reaskRequest, canReask, parseSettings, seasonsWanted, isFollowed, followRequest, newsFor, refusalMessage, notAiredYet, discoverQuery, discoverResults, discoverPage, discoverHasMore, DISCOVER_MAX_PAGES, PLATFORMS, platformCards,
+  cancelRequest, visibleTo, parseWishes, bestMatch, parseApproval, approveRequest, refuseRequest, allOnDisk, closeAsAvailable, reopenRequest, reaskRequest, canReask, parseSettings, seasonsWanted, seasonsToOffer, isFollowed, followRequest, newsFor, refusalMessage, notAiredYet, discoverQuery, discoverResults, discoverPage, discoverHasMore, DISCOVER_MAX_PAGES, PLATFORMS, platformCards,
 } from "./lib.mjs";
 
 const ANNE = { id: "u1", name: "Anne", admin: false };
@@ -39,6 +39,14 @@ test("toDetails gives the IMDb id, the seasons without specials, and what the ru
   assert.equal(d.yearEnd, 2019);
   assert.deepEqual(d.seasons, [{ number: 1, name: "Saison 1", episodes: 10, year: 2011 }]);
   assert.deepEqual([d.genres, d.countries, d.language, d.runtime], [["Drame"], ["US"], "en", 60]);
+});
+
+test("the seasons offered are Sonarr's when TMDb cuts the series otherwise", () => {
+  const one = [{ number: 1, name: "Saison 1", episodes: 59, year: 2020 }];
+  const sonarr = (...numbers) => numbers.map((seasonNumber) => ({ seasonNumber }));
+  assert.deepEqual(seasonsToOffer(one, sonarr(0, 1, 2, 3)).map((s) => [s.number, s.name, s.episodes]), [[1, "Saison 1", 0], [2, "Saison 2", 0], [3, "Saison 3", 0]]);
+  assert.equal(seasonsToOffer(one, sonarr(0, 1)), one);
+  for (const silent of [null, undefined, [], sonarr(0)]) assert.equal(seasonsToOffer(one, silent), one);
 });
 
 test("parseRequestInput accepts a film, a whole series or some seasons, and refuses the rest", () => {

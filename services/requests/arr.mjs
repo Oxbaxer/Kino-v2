@@ -13,6 +13,7 @@ import { isAdded, trimSlash } from "./places.mjs";
 const SEARCH_TIMEOUT_MS = 150_000;   // a release search asks every indexer
 const SEARCH_PACE_MS = 2_500;      // minimum gap between live tracker searches to avoid 429 rate-limit bans
 const GRAB_TIMEOUT_MS = 60_000;
+const LOOKUP_TIMEOUT_MS = 5_000;   // someone is looking at the title's sheet
 const NAMES = { radarr: "Radarr", sonarr: "Sonarr" };
 const MEDIA = "/media";
 
@@ -196,6 +197,18 @@ export async function prepareRoots(roots) {
 export async function seasonsOf(request, arr) {
   const series = await ask("sonarr", "GET", `/series/${arr.id}`);
   return seasonsWanted(request, (series.seasons || []).map((s) => s.seasonNumber));
+}
+
+/** The seasons Sonarr would file a series under, without adding it; null when it does not say (downloads turned off…). */
+export async function seasonsKnown(tvdbId) {
+  if (!tvdbId) return null;
+  try {
+    const call = await appClient("sonarr");
+    const [series] = await call("GET", `/series/lookup?term=tvdb:${tvdbId}`, undefined, LOOKUP_TIMEOUT_MS);
+    return series?.seasons || null;
+  } catch {
+    return null;
+  }
 }
 
 /** Per-season episode counts from Sonarr for every season covered by the request. */

@@ -4,7 +4,7 @@
 // Routes (behind kino-web at /requests-api/):
 //   GET  /health                      { tmdb: boolean }
 //   GET  /search?q=                   TMDb films and series, in French
-//   GET  /titles/:kind/:tmdbId        one title (kind: movie | tv), with its seasons
+//   GET  /titles/:kind/:tmdbId        one title (kind: movie | tv), with its seasons (Sonarr's when it answers)
 //   GET  /discover?list=&kind=&genre=&platform=&page= a catalogue list (trending, movies, series, animefilms, anime,
 //                                     genre, platform),
 //                                     one page of ~20: { results, more }
@@ -40,7 +40,7 @@ import path from "node:path";
 import {
   InputError, HttpError, LIMITS, DEFAULT_SETTINGS, loadConfig, tmdbAuth, toResult, toDetails, discoverQuery, discoverResults, discoverPage, discoverHasMore, PLATFORMS, platformCards, KINDS, parseRequestInput,
   newRequest, activeFor, joinRequest, cancelRequest, visibleTo, parseWishes, bestMatch, parseApproval,
-  approveRequest, refuseRequest, allOnDisk, closeAsAvailable, reopenRequest, reaskRequest, canReask, parseSettings, isFollowed, followRequest, newsFor,
+  approveRequest, refuseRequest, allOnDisk, closeAsAvailable, reopenRequest, reaskRequest, canReask, parseSettings, isFollowed, followRequest, newsFor, seasonsToOffer,
 } from "./lib.mjs";
 import { appClient, ensureSeedingLimit, linkStack, nextLinkMs, prowlarrClient, qbitCall, vpnState } from "./link.mjs";
 import { createIndexersRoute } from "./indexers.mjs";
@@ -51,7 +51,7 @@ import {
   allCategories, rootFor, proposeCategory, categoryOf, parseNewCategory, parseCategoryChange, reorder,
 } from "./categories.mjs";
 import {
-  ensureTitle, seasonsOf, seasonDetailsOf, notAiredOf, releasesFor, indexerStatuses, retestIndexers, searchProwlarrSeries, startDownload, removeTitle, freeBytes, diskOf, downloadsDisk, ownDownloads, canFile, placeOf, placeTitle, healthOf, queues, snapshotOf, prepareRoots, rescan,
+  ensureTitle, seasonsKnown, seasonsOf, seasonDetailsOf, notAiredOf, releasesFor, indexerStatuses, retestIndexers, searchProwlarrSeries, startDownload, removeTitle, freeBytes, diskOf, downloadsDisk, ownDownloads, canFile, placeOf, placeTitle, healthOf, queues, snapshotOf, prepareRoots, rescan,
 } from "./arr.mjs";
 import { createReader } from "../keys/stored.mjs";
 import { ownedKeys, recentlyAvailable, scansDue, CHECK_MS } from "./library.mjs";
@@ -839,7 +839,9 @@ async function route(req, url) {
   if (req.method === "GET" && parts[0] === "titles" && parts.length === 3) {
     const tmdbId = Number(parts[2]);
     const { kind } = parseRequestInput({ kind: parts[1], tmdbId, seasons: "all" });
-    return details(kind, tmdbId);
+    const title = await details(kind, tmdbId);
+    if (kind !== "tv") return title;
+    return { ...title, seasons: seasonsToOffer(title.seasons, await seasonsKnown(title.tvdbId)) };
   }
   if (parts[0] === "news" && parts.length === 1 && req.method === "GET") return newsFor(requests, user.id, seen[user.id] || "");
   if (parts[0] === "news" && parts[1] === "seen" && parts.length === 2 && req.method === "POST") return markSeen(user);
