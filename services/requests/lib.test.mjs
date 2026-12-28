@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   InputError, tmdbAuth, toResult, toDetails, parseRequestInput, newRequest, activeFor, joinRequest,
-  cancelRequest, visibleTo, parseWishes, bestMatch, parseApproval, approveRequest, refuseRequest, allOnDisk, closeAsAvailable, reopenRequest, reaskRequest, canReask, parseSettings, seasonsWanted, seasonsToOffer, isFollowed, followRequest, newsFor, refusalMessage, notAiredYet, discoverQuery, discoverResults, discoverPage, discoverHasMore, DISCOVER_MAX_PAGES, PLATFORMS, platformCards,
+  cancelRequest, visibleTo, parseWishes, bestMatch, parseApproval, approveRequest, refuseRequest, allOnDisk, closeAsAvailable, reopenRequest, reaskRequest, canReask, parseSettings, seasonsWanted, seasonsToOffer, seasonCounts, isFollowed, followRequest, newsFor, refusalMessage, notAiredYet, discoverQuery, discoverResults, discoverPage, discoverHasMore, DISCOVER_MAX_PAGES, PLATFORMS, platformCards,
 } from "./lib.mjs";
 
 const ANNE = { id: "u1", name: "Anne", admin: false };
@@ -47,6 +47,14 @@ test("the seasons offered are Sonarr's when TMDb cuts the series otherwise", () 
   assert.deepEqual(seasonsToOffer(one, sonarr(0, 1, 2, 3)).map((s) => [s.number, s.name, s.episodes]), [[1, "Saison 1", 0], [2, "Saison 2", 0], [3, "Saison 3", 0]]);
   assert.equal(seasonsToOffer(one, sonarr(0, 1)), one);
   for (const silent of [null, undefined, [], sonarr(0)]) assert.equal(seasonsToOffer(one, silent), one);
+});
+
+test("an episode deleted by hand still counts as missing, one not out yet does not", () => {
+  const ep = (seasonNumber, hasFile, airDateUtc, monitored = true) => ({ seasonNumber, hasFile, airDateUtc, monitored });
+  const past = "2026-01-01T00:00:00Z";
+  const counts = seasonCounts([ep(1, true, past), ep(1, false, past, false), ep(1, false, "2027-01-01T00:00:00Z"), ep(2, true, undefined), ep(2, false, undefined), ep(3, true, past)], [1, 2], NOW);
+  assert.deepEqual(counts, [{ number: 1, episodeCount: 2, episodeFileCount: 1 }, { number: 2, episodeCount: 1, episodeFileCount: 1 }]);
+  assert.equal(allOnDisk(counts), false);
 });
 
 test("parseRequestInput accepts a film, a whole series or some seasons, and refuses the rest", () => {

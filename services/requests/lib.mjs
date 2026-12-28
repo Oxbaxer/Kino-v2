@@ -403,6 +403,18 @@ export function newsFor(requests, userId, seenAt) {
     .sort((a, b) => b.at.localeCompare(a.at));
 }
 
+/**
+ * Per season wanted, the episodes out and those on disk, from Sonarr's episodes. Its own statistics leave out an episode
+ * deleted by hand (no longer monitored, link.mjs): a season with holes would look complete and could not be asked again.
+ */
+export function seasonCounts(episodes, wanted, now) {
+  const out = (e) => e.hasFile || Date.parse(e.airDateUtc || "") <= now;
+  return wanted.map((number) => {
+    const mine = episodes.filter((e) => e.seasonNumber === number && out(e));
+    return { number, episodeCount: mine.length, episodeFileCount: mine.filter((e) => e.hasFile).length };
+  });
+}
+
 /** The seasons a request covers among those of the series (season 0, the extras, left out). */
 export function seasonsWanted(request, allSeasons) {
   const known = allSeasons.filter((n) => Number.isInteger(n) && n > 0);

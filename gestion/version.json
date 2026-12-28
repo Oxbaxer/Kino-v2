@@ -1,6 +1,13 @@
 {
-  "version": "2026.12.28.1",
+  "version": "2026.12.28.2",
   "history": [
+    {
+      "version": "2026.12.28.2",
+      "items": [
+        "Un film ou un épisode que tu déplaces ou effaces à la main n'est plus retéléchargé tout seul : fini les doublons. Pour le ravoir, redemande-le.",
+        "Demandes : les épisodes effacés à la main comptent bien comme manquants quand tu redemandes une série."
+      ]
+    },
     {
       "version": "2026.12.28.1",
       "items": [

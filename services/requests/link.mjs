@@ -3,7 +3,8 @@
 //   - qBittorrent: first settings (downloads folder, VPN interface only, no password inside Docker),
 //     sharing stopped after the days chosen in Administration › Téléchargements (2 by default)
 //   - Radarr / Sonarr: library folders, qBittorrent as download client, server library refresh,
-//     Sonarr's season folders (« Saison 01 »), Radarr's profiles open to every language
+//     Sonarr's season folders (« Saison 01 »), Radarr's profiles open to every language,
+//     nothing moved or deleted by hand downloaded again
 //   - Prowlarr: sends its indexers to Radarr and Sonarr
 // Keys are read from each program's own config file and are never printed.
 import { access, chmod, mkdir, readFile, writeFile } from "node:fs/promises";
@@ -262,6 +263,23 @@ async function ensureServerRefresh(call, app) {
   log(`${app.category}: the server refreshes its library after each import and deletion`);
 }
 
+const FORGET_DELETED = ["autoUnmonitorPreviouslyDownloadedMovies", "autoUnmonitorPreviouslyDownloadedEpisodes"];
+
+/** Radarr's or Sonarr's file settings with what is deleted by hand no longer watched; the same object when already so. */
+export function withDeletedForgotten(config) {
+  const off = FORGET_DELETED.filter((key) => config[key] === false);
+  return off.length ? { ...config, ...Object.fromEntries(off.map((key) => [key, true])) } : config;
+}
+
+/** A film or an episode moved or deleted by hand would be downloaded again on its own, and end up twice in the library. */
+async function ensureDeletedForgotten(call, app) {
+  const config = await call("GET", "/config/mediamanagement");
+  const wanted = withDeletedForgotten(config);
+  if (wanted === config) return log(`${app.category}: files deleted by hand already left alone`);
+  await call("PUT", `/config/mediamanagement/${config.id}`, wanted);
+  log(`${app.category}: files moved or deleted by hand are not downloaded again`);
+}
+
 /** Sonarr: episodes in « Saison 01 » folders, files named with their S01E02 code. */
 async function ensureSeasonFolders(call) {
   const naming = await call("GET", "/config/naming");
@@ -316,6 +334,7 @@ export async function linkStack({ seedingDays = DEFAULT_SEEDING_DAYS } = {}) {
     await ensureRoot(call, app.root);
     await ensureDownloadClient(call, app);
     await ensureServerRefresh(call, app);
+    await ensureDeletedForgotten(call, app);
     if (id === "sonarr") await ensureSeasonFolders(call);
     if (id === "radarr") await ensureAnyLanguage(call);
   }

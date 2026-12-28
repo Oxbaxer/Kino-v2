@@ -1,7 +1,7 @@
 // Tests of the stack linking helpers: node --test services/requests
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { apiKeyOf, nextLinkMs, seedingPrefs, withDeleteEvents, withFields } from "./link.mjs";
+import { apiKeyOf, nextLinkMs, seedingPrefs, withDeletedForgotten, withDeleteEvents, withFields } from "./link.mjs";
 
 test("the server is also told when Radarr / Sonarr see a file or a title deleted, where they support it", () => {
   const sonarr = { name: "Kino serveur", onDownload: true, onEpisodeFileDelete: false, supportsOnEpisodeFileDelete: true, onSeriesDelete: false, supportsOnSeriesDelete: true };
@@ -9,6 +9,12 @@ test("the server is also told when Radarr / Sonarr see a file or a title deleted
   const radarr = { onMovieFileDelete: false, supportsOnMovieFileDelete: true, onMovieDelete: false, supportsOnMovieDelete: false };
   assert.deepEqual(withDeleteEvents(radarr), { ...radarr, onMovieFileDelete: true });
   assert.equal(withDeleteEvents({ onDownload: true }).onMovieDelete, undefined);   // unknown events never added
+});
+
+test("what is moved or deleted by hand is no longer watched, other settings kept", () => {
+  assert.deepEqual(withDeletedForgotten({ id: 1, recycleBin: "/x", autoUnmonitorPreviouslyDownloadedMovies: false }), { id: 1, recycleBin: "/x", autoUnmonitorPreviouslyDownloadedMovies: true });
+  assert.deepEqual(withDeletedForgotten({ autoUnmonitorPreviouslyDownloadedEpisodes: false }), { autoUnmonitorPreviouslyDownloadedEpisodes: true });
+  for (const same of [{ autoUnmonitorPreviouslyDownloadedMovies: true }, { id: 1 }]) assert.equal(withDeletedForgotten(same), same);
 });
 
 test("the programs are linked again soon while they start, then every half hour, even if one never answers", () => {

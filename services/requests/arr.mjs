@@ -6,7 +6,7 @@ import { constants } from "node:fs";
 import { access, chmod, mkdir, readFile, readdir, statfs } from "node:fs/promises";
 import path from "node:path";
 import { APPS, appClient, prowlarrClient, qbitCall, qbitUploadTorrent } from "./link.mjs";
-import { HttpError, notAiredYet, refusalMessage, seasonsWanted } from "./lib.mjs";
+import { HttpError, notAiredYet, refusalMessage, seasonCounts, seasonsWanted } from "./lib.mjs";
 import { profilePlan } from "./sources.mjs";
 import { isAdded, trimSlash } from "./places.mjs";
 
@@ -213,17 +213,8 @@ export async function seasonsKnown(tvdbId) {
 
 /** Per-season episode counts from Sonarr for every season covered by the request. */
 export async function seasonDetailsOf(request, arr) {
-  const series = await ask("sonarr", "GET", `/series/${arr.id}`);
-  const byNum = new Map((series.seasons || []).map((s) => [s.seasonNumber, s]));
-  const wanted = seasonsWanted(request, [...byNum.keys()]);
-  return wanted.map((n) => {
-    const s = byNum.get(n);
-    return {
-      number: n,
-      episodeCount: Number(s?.statistics?.episodeCount) || 0,
-      episodeFileCount: Number(s?.statistics?.episodeFileCount) || 0,
-    };
-  });
+  const [wanted, episodes] = await Promise.all([seasonsOf(request, arr), ask("sonarr", "GET", `/episode?seriesId=${arr.id}`)]);
+  return seasonCounts(episodes, wanted, Date.now());
 }
 
 /** A series not out yet: the date of its first episode ("" when unknown), else null (films: always null). */
