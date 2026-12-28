@@ -622,6 +622,7 @@
   /** « Tout ignorer » / « Tout inclure » for a series of 3 seasons or more (2: the per-season button is enough). */
   function skipAllBtns(panel) {
     if (panel.seasons.length < 3) return '';
+    const u = ui();
     const all = panel.seasons.every((num) => panel.skipped.has(num));
     const none = panel.seasons.every((num) => !panel.skipped.has(num));
     return `<span class="req-skip-all">${all ? '' : `<button type="button" class="adm-btn adm-btn--sm" data-adm-action="skip-all" title="${u.esc(t('Puis « Inclure cette saison » sur celles que tu veux'))}">${t('Tout ignorer')}</button>`}${none ? '' : `<button type="button" class="adm-btn adm-btn--sm" data-adm-action="include-all">${t('Tout inclure')}</button>`}</span>`;

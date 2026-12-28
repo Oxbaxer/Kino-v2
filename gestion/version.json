@@ -1,6 +1,13 @@
 {
-  "version": "2026.12.26",
+  "version": "2026.12.28",
   "history": [
+    {
+      "version": "2026.12.28",
+      "items": [
+        "Demandes : la recherche des sources d'une série de trois saisons ou plus ne reste plus bloquée sur « Recherche des sources ».",
+        "Une série que tu viens de demander trouve ses sources dès la première recherche."
+      ]
+    },
     {
       "version": "2026.12.26",
       "items": [

@@ -92,10 +92,8 @@ async function ensureSeries(request, { root, folder }, resolution) {
     addOptions: { monitor: "none", searchForMissingEpisodes: false, searchForCutoffUnmetEpisodes: false },
   });
   const arr = { service: "sonarr", id: made.id, added: true };
-  if (folder) {   // the episodes already there count: nothing asks for them again
-    await settled("sonarr");
-    await rescan(arr, { wait: true });
-  }
+  await settled("sonarr");   // before its episodes are known, a search answers at once that there is nothing
+  if (folder) await rescan(arr, { wait: true });   // the episodes already there count: nothing asks for them again
   return arr;
 }
 
