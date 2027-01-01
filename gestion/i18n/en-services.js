@@ -212,6 +212,8 @@ KinoI18n.add({
   'Le service de mise à jour n’a pas accès à Docker.': 'The update service has no access to Docker.',
   'Le service de mise à jour a rencontré un problème. Réessaie dans un instant.': 'The update service ran into a problem. Try again in a moment.',
 
+  'Choisis un nombre entre 1 et 100, ou enlève la limite.': 'Choose a number between 1 and 100, or remove the limit.',
+
   // A folder going to another disk
   'Il y a déjà des fichiers à cet endroit : vide ce dossier, ou choisis-en un autre.': 'There are already files there: empty this folder, or choose another one.',
   'Ce dossier n’est plus relié à Kino.': 'This folder is no longer linked to Kino.',

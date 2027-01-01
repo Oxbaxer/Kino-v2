@@ -909,6 +909,7 @@ const downloadsRoute = createDownloadsRoute({
   vpn: vpnState,
   freeGb: async () => { const b = await freeSpace(); return b === null ? null : Math.floor(b / GB); },
   onRemoved: reopenAfterRemoval,
+  readBody: readJson,
 });
 
 let linking = false;

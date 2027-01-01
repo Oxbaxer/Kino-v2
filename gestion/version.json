@@ -1,6 +1,12 @@
 {
-  "version": "2027.01.01",
+  "version": "2027.01.01.1",
   "history": [
+    {
+      "version": "2027.01.01.1",
+      "items": [
+        "Téléchargements : tu choisis combien de téléchargements et de partages se font en même temps, ou aucune limite. Un téléchargement bloqué peut laisser sa place au suivant."
+      ]
+    },
     {
       "version": "2027.01.01",
       "items": [

@@ -2,7 +2,7 @@
 // node --test services/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanName, createDownloadsRoute, downloadsSummary, downloadsView, groupOf, titleOf } from "./downloads.mjs";
+import { cleanName, createDownloadsRoute, downloadsSummary, downloadsView, groupOf, limitPrefs, limitsOf, titleOf } from "./downloads.mjs";
 
 const H1 = "a".repeat(40);
 const H2 = "b".repeat(40);
@@ -191,4 +191,20 @@ test("priority, reannounce, bulk pause/resume, clear-shared and speed-mode only 
     ["/torrents/delete", { hashes: H2, deleteFiles: "true" }],
     ["/transfer/toggleSpeedLimitsMode", undefined],
   ]);
+});
+
+test("how many at once: a number, or no limit, read back as qBittorrent keeps it", async () => {
+  let prefs = { queueing_enabled: true, max_active_downloads: 3, max_active_uploads: 3, max_active_torrents: 5, dont_count_slow_torrents: false };
+  assert.deepEqual(limitsOf(prefs), { downloads: 3, shares: 3, skipStalled: false });
+  assert.deepEqual(limitsOf({ ...prefs, queueing_enabled: false }), { downloads: 0, shares: 0, skipStalled: false }, "its queue turned off: no limit");
+  let sent;
+  const qbit = async (route, form) => { if (form) prefs = { ...prefs, ...JSON.parse(form.json) }; return prefs; };
+  const route = createDownloadsRoute({ qbit, app: async () => null, vpn: async () => null, readBody: async () => sent });
+  const save = (body) => { sent = body; return route({ method: "PUT" }, ["downloads", "limits"]); };
+  assert.deepEqual(await save({ downloads: 8, shares: 4, skipStalled: true }), { downloads: 8, shares: 4, skipStalled: true });
+  assert.equal(prefs.max_active_torrents, 12, "both together never hold one back");
+  assert.deepEqual(await save({ downloads: 0, shares: 4, skipStalled: true }), { downloads: 0, shares: 4, skipStalled: true });
+  assert.deepEqual([prefs.max_active_downloads, prefs.max_active_torrents, prefs.queueing_enabled], [-1, -1, true]);
+  assert.deepEqual(await route({ method: "GET" }, ["downloads", "limits"]), { downloads: 0, shares: 4, skipStalled: true });
+  for (const bad of [null, {}, { downloads: 101, shares: 1, skipStalled: true }, { downloads: -1, shares: 1, skipStalled: true }, { downloads: 1.5, shares: 1, skipStalled: true }, { downloads: 1, shares: 1, skipStalled: "x" }]) assert.throws(() => limitPrefs(bad), { status: 400 });
 });

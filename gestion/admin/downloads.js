@@ -313,6 +313,23 @@
     });
   }
 
+  /** How many at once: each limit has its switch, and its number only while it is on. */
+  function limitsCard() {
+    const u = ui();
+    const l = state.limits;
+    if (!l) return '';
+    const one = (id, label, hint, count, start) => `${u.toggle({ id: `${id}-on`, label, hint, checked: count > 0 })}
+      <div data-dl-limit="${id}-on"${count > 0 ? '' : ' hidden'}>${u.field({ id, label: t('Combien en même temps ?'), type: 'number', min: 1, max: 100, value: count || start })}</div>`;
+    return u.card({
+      title: t('Nombre de téléchargements en même temps'),
+      intro: t('Avec une limite, les premiers finissent plus vite et les suivants attendent leur tour. Sans limite, tout démarre tout de suite et se partage ta connexion.'),
+      body: `${one('dl-max', t('Limiter les téléchargements'), '', l.downloads, 5)}
+        ${one('dl-max-shares', t('Limiter les partages'), t('Les fichiers terminés que tu partages avec les autres.'), l.shares, 5)}
+        ${u.toggle({ id: 'dl-skip', label: t('Ne pas compter ceux qui n’avancent pas'), hint: t('Un téléchargement bloqué, faute de partageurs, laisse alors sa place au suivant.'), checked: l.skipStalled })}
+        <div class="req-adm-actions">${u.button({ label: t('Enregistrer'), action: 'save-limits' })}</div>`,
+    });
+  }
+
   function bodyHTML() {
     const filtered = filterAndSort(state.items);
     return kpiHTML() + ui().card({
@@ -326,7 +343,7 @@
     if (body) {
       body.innerHTML = bodyHTML();
     } else {
-      view.innerHTML = `${ui().header({ title: TITLE, intro: INTRO })}<div data-dl-body aria-live="off">${bodyHTML()}</div><div data-dl-seeding>${seedingCard()}</div>`;
+      view.innerHTML = `${ui().header({ title: TITLE, intro: INTRO })}<div data-dl-body aria-live="off">${bodyHTML()}</div><div data-dl-limits>${limitsCard()}</div><div data-dl-seeding>${seedingCard()}</div>`;
     }
   }
 
@@ -437,6 +454,24 @@
     await refresh(view).catch(() => draw(view));
   }
 
+  async function saveLimits(view) {
+    const on = (id) => view.querySelector(`#${id}`).checked;
+    const count = (id) => (on(`${id}-on`) ? Number(view.querySelector(`#${id}`).value) : 0);
+    const values = { downloads: count('dl-max'), shares: count('dl-max-shares'), skipStalled: on('dl-skip') };
+    const fine = (id, value) => !on(`${id}-on`) || (Number.isInteger(value) && value >= 1 && value <= 100);
+    if (!fine('dl-max', values.downloads) || !fine('dl-max-shares', values.shares)) {
+      ui().toast(t('Choisis un nombre entre 1 et 100, ou enlève la limite.'), 'bad');
+      return;
+    }
+    try {
+      state.limits = await R.downloads.setLimits(values);
+      view.querySelector('[data-dl-limits]').innerHTML = limitsCard();
+      ui().toast(state.limits.downloads ? n(state.limits.downloads, 'C’est noté : {n} téléchargement à la fois.', 'C’est noté : {n} téléchargements à la fois.') : t('C’est noté : plus de limite de téléchargements.'), 'good');
+    } catch (err) {
+      ui().toast(err.message, 'bad');
+    }
+  }
+
   async function saveSeeding(view) {
     const days = Number(view.querySelector('#seeding-days')?.value);
     try {
@@ -460,6 +495,7 @@
     if (!btn) return;
     const action = btn.dataset.admAction;
     if (action === 'save-seeding') return saveSeeding(view);
+    if (action === 'save-limits') return saveLimits(view);
     if (['pause-all', 'resume-all', 'clear-shared', 'speed-mode', 'refresh'].includes(action)) return actGlobal(view, action);
     const id = btn.closest('.req-adm-item')?.dataset.id;
     if (id && ['pause', 'resume', 'top', 'reannounce', 'change-source', 'remove'].includes(action)) act(view, id, action);
@@ -482,7 +518,7 @@
       return;
     }
     try {
-      const [out, settings] = await Promise.all([R.downloads.list(), R.settings().catch(() => null)]);
+      const [out, settings, limits] = await Promise.all([R.downloads.list(), R.settings().catch(() => null), R.downloads.limits().catch(() => null)]);
       if (!ctx.isCurrent()) return;
       state = {
         items: withSeason(out.items),
@@ -493,6 +529,7 @@
         busy: new Set(),
         globalBusy: false,
         seedingDays: Number.isInteger(settings?.seedingDays) ? settings.seedingDays : null,
+        limits,
         filter: 'all',
         sort: 'default',
         query: '',
@@ -514,6 +551,8 @@
       if (list) list.outerHTML = listHTML(filtered);
     });
     view.addEventListener('change', (e) => {
+      const limited = view.querySelector(`[data-dl-limit="${e.target.id}"]`);
+      if (limited) { limited.hidden = !e.target.checked; return; }
       const sel = e.target.closest('[data-dl-sort]');
       if (!sel) return;
       state.sort = sel.value;

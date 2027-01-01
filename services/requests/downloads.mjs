@@ -6,6 +6,8 @@
 //   GET    /downloads               { vpn, items }
 //   POST   /downloads/:id/pause     stops it for now (qBittorrent)
 //   POST   /downloads/:id/resume
+//   GET    /downloads/limits        { downloads, shares, skipStalled }: how many at once (0: no limit), kept by qBittorrent
+//   PUT    /downloads/limits        the same, to change it
 //   DELETE /downloads/:id           under way: stopped for good, its files deleted, that source set aside and
 //                                   the title no longer wanted (nothing comes back by itself; its request goes
 //                                   back to pending); finished: sharing stops (the library keeps its copy)
@@ -22,6 +24,27 @@ const STATES = {
   uploading: "sharing", stalledUP: "sharing", forcedUP: "sharing", queuedUP: "sharing", checkingUP: "sharing",
   stoppedUP: "shared", pausedUP: "shared", error: "error", missingFiles: "error",
 };
+export const MAX_AT_ONCE = 100;
+/** qBittorrent's preferences → how many at once, 0 for no limit (its own -1, or its queue turned off). */
+export function limitsOf(prefs) {
+  const at = (n) => (prefs?.queueing_enabled === false || !(Number(n) > 0) ? 0 : Number(n));
+  return { downloads: at(prefs?.max_active_downloads), shares: at(prefs?.max_active_uploads), skipStalled: prefs?.dont_count_slow_torrents === true };
+}
+
+/** What the page sends → qBittorrent's preferences. Its limit on both together follows, or it would hold back the two others. */
+export function limitPrefs(body) {
+  const { downloads, shares, skipStalled } = body || {};
+  const fine = (n) => Number.isInteger(n) && n >= 0 && n <= MAX_AT_ONCE;
+  if (!fine(downloads) || !fine(shares) || typeof skipStalled !== "boolean") throw new HttpError(400, "Choisis un nombre entre 1 et 100, ou enlève la limite.");
+  return {
+    queueing_enabled: true,   // « Prioritaire » needs its queue, even without a limit
+    max_active_downloads: downloads || -1,
+    max_active_uploads: shares || -1,
+    max_active_torrents: downloads && shares ? downloads + shares : -1,
+    dont_count_slow_torrents: skipStalled,
+  };
+}
+
 const pad = (n) => String(n).padStart(2, "0");
 
 /** A queue line's title: « Film (2020) », « Série · S01E02 » or « Série · saison 1 ». */
@@ -138,9 +161,9 @@ async function stopWanting(call, service, records) {
 
 /**
  * The routes above, given qBittorrent's caller, Radarr's / Sonarr's callers, the VPN state (link.mjs), and
- * `onRemoved({ service, titleId, othersQueued })`, told when a download under way of a title was removed.
+ * `onRemoved({ service, titleId, othersQueued })`, told when a download under way of a title was removed. readBody(req): what the page sent.
  */
-export function createDownloadsRoute({ qbit, app, vpn, freeGb = async () => null, onRemoved = async () => {} }) {
+export function createDownloadsRoute({ qbit, app, vpn, freeGb = async () => null, onRemoved = async () => {}, readBody = async () => ({}) }) {
   async function readQueues({ strict = false } = {}) {
     const read = async (service) => {
       try {
@@ -224,7 +247,13 @@ export function createDownloadsRoute({ qbit, app, vpn, freeGb = async () => null
     throw new HttpError(404, "Adresse inconnue.");
   }
 
+  async function limits(req) {
+    if (req.method === "PUT") await qbit("/app/setPreferences", { json: JSON.stringify(limitPrefs(await readBody(req))) });
+    return limitsOf(await qbit("/app/preferences"));
+  }
+
   async function act(req, id, action) {
+    if (id === "limits" && !action && (req.method === "GET" || req.method === "PUT")) return limits(req);
     if (req.method === "POST" && !action && ["pause-all", "resume-all", "clear-shared", "speed-mode"].includes(id)) {
       return bulkAction(id);
     }
