@@ -18,6 +18,7 @@
   const choice = () => localStorage.getItem(KEY) || '5';
   let last = Date.now();
   let shownAt = 0;
+  let running = false;    // not read from the page: a page in the background draws no frame, so its classes come late
   let slideTimer = 0;
   let clockTimer = 0;
   let order = [];
@@ -33,6 +34,7 @@
   }
 
   function slide() {
+    if (document.hidden) return;
     const t = order[at % order.length];
     at += 1;
     layer = 1 - layer;
@@ -52,25 +54,27 @@
   }
 
   function show() {
-    if (!window.KinoRights.feature('screensaver') || busy() || el().classList.contains('is-on')) return;
+    if (!window.KinoRights.feature('screensaver') || running || document.hidden || busy()) return;
     const titles = window.KinoData.titles.filter(window.KinoRights.allowed);
     order = titles.map((t) => [Math.random(), t]).sort((a, b) => a[0] - b[0]).map(([, t]) => t);
     at = 0;
+    running = true;
     el().hidden = false;
     shownAt = Date.now();
     clock();
     slide();
-    requestAnimationFrame(() => el().classList.add('is-on'));
+    requestAnimationFrame(() => { if (running) el().classList.add('is-on'); });
     slideTimer = setInterval(slide, SLIDE_MS);
     clockTimer = setInterval(clock, 15000);
   }
 
   function hide() {
-    if (el().hidden) return;
+    if (!running) return;
+    running = false;
     clearInterval(slideTimer);
     clearInterval(clockTimer);
     el().classList.remove('is-on');
-    setTimeout(() => { if (!el().classList.contains('is-on')) el().hidden = true; }, 500);
+    setTimeout(() => { if (!running) el().hidden = true; }, 500);
     last = Date.now();
   }
 
@@ -91,6 +95,8 @@
     if (!el()) return;
     ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart'].forEach((type) => addEventListener(type, onActivity, { capture: true, passive: false }));
     el().addEventListener('click', (e) => { e.preventDefault(); hide(); });
+    // Coming back to this page counts as being there.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) last = Date.now(); });
     // A film counts as being there: its end does not bring the screensaver at once.
     setInterval(() => { if (busy()) last = Date.now(); else if (Date.now() - last >= delayMs(choice())) show(); }, CHECK_MS);
     paintSetting();
