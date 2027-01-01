@@ -63,7 +63,7 @@ test("a folder Kino already sees needs no restart: where it is inside Kino is gi
   assert.equal(alreadySeen("windows", partsOf("windows", "D:/bibliotheque/Docs"), given), "/media/Docs");
   assert.equal(alreadySeen("windows", partsOf("windows", "E:/Séries"), given), "/dossiers/Séries");
   assert.equal(alreadySeen("windows", partsOf("windows", "D:/Bibliotheque2"), given), null);
-  assert.deepEqual(givenOf("linux", { Config: { Labels: { "kino.folders": "oops" } } }), { main: null, share: null, folders: [] });
+  assert.deepEqual(givenOf("linux", { Config: { Labels: { "kino.folders": "oops" } } }), { main: null, share: null, temp: null, folders: [] });
 });
 
 test("two folders of the same name keep different names", () => {

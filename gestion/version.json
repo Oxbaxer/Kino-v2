@@ -1,6 +1,14 @@
 {
-  "version": "2027.01.01.1",
+  "version": "2027.01.01.2",
   "history": [
+    {
+      "version": "2027.01.01.2",
+      "items": [
+        "Téléchargements : une nouvelle option écrit les fichiers en cours sur un disque rapide (SSD), puis Kino les range à leur place une fois terminés. Ton disque dur souffle, même avec plusieurs téléchargements à la fois.",
+        "Kino garde au moins 20 Go libres sur ce disque rapide : un téléchargement trop gros va directement à sa place habituelle.",
+        "La place libre affichée dans Téléchargements se met de nouveau à jour."
+      ]
+    },
     {
       "version": "2027.01.01.1",
       "items": [

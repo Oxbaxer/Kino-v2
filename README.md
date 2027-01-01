@@ -690,6 +690,10 @@ Si le VPN ne se connecte pas, il le dit et remet tout comme avant. Pour votre in
   automatiquement. Le film, lui, reste dans votre bibliothèque. Cette durée se change dans **Administration** ›
   **Téléchargements** (de 1 jour à sans limite).
 
+**Vos films sont sur un disque dur classique ?** Plusieurs téléchargements à la fois le ralentissent beaucoup. Dans **Administration** ›
+**Téléchargements**, **Télécharger d'abord sur un disque rapide** met les fichiers en cours sur un SSD, puis Kino les range à leur place une fois
+terminés. Il y laisse toujours au moins 20 Go libres : un téléchargement trop gros va directement à sa place habituelle.
+
 La même page permet ensuite de **changer de VPN**, ou de **désactiver** les téléchargements (vos films et vos réglages restent).
 
 #### d) Ajouter des sites de recherche

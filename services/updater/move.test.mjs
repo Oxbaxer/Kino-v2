@@ -6,16 +6,17 @@ import { composeOf, foldersSpec, partsOf, withWrite } from "./folders.mjs";
 import { planOf, runView } from "./lib.mjs";
 
 const KINO = "C:/Kino-v2";
+const labels = { "com.docker.compose.project": "kino", "com.docker.compose.project.working_dir": "C:\\Kino-v2\\installation", "com.docker.compose.project.config_files": "C:\\Kino-v2\\installation\\compose.yaml" };
 const win = (path) => partsOf("windows", path);
 const given = { main: "C:/Bibliotheque", share: null, folders: [{ name: "Film", path: "C:/Bibliotheque/Film", write: true }, { name: "Docs", path: "E:/Docs" }] };
 const plan = (what, path, g = given) => planMove("windows", g, what, win(path), KINO);
 
 test("what can move: each folder alone, unless it is inside another one added", () => {
   assert.deepEqual(unitsOf("windows", given).map((u) => [u.what, u.path, u.with]), [
-    ["main", "C:/Bibliotheque", null], ["folder:Film", "C:/Bibliotheque/Film", null], ["folder:Docs", "E:/Docs", null], ["downloads", "C:/Bibliotheque/Telechargements", null]]);
-  assert.deepEqual(unitsOf("windows", given).map((u) => u.seen), [undefined, "/media/Film", undefined, undefined]);
+    ["main", "C:/Bibliotheque", null], ["folder:Film", "C:/Bibliotheque/Film", null], ["folder:Docs", "E:/Docs", null], ["downloads", "C:/Bibliotheque/Telechargements", null], ["temp", "C:/Bibliotheque/Telechargements/en-cours", null]]);
+  assert.deepEqual(unitsOf("windows", given).map((u) => u.seen), [undefined, "/media/Film", undefined, undefined, undefined]);
   const nested = { ...given, folders: [{ name: "Manga", path: "C:/Bibliotheque/Manga" }, { name: "Films", path: "C:/Bibliotheque/Manga/Films" }, { name: "Tout", path: "C:/Bibliotheque" }] };
-  assert.deepEqual(unitsOf("windows", nested).map((u) => u.with), [null, "folder:Tout", "folder:Manga", "main", null]);
+  assert.deepEqual(unitsOf("windows", nested).map((u) => u.with), [null, "folder:Tout", "folder:Manga", "main", null, null]);
   const twice = { main: null, share: null, folders: [{ name: "a", path: "E:/Docs" }, { name: "b", path: "E:/docs" }] };
   assert.deepEqual(unitsOf("windows", twice).map((u) => u.with), [null, "folder:a"], "the same folder twice: one moves, the other follows");
 });
@@ -70,6 +71,26 @@ test("one folder leaves the main one: the download programs still find it at its
   assert.equal(inUse("windows", out, "C:/Bibliotheque/Film"), false, "its old copy may be erased");
 });
 
+test("the files being downloaded go to a fast disk, and back with the downloads", () => {
+  const p = plan("temp", "C:/");
+  assert.deepEqual([p.from, p.to, p.temp, p.share, p.main], ["C:/Bibliotheque/Telechargements/en-cours", "C:/Kino-En-cours", "C:/Kino-En-cours", null, ""]);
+  const { services } = JSON.parse(composeOf("windows", given.folders, true, null, p.temp).split("\n").slice(1).join("\n"));
+  assert.equal(services.kino.labels["kino.temp"], "C:/Kino-En-cours");
+  const seen = (s) => (services[s]?.volumes || []).filter((v) => v.target === "/media/Telechargements/en-cours").map((v) => v.source);
+  assert.deepEqual([seen("qbittorrent"), seen("kino-requests"), seen("radarr"), seen("kino")], [["/run/desktop/mnt/host/c/Kino-En-cours"], ["/run/desktop/mnt/host/c/Kino-En-cours"], [], []]);
+  const on = { ...given, temp: p.temp };
+  assert.equal(plan("main", "D:/", on).temp, "C:/Kino-En-cours", "it stays there when the rest moves");
+  assert.equal(plan("downloads", "D:/", on).temp, "C:/Kino-En-cours");
+  for (const back of ["C:/Bibliotheque/Telechargements", "C:/Bibliotheque/Telechargements/en-cours"]) {
+    const off = plan("temp", back, on);
+    assert.deepEqual([off.from, off.to, off.temp], ["C:/Kino-En-cours", "C:/Bibliotheque/Telechargements/en-cours", null]);
+  }
+  assert.equal(plan("temp", "C:/Bibliotheque/Telechargements").refused, "same");
+  assert.equal(plan("temp", "C:/Bibliotheque/Film").refused, "inside", "never among the films");
+  const spec = foldersSpec(planOf(labels), "docker:cli", labels, "windows", p.folders, { downloads: true, temp: p.temp, node: "x", move: { what: "temp", from: p.from, to: p.to } });
+  assert.ok(spec.Env.includes("KINO_ONCE=yes"));
+});
+
 test("places refused", () => {
   const no = (what, path, g) => plan(what, path, g).refused;
   assert.equal(no("nothing", "D:/"), "unknown");
@@ -95,7 +116,6 @@ test("an old copy inside the folder that moves stays behind, and is not erased w
   assert.equal(inUse("windows", { ...given, share: "D:/Kino-Telechargements" }, "C:/Bibliotheque/Telechargements"), false, "the downloads left the main folder");
 });
 
-const labels = { "com.docker.compose.project": "kino", "com.docker.compose.project.working_dir": "C:\\Kino-v2\\installation", "com.docker.compose.project.config_files": "C:\\Kino-v2\\installation\\compose.yaml" };
 
 test("the job copies with this service's own image, and the page reads back how far it is", () => {
   const p = plan("main", "D:/");

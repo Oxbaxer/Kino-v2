@@ -156,6 +156,7 @@ export async function diskOf(root) {
 }
 
 const DOWNLOADS = `${MEDIA}/Telechargements`;
+export const TEMP_DIR = `${DOWNLOADS}/en-cours`;      // qBittorrent writes there first (link.mjs QBIT_CONF)
 const BIN = `${DOWNLOADS}/Corbeille`;
 
 /** Whether the downloads have a folder of their own (Administration › Options): filing one is then always a copy. */

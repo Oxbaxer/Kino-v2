@@ -1,7 +1,7 @@
 // Kino admin: films, series and downloads moved to another disk of the computer Kino runs on. The updater service copies
 // (/update-api/move, services/updater/move.mjs) while Kino keeps running, then uses the new place; the old files stay until the owner
 // erases them here. Libraries and what everyone has seen do not change. Page: #/admin/libraries/disque.
-// API: window.KinoAdminDisk = { mount, + the pure part, for the tests }.
+// API: window.KinoAdminDisk = { mount, call, + the pure part, for the tests }.
 (function (root) {
   'use strict';
 
@@ -27,6 +27,8 @@
     if (minutes < 60) return t('Encore {n} minutes environ', { n: minutes });
     return t('Encore {h} h {m} environ', { h: Math.floor(minutes / 60), m: String(minutes % 60).padStart(2, '0') });
   }
+
+  const titleOf = (unit) => (unit.what === 'main' ? t('Dossier principal de Kino') : unit.what === 'downloads' ? t('Téléchargements en cours et partagés') : unit.name);
 
   /** Why a copy stopped, in plain words. */
   function reasonText(run) {
@@ -58,7 +60,7 @@
     return run.state === 'failed' && run.target === 'move' && units.some((u) => u.what === run.move?.what && u.path === run.move.from) ? 'failed' : '';
   }
 
-  const pure = { shown, around, sizeText, percent, timeLeft, reasonText, goesAlone, stageOf };
+  const pure = { titleOf, shown, around, sizeText, percent, timeLeft, reasonText, goesAlone, stageOf };
   if (typeof document === 'undefined') { root.KinoAdminDisk = pure; return; }
 
   async function call(path = '', method = 'GET', body = undefined) {
@@ -75,10 +77,9 @@
     throw Object.assign(new Error(json?.error ? root.KinoI18n.heard(json.error) : t('Le service de mise à jour ne répond pas. Réessaie dans un instant.')), { silent: !json });
   }
 
-  const titleOf = (unit) => (unit.what === 'main' ? t('Dossier principal de Kino') : unit.what === 'downloads' ? t('Téléchargements en cours et partagés') : unit.name);
-
   function unitsCard(ui, units, places) {
     const rows = units.map((u, i) => {
+      if (u.what === 'temp') return '';   // an option of Administration › Téléchargements (fast-disk.js)
       const alone = goesAlone(u, places);
       const holder = units.find((o) => o.what === (u.with || (alone ? '' : 'main')));
       const inMain = u.what !== 'main' && units.some((o) => o.what === 'main' && u.path.startsWith(`${o.path}/`));
@@ -239,5 +240,5 @@
     await refresh();
   }
 
-  root.KinoAdminDisk = { ...pure, mount };
+  root.KinoAdminDisk = { ...pure, call, mount };
 })(typeof window !== 'undefined' ? window : globalThis);

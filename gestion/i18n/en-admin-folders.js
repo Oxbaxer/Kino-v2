@@ -75,6 +75,18 @@ KinoI18n.add({
   'Ajouter un dossier de cet ordinateur': 'Add a folder from this computer',
   'Commence par « Ajouter un dossier de cet ordinateur » : montre à Kino où sont tes films, il s’occupe du reste.': 'Start with “Add a folder from this computer”: show Kino where your films are, and it does the rest.',
 
+  // A fast disk for the files being downloaded (fast-disk.js)
+  'Suivre la copie': 'Follow the copy',
+  'Choisir un disque rapide': 'Choose a fast disk',
+  'Télécharger d’abord sur un disque rapide': 'Download to a fast disk first',
+  'Un disque dur classique ralentit quand plusieurs téléchargements y écrivent ensemble. Avec cette option, les fichiers en cours vont sur un disque rapide (SSD), puis Kino les range d’un seul trait à leur place habituelle.': 'A classic hard disk slows down when several downloads write to it at once. With this option, files being downloaded go to a fast disk (SSD), then Kino puts them in their usual place in one go.',
+  'Kino laisse toujours au moins 20 Go libres sur ce disque : un téléchargement trop gros va directement à sa place habituelle.': 'Kino always leaves at least 20 GB free on that disk: a download that is too big goes straight to its usual place.',
+  'Les téléchargements s’arrêtent pendant que Kino copie ceux en cours dans {path}, puis ils reprennent où ils en étaient. Kino redémarre à la fin : une lecture en cours s’arrête.': 'Downloads stop while Kino copies the ones under way to {path}, then they go on where they were. Kino restarts at the end: anything playing stops.',
+  'Quel est ton disque rapide ?': 'Which is your fast disk?',
+  'Ouvre un disque SSD, différent de celui où sont tes films, et choisis-le. Kino y crée son propre dossier, « Kino-En-cours », et ne touche à rien d’autre.': 'Open an SSD, not the disk your films are on, and choose it. Kino creates its own folder there, “Kino-En-cours”, and touches nothing else.',
+  'Utiliser ce disque rapide ?': 'Use this fast disk?',
+  'Ne plus utiliser le disque rapide ?': 'Stop using the fast disk?',
+
   // Changing disk (move-disk.js)
   'Changer de disque': 'Change disk',
   'Encore une minute environ': 'About a minute left',

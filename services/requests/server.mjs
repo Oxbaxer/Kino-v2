@@ -45,13 +45,14 @@ import {
 import { appClient, ensureSeedingLimit, linkStack, nextLinkMs, prowlarrClient, qbitCall, vpnState } from "./link.mjs";
 import { createIndexersRoute } from "./indexers.mjs";
 import { createDownloadsRoute } from "./downloads.mjs";
+import { keepRoom } from "./fast.mjs";
 import { addedRoots, defaultPlace, folderIn, homeOf, isAdded, roomFor, usualKey } from "./places.mjs";
 import { rankSources, enoughSpace, indexerWarningOf, rankMultiSeasonPacks } from "./sources.mjs";
 import {
   allCategories, rootFor, proposeCategory, categoryOf, parseNewCategory, parseCategoryChange, reorder,
 } from "./categories.mjs";
 import {
-  ensureTitle, seasonsKnown, seasonsOf, seasonDetailsOf, notAiredOf, releasesFor, indexerStatuses, retestIndexers, searchProwlarrSeries, startDownload, removeTitle, freeBytes, diskOf, downloadsDisk, ownDownloads, canFile, placeOf, placeTitle, healthOf, queues, snapshotOf, prepareRoots, rescan,
+  ensureTitle, seasonsKnown, seasonsOf, seasonDetailsOf, notAiredOf, releasesFor, indexerStatuses, retestIndexers, searchProwlarrSeries, startDownload, removeTitle, freeBytes, diskOf, downloadsDisk, TEMP_DIR, ownDownloads, canFile, placeOf, placeTitle, healthOf, queues, snapshotOf, prepareRoots, rescan,
 } from "./arr.mjs";
 import { createReader } from "../keys/stored.mjs";
 import { ownedKeys, recentlyAvailable, scansDue, CHECK_MS } from "./library.mjs";
@@ -907,10 +908,20 @@ const downloadsRoute = createDownloadsRoute({
   qbit: qbitCall,
   app: appClient,
   vpn: vpnState,
-  freeGb: async () => { const b = await freeSpace(); return b === null ? null : Math.floor(b / GB); },
+  freeGb: async () => { const b = await freeBytes().catch(() => null); return b === null ? null : Math.floor(b / GB); },
   onRemoved: reopenAfterRemoval,
   readBody: readJson,
 });
+
+/** The fast disk of the files being downloaded, when there is one, never fills up (fast.mjs). */
+async function watchFast() {
+  try {
+    const sent = await keepRoom({ qbit: qbitCall, dir: TEMP_DIR });
+    if (sent.length) console.log(`fast disk: no room for ${sent.length} download(s), written straight to the downloads folder`);
+  } catch (err) {
+    console.error(`fast disk: ${err.message}`);
+  }
+}
 
 let linking = false;
 let linkFailures = 0;
@@ -945,4 +956,5 @@ server.listen(cfg.port, () => console.log(`requests: listening on ${cfg.port}, $
 relink();
 setInterval(relinkOnNewKey, WATCH_MS).unref();
 setInterval(watch, WATCH_MS).unref();
+setInterval(watchFast, WATCH_MS).unref();
 watch();

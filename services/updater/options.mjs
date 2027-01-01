@@ -231,7 +231,7 @@ echo "KINO_DONE"
 }
 
 /** The container that applies an option (Docker Engine API body), and the file to put in it before it starts. */
-export function optionJob(plan, image, labels, system, { option, on, was, moved = false, settings = {}, folders = [], share = null }) {
+export function optionJob(plan, image, labels, system, { option, on, was, moved = false, settings = {}, folders = [], share = null, temp = null }) {
   const { file, services } = OPTIONS[option];
   const separator = system === "windows" ? ";" : ":";
   return {
@@ -242,7 +242,7 @@ export function optionJob(plan, image, labels, system, { option, on, was, moved 
       Env: [`KINO_DIR=${plan.root}`, `COMPOSE_PROJECT_NAME=${plan.project}`, `COMPOSE_FILE=${plan.files.join(":")}`,
         `KINO_FILES=${filesLine(labels, separator)}`, `KINO_SEP=${separator}`, `KINO_OPTION=${option}`, `KINO_OPTION_FILE=${file}`,
         `KINO_TURN=${on ? "on" : "off"}`, `KINO_WAS=${was ? "on" : "off"}`, `KINO_MOVED=${moved ? "yes" : "no"}`, ...(option === "intel" ? [`KINO_PROBE=${CHIP_PROBE}`] : []), `KINO_ADDS=${services.join(" ")}`,
-        `KINO_FOLDERS=${option === "downloads" && (folders.length || share) ? composeOf(system, folders, on, share) : ""}`],
+        `KINO_FOLDERS=${option === "downloads" && (folders.length || share || temp) ? composeOf(system, folders, on, share, temp) : ""}`],
       Labels: { "kino.update": "1", "kino.version": `option:${option}` },
       HostConfig: { Binds: ["/var/run/docker.sock:/var/run/docker.sock", `${plan.root}:${plan.root}`] },
     },

@@ -1,11 +1,12 @@
 // Kino updater, a folder moved to another disk from Administration › Médiathèques › Changer de disque: the main folder, one the owner
 // added, or the downloads. Only the place on the computer changes: the programs see the same paths (/media, /dossiers/…), so
 // libraries, what everyone has seen, requests, Radarr and Sonarr keep working. The copy itself: transfer.mjs; the job: folders.mjs.
-import { MOVE_CLEAN, alreadySeen, mayAdd, nameFor, partsOf, pathOf, shareIn, shareOf, sourceOf, within } from "./folders.mjs";
+import { MOVE_CLEAN, alreadySeen, mayAdd, nameFor, partsOf, pathOf, shareIn, shareOf, sourceOf, tempHome, tempIn, within } from "./folders.mjs";
 import { envLines } from "./options.mjs";
 
 export const MAIN = "main";
 export const DOWNLOADS = "downloads";
+export const TEMP = "temp";                            // the files being downloaded, on a fast disk or back with the downloads
 const ADDED = "folder:";                               // « folder:Films »: one the owner added, by its name
 
 const inside = (system, path, parent) => within(system, partsOf(system, path) || [], partsOf(system, parent) || [""]);
@@ -29,7 +30,7 @@ export function unitsOf(system, given) {
     && !(o.what === MAIN && inMain(system, given, u.path)));
   const share = shareOf(given);
   const seen = (u) => (u.what !== MAIN && inMain(system, given, u.path) ? { seen: `/media/${inMain(system, given, u.path)}` } : {});
-  return [...all.map((u) => ({ ...u, with: holder(u)?.what || null, ...seen(u) })), ...(share ? [{ what: DOWNLOADS, path: share, name: "", with: null }] : [])];
+  return [...all.map((u) => ({ ...u, with: holder(u)?.what || null, ...seen(u) })), ...(share ? [{ what: DOWNLOADS, path: share, name: "", with: null }, { what: TEMP, path: given.temp || tempHome(given), name: "", with: null, home: tempHome(given) }] : [])];
 }
 
 /**
@@ -38,6 +39,10 @@ export function unitsOf(system, given) {
  */
 export function placesIn(system, unit, chosen) {
   if (unit.what === DOWNLOADS) return [shareIn(pathOf(system, chosen))];
+  if (unit.what === TEMP) {
+    const path = pathOf(system, chosen);
+    return [[unit.home, unit.home.replace(/\/en-cours$/, "")].some((h) => inside(system, path, h) && inside(system, h, path)) ? unit.home : tempIn(path)];
+  }
   const name = nameFor(partsOf(system, unit.path), []).replace(/ \(Kino(?: \d)?\)$/, "");
   const inIt = [name, `${name} (Kino)`, `${name} (Kino 2)`, `${name} (Kino 3)`].map((n) => pathOf(system, [...chosen, n]));
   return chosen[chosen.length - 1] === name ? [pathOf(system, chosen), ...inIt] : inIt;
@@ -67,10 +72,13 @@ export function planMove(system, given, what, chosen, kinoDir, n = 0) {
   if (inside(system, to, from) || inside(system, from, to)) return { refused: "inside" };
   // Inside a folder of films, they would show twice; the downloads may be there, the server leaves them alone.
   const at = given.folders.find((f) => ADDED + f.name === what)?.at;
-  const home = at && inside(system, to, `${given.main}/${at}`) && inside(system, `${given.main}/${at}`, to);   // back where it came from
+  const back = unit.home || (at && `${given.main}/${at}`);
+  const home = back && inside(system, to, back) && inside(system, back, to);   // back where it came from
   if (what !== DOWNLOADS && !home && (alreadySeen(system, goal, given) || unitsOf(system, given).some((u) => inside(system, u.path, to)))) return { refused: "inside" };
   const follow = (path) => moved(system, path, from, to);
-  if (what === DOWNLOADS) return { from, to, folders: given.folders, share: to, main: "" };
+  const temp = given.temp || null;
+  if (what === TEMP) return { from, to, folders: given.folders, share: given.share, temp: home ? null : to, main: "" };
+  if (what === DOWNLOADS) return { from, to, folders: given.folders, share: to, temp, main: "" };
   return {
     from, to,
     folders: given.folders.map((f) => {
@@ -80,6 +88,7 @@ export function planMove(system, given, what, chosen, kinoDir, n = 0) {
       return { ...rest, path: to, ...(left ? { at: left } : {}) };
     }),
     share: given.share && follow(given.share),
+    temp,
     main: what === MAIN ? envLines({ KINO_MEDIA: sourceOf(system, to) }) : "",
   };
 }

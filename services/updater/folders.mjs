@@ -11,6 +11,7 @@ export const COPIER = "kino-transfert";                 // the container that co
 export const FOLDERS = "folders";                       // the target of this job, in « kino.version »
 export const FOLDERS_FILE = "compose.dossiers.yaml";
 const SHARE_LABEL = "kino.downloads";                   // the same, for the folder of the downloads (their owner's choice)
+const TEMP_LABEL = "kino.temp";                         // the same, for the files being downloaded, on a faster disk
 export const LABEL = "kino.folders";                    // on the server's container: what it was started with
 const ROOT = "/dossiers";
 export const FILERS = ["radarr", "sonarr", "kino-requests"];   // compose.downloads.yaml: what files a finished download
@@ -98,6 +99,7 @@ export function givenOf(system, inspect) {
   return {
     main: main ? shownPath(system, main.Source) : null,
     share: inspect?.Config?.Labels?.[SHARE_LABEL] || null,
+    temp: inspect?.Config?.Labels?.[TEMP_LABEL] || null,
     folders: (Array.isArray(folders) ? folders : []).filter((f) => typeof f?.name === "string" && typeof f?.path === "string"),
   };
 }
@@ -116,6 +118,12 @@ export function alreadySeen(system, parts, given) {
 export const shareIn = (path) => (path.split("/").pop() === SHARE_NAME ? path : `${path.replace(/\/$/, "")}/${SHARE_NAME}`);
 /** Where the downloads are now: the folder chosen, else the one inside the main folder. */
 export const shareOf = (given) => given.share || (given.main ? `${given.main.replace(/\/$/, "")}/Telechargements` : null);
+
+const TEMP_NAME = "Kino-En-cours";
+/** Kino's folder for the files being downloaded, inside the one chosen on a fast disk. */
+export const tempIn = (path) => (path.split("/").pop() === TEMP_NAME ? path : `${path.replace(/\/$/, "")}/${TEMP_NAME}`);
+/** Where they are otherwise: inside the folder of the downloads (services/requests/link.mjs). */
+export const tempHome = (given) => (shareOf(given) ? `${shareOf(given)}/en-cours` : null);
 
 export const targetOf = (name) => `${ROOT}/${name}`;
 
@@ -138,6 +146,7 @@ export function nameAgain(name, taken) {
 export const isFull = (folders) => folders.length >= MAX_FOLDERS;
 
 const SHARERS = ["qbittorrent", ...FILERS];                    // what reads or writes the files being downloaded and shared
+const TEMP_USERS = ["qbittorrent", "kino-requests"];
 const SHARE_TARGET = "/media/Telechargements";                 // where those programs see them, wherever they are
 const SHARE_NAME = "Kino-Telechargements";                     // Kino's own folder inside the one chosen: nothing else is touched
 
@@ -149,7 +158,7 @@ export const withWrite = (folders, write) => folders.map(({ write: _, ...f }) =>
  * options.mjs writes this file again when that option changes. create_host_path: Kino still starts when a disk is unplugged, with that folder empty.
  * JSON, which Compose reads as YAML, so no name can change its meaning.
  */
-export function composeOf(system, folders, downloads = false, share = null) {
+export function composeOf(system, folders, downloads = false, share = null, temp = null) {
   const plain = (s) => s.replace(/\$/g, "$$$$");
   const mount = (path, target, readOnly) => ({ type: "bind", source: plain(sourceOf(system, path)), target: plain(target), read_only: readOnly, bind: { create_host_path: true } });
   const mounts = (list, readOnly) => list.map((f) => mount(f.path, targetOf(f.name), readOnly));
@@ -158,11 +167,13 @@ export function composeOf(system, folders, downloads = false, share = null) {
   // main folder is read-only, and it would not start once the old place is gone.
   open.push(...folders.filter((f) => f.at).map((f) => mount(f.path, `/media/${f.at}`, false)));
   const shared = share ? [mount(share, SHARE_TARGET, false)] : [];
-  const needs = SHARERS.map((s) => [s, [...shared, ...(FILERS.includes(s) ? open : [])]]).filter(([, volumes]) => downloads && volumes.length);
+  // Only the program that writes them, and the one that watches the room left there.
+  const fast = temp ? [mount(temp, `${SHARE_TARGET}/en-cours`, false)] : [];
+  const needs = SHARERS.map((s) => [s, [...shared, ...(FILERS.includes(s) ? open : []), ...(TEMP_USERS.includes(s) ? fast : [])]]).filter(([, volumes]) => downloads && volumes.length);
   return `# Written by Kino (Administration > Mediatheques): the folders of this computer it may read. Change them there.\n${JSON.stringify({
     services: {
       kino: {
-        labels: { [LABEL]: plain(JSON.stringify(folders)), ...(share ? { [SHARE_LABEL]: plain(share) } : {}) },
+        labels: { [LABEL]: plain(JSON.stringify(folders)), ...(share ? { [SHARE_LABEL]: plain(share) } : {}), ...(temp ? { [TEMP_LABEL]: plain(temp) } : {}) },
         volumes: mounts(folders, true),
       },
       ...Object.fromEntries(needs.map(([s, volumes]) => [s, { volumes }])),
@@ -217,7 +228,8 @@ copier() {
 if [ "$KINO_MOVE" = yes ]; then
 ${WITH_FOLDERS}
   echo "KINO_STEP move"
-  copier copy || { [ $? -lt 128 ] || fail stopped; exit 1; }
+  # files being downloaded change all the time: copied once, when nothing writes in them any more
+  [ "$KINO_ONCE" = yes ] || copier copy || { [ $? -lt 128 ] || fail stopped; exit 1; }
   echo "KINO_STEP finish"
   [ -z "$KINO_FILERS" ] || docker compose stop $KINO_FILERS >/dev/null 2>&1
   copier last || { code=$?; again; [ $code -lt 128 ] || fail stopped; exit 1; }
@@ -276,16 +288,16 @@ export function filesLine(labels, separator) {
 }
 
 /** The container that applies a list of folders (Docker Engine API body). labels: those of the server's container; downloads: whether they are on;
- * share: the folder of the downloads, when chosen; move: { what, from, to, skip, main } when one changes disk (move.mjs); node: the image that copies. */
-export function foldersSpec(plan, image, labels, system, folders, { downloads = false, share = null, move = null, node = "" } = {}) {
+ * share: the folder of the downloads, when chosen; temp: that of the files being downloaded, on a fast disk; move: { what, from, to, skip, main } when one changes disk (move.mjs); node: the image that copies. */
+export function foldersSpec(plan, image, labels, system, folders, { downloads = false, share = null, temp = null, move = null, node = "" } = {}) {
   const separator = system === "windows" ? ";" : ":";
   return {
     Image: image,
     Cmd: ["sh", "-c", foldersScript()],
     WorkingDir: plan.root,
     Env: [`KINO_DIR=${plan.root}`, `COMPOSE_PROJECT_NAME=${plan.project}`, `COMPOSE_FILE=${plan.files.join(":")}`,
-      `KINO_FOLDERS=${composeOf(system, folders, downloads, share)}`, `KINO_FILERS=${downloads ? SHARERS.join(" ") : ""}`,
-      `KINO_MOVE=${move ? "yes" : ""}`, `KINO_SHARE=${move?.what === "downloads" ? "yes" : ""}`, `KINO_MAIN=${(move?.main || "").trim()}`, `KINO_NODE=${node}`,
+      `KINO_FOLDERS=${composeOf(system, folders, downloads, share, temp)}`, `KINO_FILERS=${downloads ? SHARERS.join(" ") : ""}`,
+      `KINO_MOVE=${move ? "yes" : ""}`, `KINO_SHARE=${move?.what === "downloads" ? "yes" : ""}`, `KINO_ONCE=${move?.what === "temp" ? "yes" : ""}`, `KINO_MAIN=${(move?.main || "").trim()}`, `KINO_NODE=${node}`,
       `KINO_WHAT=${move ? JSON.stringify({ what: move.what, from: move.from, to: move.to, skip: move.skip || [] }) : ""}`, `KINO_FILES=${filesLine(labels, separator)}`, `KINO_SEP=${separator}`],
     Labels: { "kino.update": "1", "kino.version": move ? MOVE : FOLDERS, ...(move ? { "kino.move": JSON.stringify({ what: move.what, from: move.from, to: move.to }) } : {}) },
     HostConfig: {

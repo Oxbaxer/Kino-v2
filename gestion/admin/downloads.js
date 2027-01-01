@@ -343,7 +343,7 @@
     if (body) {
       body.innerHTML = bodyHTML();
     } else {
-      view.innerHTML = `${ui().header({ title: TITLE, intro: INTRO })}<div data-dl-body aria-live="off">${bodyHTML()}</div><div data-dl-limits>${limitsCard()}</div><div data-dl-seeding>${seedingCard()}</div>`;
+      view.innerHTML = `${ui().header({ title: TITLE, intro: INTRO })}<div data-dl-body aria-live="off">${bodyHTML()}</div><div data-dl-limits>${limitsCard()}</div><div data-dl-fast>${window.KinoAdminFast.cardHTML(ui(), state.fast)}</div><div data-dl-seeding>${seedingCard()}</div>`;
     }
   }
 
@@ -472,6 +472,18 @@
     }
   }
 
+  /** The fast disk: once the work has begun, it is followed on the page of the disks. */
+  async function changeFast(view, ctx, action) {
+    const F = window.KinoAdminFast;
+    if (action === 'fast-follow') { ctx.go(F.FOLLOW); return; }
+    try {
+      const begun = await (action === 'fast-on' ? F.turnOn(ui()) : F.turnOff(ui(), state.fast));
+      if (begun && ctx.isCurrent()) ctx.go(F.FOLLOW);
+    } catch (err) {
+      if (ctx.isCurrent()) ui().toast(err.message, 'bad');
+    }
+  }
+
   async function saveSeeding(view) {
     const days = Number(view.querySelector('#seeding-days')?.value);
     try {
@@ -484,7 +496,7 @@
     }
   }
 
-  function onClick(view, e) {
+  function onClick(view, ctx, e) {
     const filterBtn = e.target.closest('[data-dl-filter]');
     if (filterBtn) {
       state.filter = filterBtn.dataset.dlFilter;
@@ -496,6 +508,7 @@
     const action = btn.dataset.admAction;
     if (action === 'save-seeding') return saveSeeding(view);
     if (action === 'save-limits') return saveLimits(view);
+    if (action.startsWith('fast-')) return changeFast(view, ctx, action);
     if (['pause-all', 'resume-all', 'clear-shared', 'speed-mode', 'refresh'].includes(action)) return actGlobal(view, action);
     const id = btn.closest('.req-adm-item')?.dataset.id;
     if (id && ['pause', 'resume', 'top', 'reannounce', 'change-source', 'remove'].includes(action)) act(view, id, action);
@@ -518,7 +531,7 @@
       return;
     }
     try {
-      const [out, settings, limits] = await Promise.all([R.downloads.list(), R.settings().catch(() => null), R.downloads.limits().catch(() => null)]);
+      const [out, settings, limits, fast] = await Promise.all([R.downloads.list(), R.settings().catch(() => null), R.downloads.limits().catch(() => null), window.KinoAdminFast.load()]);
       if (!ctx.isCurrent()) return;
       state = {
         items: withSeason(out.items),
@@ -530,6 +543,7 @@
         globalBusy: false,
         seedingDays: Number.isInteger(settings?.seedingDays) ? settings.seedingDays : null,
         limits,
+        fast,
         filter: 'all',
         sort: 'default',
         query: '',
@@ -541,7 +555,7 @@
     }
     view.innerHTML = '';
     draw(view);
-    view.addEventListener('click', (e) => onClick(view, e));
+    view.addEventListener('click', (e) => onClick(view, ctx, e));
     view.addEventListener('input', (e) => {
       const input = e.target.closest('[data-dl-search]');
       if (!input) return;

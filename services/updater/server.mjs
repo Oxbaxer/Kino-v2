@@ -34,7 +34,7 @@ import { PROGRAMS, REPO, RUN_NAME, VERSION, demuxLogs, gitHead, planOf, runSpec,
 import { COPIER, FOLDERS, MOVE, MOVE_CLEAN, alreadySeen, entriesOf, foldersSpec, givenOf, isFull, kinoDirOf, lookName, lookSpec, mayAdd, nameAgain, nameFor, partsOf, pathOf, shareOf, sourceOf, systemOf, targetOf, withWrite } from "./folders.mjs";
 import { OPTIONS, optionJob, optionsOf, remoteSettings, vpnSettings } from "./options.mjs";
 import { COPIES, copiesIn, copiesJob } from "./copies.mjs";
-import { DOWNLOADS, cleanSpec, inUse, leftBehind, planMove, unitsOf } from "./move.mjs";
+import { DOWNLOADS, TEMP, cleanSpec, inUse, leftBehind, planMove, unitsOf } from "./move.mjs";
 import { records } from "./transfer.mjs";
 import { remoteVersion } from "./registry.mjs";
 import { CHECK_EVERY_MS, ROLLBACK_REPO, checkDue, isNewer, isPinned, isProgram, isStamp, jobEnv, programSpec, programsOf, rollbacksOf } from "./programs.mjs";
@@ -287,7 +287,7 @@ const isOpen = (folders) => folders.some((f) => f.write);
 
 async function applyFolders(setup, folders) {
   const downloads = await downloadsOn();
-  await launch(FOLDERS, () => foldersSpec(planOf(setup.labels), IMAGE, setup.labels, setup.system, folders, { downloads, share: setup.given.share }));
+  await launch(FOLDERS, () => foldersSpec(planOf(setup.labels), IMAGE, setup.labels, setup.system, folders, { downloads, share: setup.given.share, temp: setup.given.temp }));
 }
 
 const REFUSED = {
@@ -311,7 +311,7 @@ async function moveTo(setup, what, path, ask = false) {
   if (ask) return { from: plan.from, to: plan.to };
   const [downloads, old, node] = [await downloadsOn(), await records(HERE), await ownImage()];
   const move = { what, from: plan.from, to: plan.to, main: plan.main, skip: leftBehind(system, plan.from, old) };
-  await launch(MOVE, () => foldersSpec(planOf(labels), IMAGE, labels, system, plan.folders, { downloads, share: plan.share, move, node }), undefined, { what, from: plan.from, to: plan.to });
+  await launch(MOVE, () => foldersSpec(planOf(labels), IMAGE, labels, system, plan.folders, { downloads, share: plan.share, temp: plan.temp, move, node }), undefined, { what, from: plan.from, to: plan.to });
   return null;
 }
 
@@ -324,7 +324,7 @@ async function moveShare(setup, path) {
 async function moveView() {
   const { system, given } = await serverSetup();
   const downloads = await downloadsOn();
-  return { units: unitsOf(system, given).filter((u) => downloads || u.what !== DOWNLOADS), old: await records(HERE), run: await status() };
+  return { units: unitsOf(system, given).filter((u) => downloads || ![DOWNLOADS, TEMP].includes(u.what)), old: await records(HERE), run: await status() };
 }
 
 async function moveRoute(req, url) {
@@ -452,7 +452,7 @@ async function optionRoute(req, option) {
   }
   // The address and its token are forgotten once turned off: links no longer use them.
   if (option === "remote") change = { moved: false, settings: body.on ? remoteSettings(body) : { KINO_DUCKDNS_NAME: "", KINO_DUCKDNS_TOKEN: "" } };
-  const { spec, file } = optionJob(planOf(setup.labels), IMAGE, setup.labels, setup.system, { option, on: body.on, was, folders: setup.given.folders, share: setup.given.share, ...change });
+  const { spec, file } = optionJob(planOf(setup.labels), IMAGE, setup.labels, setup.system, { option, on: body.on, was, folders: setup.given.folders, share: setup.given.share, temp: setup.given.temp, ...change });
   await launch(`option:${option}`, () => spec, file);
   return { run: await status() };
 }

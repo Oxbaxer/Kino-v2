@@ -207,8 +207,8 @@ async function settle({ from, to, skip, ours }) {
   await fs.writeFile(join(from, LIST), JSON.stringify(have.files.map((f) => [f.rel, f.size, f.date]))).catch(() => {});
 }
 
-/** Erases the old copy: only the files copied, as they were then, and that are still in the new place. Returns how many were kept. */
-export async function clean({ from, to, say = () => {} }) {
+/** Erases the old copy: only the files copied, as they were then, and that are still in the new place (`own`: Kino's own unfinished downloads, which leave it once complete). Returns how many were kept. */
+export async function clean({ from, to, own = false, say = () => {} }) {
   const text = await fs.readFile(join(from, LIST), "utf8").catch(gone);
   if (text === null) return 0;
   const list = JSON.parse(text);
@@ -218,7 +218,7 @@ export async function clean({ from, to, say = () => {} }) {
     const old = await fs.lstat(join(from, rel)).catch(gone);
     if (old) {
       const now = await fs.stat(join(to, rel)).catch(() => null);
-      if (sameFile({ size, date }, { size: old.size, date: old.mtimeMs }) && now?.size === size) await fs.rm(join(from, rel));
+      if (sameFile({ size, date }, { size: old.size, date: old.mtimeMs }) && (own || now?.size === size)) await fs.rm(join(from, rel));
       else kept += 1;
     }
     if (Date.now() - said > SAY_MS) { said = Date.now(); say("KINO_STEP clean"); say(`KINO_PROGRESS ${i + 1} ${list.length}`); }
@@ -246,6 +246,7 @@ async function main(action, env) {
   const others = (await records(here)).filter((r) => r.path !== move.from);
   if (action === "done") {
     await fs.rm(join(to, MARK), { force: true });
+    if (move.what === "temp") return clean({ from, to, own: true });   // nothing of the owner's: no old copy to look after
     if (await fs.stat(join(from, LIST)).catch(() => null)) await keep(here, [...others, { what: move.what, path: move.from, to: move.to, at: new Date().toISOString() }]);
     return undefined;
   }
