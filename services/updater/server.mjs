@@ -18,6 +18,9 @@
 //        name: the one the libraries know it by, after a backup from another computer
 //   PUT  /folders (admin) { write } lets finished downloads be filed in the added folders, or not any more
 //   PUT  /folders/downloads (admin) { path } keeps the downloads, under way and shared, in another folder; those there already follow
+//   GET  /move (admin) what can go to another disk, the old folders kept since, and where a move stands: { units, old, run } (move.mjs)
+//   POST /move (admin) { what, path, ask? } copies it there, then Kino uses it there (ask: only { from, to }); DELETE /move stops the copy, nothing has changed
+//   POST /move/clean (admin) { path } erases an old folder
 //   DELETE /folders/:name (admin) takes one back. What may be given: folders.mjs
 //   PUT  /backup-copy (admin) { path } copies every backup in that folder of this computer too; null: no more (copies.mjs)
 //   GET  /options (admin) the optional parts of Kino, on or off, and Kino's main folder: { media, downloads, remote, nvidia, intel, run }
@@ -28,9 +31,11 @@ import { existsSync, readFileSync } from "node:fs";
 import { createAdminGate } from "../keys/auth.mjs";
 import { HttpError } from "../keys/lib.mjs";
 import { PROGRAMS, REPO, RUN_NAME, VERSION, demuxLogs, gitHead, planOf, runSpec, runView, splitImage, versionsOf } from "./lib.mjs";
-import { FOLDERS, alreadySeen, entriesOf, foldersSpec, givenOf, isFull, kinoDirOf, lookName, lookSpec, mayAdd, nameAgain, nameFor, partsOf, pathOf, shareIn, shareOf, sourceOf, systemOf, targetOf, withWrite } from "./folders.mjs";
+import { COPIER, FOLDERS, MOVE, MOVE_CLEAN, alreadySeen, entriesOf, foldersSpec, givenOf, isFull, kinoDirOf, lookName, lookSpec, mayAdd, nameAgain, nameFor, partsOf, pathOf, shareOf, sourceOf, systemOf, targetOf, withWrite } from "./folders.mjs";
 import { OPTIONS, optionJob, optionsOf, remoteSettings, vpnSettings } from "./options.mjs";
 import { COPIES, copiesIn, copiesJob } from "./copies.mjs";
+import { DOWNLOADS, cleanSpec, inUse, leftBehind, planMove, unitsOf } from "./move.mjs";
+import { records } from "./transfer.mjs";
 import { remoteVersion } from "./registry.mjs";
 import { CHECK_EVERY_MS, ROLLBACK_REPO, checkDue, isNewer, isPinned, isProgram, isStamp, jobEnv, programSpec, programsOf, rollbacksOf } from "./programs.mjs";
 
@@ -39,6 +44,7 @@ const KINO_URL = (process.env.KINO_URL || "http://kino:8096").replace(/\/+$/, ""
 // This very container (Docker names a container's host by its id), never a name: another Kino on the same computer could own it.
 const SELF = hostname();
 const IMAGE = process.env.UPDATER_IMAGE || "docker:cli";
+const HERE = import.meta.dirname;
 const SOCKET = "/var/run/docker.sock";
 const DOCKER_TIMEOUT_MS = 30_000;
 const PULL_TIMEOUT_MS = 10 * 60_000;
@@ -187,16 +193,16 @@ async function start(spec, what, file) {
 }
 
 async function status() {
-  if (preparing && !preparing.failed) return { state: "running", step: "prepare", reason: null, target: preparing.target, startedAt: preparing.at, finishedAt: null };
-  if (preparing?.failed) return { state: "failed", step: "prepare", reason: preparing.reason, target: preparing.target, startedAt: preparing.at, finishedAt: preparing.failed };
+  if (preparing && !preparing.failed) return { state: "running", step: "prepare", reason: null, target: preparing.target, move: preparing.move, startedAt: preparing.at, finishedAt: null };
+  if (preparing?.failed) return { state: "failed", step: "prepare", reason: preparing.reason, target: preparing.target, move: preparing.move, startedAt: preparing.at, finishedAt: preparing.failed };
   return currentRun();
 }
 
 /** Claims the one run slot, then starts the job in the background. Checked and claimed before any wait, so two
  * clicks at once start one job. */
-async function launch(target, spec, file) {
+async function launch(target, spec, file, move = null) {
   if (preparing && !preparing.failed) throw new HttpError(409, "Une mise à jour est déjà en cours.");
-  const claim = { at: new Date().toISOString(), failed: null, reason: null, target };
+  const claim = { at: new Date().toISOString(), failed: null, reason: null, target, move };
   preparing = claim;
   try {
     if ((await currentRun()).state === "running") throw new HttpError(409, "Une mise à jour est déjà en cours.");
@@ -242,18 +248,26 @@ async function serverSetup() {
   return { labels, system, kinoDir: kinoDirOf(system, dir), given: givenOf(system, inspect) };
 }
 
+/** The image this service runs in: the one that is surely here, with Node. */
+const ownImage = async () => (await dockerJson("GET", `/containers/${SELF}/json`)).Image;
+
 /** The names of the folders inside one, or null when it is not there. */
 async function look(system, parts) {
   if (system === "mac" && !parts.length) return ["Users", "Volumes"];
-  const { Image } = await dockerJson("GET", `/containers/${SELF}/json`);
+  const names = await peek(system, parts);
+  return Array.isArray(names) ? names : null;
+}
+
+/** What the short-lived container read there (folders.mjs lookSpec). */
+async function peek(system, parts, source) {
+  const Image = await ownImage();
   const name = lookName(`${SELF} ${process.hrtime.bigint()}`);
-  await dockerJson("POST", `/containers/create?name=${name}`, lookSpec(system, Image, parts), [201]);
+  await dockerJson("POST", `/containers/create?name=${name}`, lookSpec(system, Image, parts, source), [201]);
   try {
     await dockerJson("POST", `/containers/${name}/start`, undefined, [204]);
     await dockerJson("POST", `/containers/${name}/wait`);
     const logs = await docker("GET", `/containers/${name}/logs?stdout=1`);
-    const names = JSON.parse(demuxLogs(logs.body).trim() || "null");
-    return Array.isArray(names) ? names : null;
+    return JSON.parse(demuxLogs(logs.body).trim() || "null");
   } finally {
     await docker("DELETE", `/containers/${name}?force=1`).catch(() => {});
   }
@@ -271,20 +285,73 @@ const downloadsOn = async () => optionsOf(await serviceContainers()).downloads.o
 /** Whether downloads may be filed in the added folders: one answer for all of them. */
 const isOpen = (folders) => folders.some((f) => f.write);
 
-async function applyFolders(setup, folders, { share = setup.given.share, move = null } = {}) {
+async function applyFolders(setup, folders) {
   const downloads = await downloadsOn();
-  await launch(FOLDERS, () => foldersSpec(planOf(setup.labels), IMAGE, setup.labels, setup.system, folders, { downloads, share, move }));
+  await launch(FOLDERS, () => foldersSpec(planOf(setup.labels), IMAGE, setup.labels, setup.system, folders, { downloads, share: setup.given.share }));
+}
+
+const REFUSED = {
+  unknown: [404, "Ce dossier n’est plus relié à Kino."],
+  follows: [409, "Ce dossier est dans un autre dossier de Kino : il suit quand l’autre change de disque."],
+  place: [400, "Kino ne peut pas utiliser ce dossier : choisis-en un autre, sur le nouveau disque."],
+  same: [409, "C’est déjà là que se trouve ce dossier."],
+  taken: [409, "Il y a déjà des fichiers à cet endroit : vide ce dossier, ou choisis-en un autre."],
+  inside: [409, "Ce dossier est dans un dossier que Kino lit déjà : choisis-en un autre, sur le nouveau disque."],
+};
+
+/** One folder goes inside another, on any disk: copied while Kino runs, then used there. ask: only says where it would go. */
+async function moveTo(setup, what, path, ask = false) {
+  const { system, given, kinoDir, labels } = setup;
+  const parts = partsOf(system, path);
+  let plan = planMove(system, given, what, parts, kinoDir);
+  if (!plan.refused && !(await look(system, parts))) throw new HttpError(404, GONE);
+  // The first place that holds nothing of the owner's.
+  for (let n = 1; !plan.refused && await peek(system, partsOf(system, plan.to), plan.from) !== "free"; n += 1) plan = planMove(system, given, what, parts, kinoDir, n);
+  if (plan.refused) throw new HttpError(...REFUSED[plan.refused]);
+  if (ask) return { from: plan.from, to: plan.to };
+  const [downloads, old, node] = [await downloadsOn(), await records(HERE), await ownImage()];
+  const move = { what, from: plan.from, to: plan.to, main: plan.main, skip: leftBehind(system, plan.from, old) };
+  await launch(MOVE, () => foldersSpec(planOf(labels), IMAGE, labels, system, plan.folders, { downloads, share: plan.share, move, node }), undefined, { what, from: plan.from, to: plan.to });
+  return null;
 }
 
 /** PUT /folders/downloads { path }: where files are kept while they download and are shared; what is there already follows. */
 async function moveShare(setup, path) {
-  const { system, given, kinoDir } = setup;
-  const parts = partsOf(system, path);
-  if (!parts?.length || !mayAdd(system, parts, kinoDir)) throw new HttpError(400, "Kino ne peut pas utiliser ce dossier pour les téléchargements : choisis-en un autre.");
-  if (!(await look(system, parts))) throw new HttpError(404, GONE);
-  const [from, to] = [shareOf(given), shareIn(pathOf(system, parts))];
-  if (from !== to) await applyFolders(setup, given.folders, { share: to, move: from ? { from, to } : null });
+  await moveTo(setup, DOWNLOADS, path);
   return foldersView();
+}
+
+async function moveView() {
+  const { system, given } = await serverSetup();
+  const downloads = await downloadsOn();
+  return { units: unitsOf(system, given).filter((u) => downloads || u.what !== DOWNLOADS), old: await records(HERE), run: await status() };
+}
+
+async function moveRoute(req, url) {
+  if (req.method === "GET") return moveView();
+  if (req.method === "DELETE") {
+    const run = await status();
+    if (run.state !== "running" || run.target !== MOVE || run.step !== "move") throw new HttpError(409, "Il n’y a plus rien à arrêter.");
+    await dockerJson("POST", `/containers/${COPIER}/kill`, undefined, [204, 404, 409]);
+    return moveView();
+  }
+  const body = await readBody(req);
+  if (typeof body?.path !== "string") throw new HttpError(400, "Demande illisible.");
+  const setup = await serverSetup();
+  if (url.pathname === "/move") {
+    const plan = await moveTo(setup, body.what, body.path, body.ask === true);
+    return body.ask === true ? plan : moveView();
+  }
+  const { system, given, labels } = setup;
+  const old = (await records(HERE)).find((o) => o.path === body.path);
+  if (!old) throw new HttpError(404, "Cette ancienne copie a déjà été effacée.");
+  if (inUse(system, given, old.path)) throw new HttpError(409, "Kino utilise de nouveau ce dossier : rien n’y est effacé.");
+  const to = unitsOf(system, given).find((u) => u.what === old.what)?.path || old.to;
+  const gone = !(await look(system, partsOf(system, old.path)));
+  if (!gone && !(await look(system, partsOf(system, to)))) throw new HttpError(409, "Le nouveau dossier ne répond pas : branche son disque avant d’effacer l’ancienne copie.");
+  const node = await ownImage();
+  await launch(MOVE_CLEAN, () => cleanSpec(planOf(labels), node, system, old, to, gone), undefined, { what: old.what, from: old.path, to });
+  return moveView();
 }
 
 /** PUT /backup-copy { path }: where backups are copied too, or nowhere any more. */
@@ -315,7 +382,7 @@ async function foldersRoute(req, url) {
     return { path: parts.length ? pathOf(system, parts) : "", up: parts.length > 1 ? pathOf(system, parts.slice(0, -1)) : "", add: mayAdd(system, parts, kinoDir), entries: entriesOf(system, parts, names, kinoDir) };
   }
   if (req.method === "GET") return foldersView();
-  if (url.pathname === "/folders/downloads") return moveShare(setup, (await readBody(req))?.path);
+  if (req.method === "PUT" && url.pathname === "/folders/downloads") return moveShare(setup, (await readBody(req))?.path);
   // The owner's yes (or no) to downloads being filed in their own folders.
   if (req.method === "PUT") {
     const write = (await readBody(req))?.write;
@@ -390,6 +457,7 @@ async function optionRoute(req, option) {
   return { run: await status() };
 }
 
+const isMove = (method, path) => (path === "/move" ? ["GET", "POST", "DELETE"].includes(method) : method === "POST" && path === "/move/clean");
 const isFolders = (method, path) => (path === "/folders" ? ["GET", "POST", "PUT"].includes(method)
   : path === "/folders/downloads" ? method === "PUT" || method === "DELETE" : path === "/folders/look" ? method === "GET" : method === "DELETE" && /^\/folders\/[^/]+$/.test(path));
 
@@ -399,11 +467,13 @@ async function route(req, url) {
   const folders = isFolders(req.method, url.pathname);
   const option = /^\/options\/([a-z]+)$/.exec(url.pathname)?.[1];
   const copies = req.method === "PUT" && url.pathname === "/backup-copy";
-  const known = folders || copies || (req.method === "GET" && url.pathname === "/options") || (req.method === "POST" && Object.hasOwn(OPTIONS, option || "")) || (req.method === "GET" && ["/versions", "/programs"].includes(url.pathname))
+  const move = isMove(req.method, url.pathname);
+  const known = folders || move || copies || (req.method === "GET" && url.pathname === "/options") || (req.method === "POST" && Object.hasOwn(OPTIONS, option || "")) || (req.method === "GET" && ["/versions", "/programs"].includes(url.pathname))
     || (url.pathname === "/update" && ["GET", "POST"].includes(req.method)) || (req.method === "POST" && program);
   if (!known) throw new HttpError(404, "Adresse inconnue.");
   await admin(req);
   if (folders) return foldersRoute(req, url);
+  if (move) return moveRoute(req, url);
   if (copies) return copiesRoute(req);
   if (url.pathname === "/options") return optionsView();
   if (option) return optionRoute(req, option);

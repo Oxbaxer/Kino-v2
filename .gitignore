@@ -22,6 +22,8 @@ gestion/tv/
 installation/media/
 # The folders added from Administration › Médiathèques
 installation/compose.dossiers.yaml
+# The folders left behind on another disk, until their owner erases them
+services/updater/ancienne-copie.json
 
 # Working notes of the AI agents: on this computer only
 /AGENTS.md

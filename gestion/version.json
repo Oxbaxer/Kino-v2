@@ -1,6 +1,15 @@
 {
-  "version": "2026.12.28.2",
+  "version": "2027.01.01",
   "history": [
+    {
+      "version": "2027.01.01",
+      "items": [
+        "Un nouveau disque dur ? Kino y met tes films, tes séries ou tes téléchargements lui-même : Administration, Médiathèques, Changer de disque. Tu peux continuer à regarder tes films pendant la copie, et la reprendre si l'ordinateur s'éteint.",
+        "Chaque dossier peut aller sur son propre disque : tes films sur l'un, tes séries sur l'autre.",
+        "Rien ne change dans Kino après : tes médiathèques, ce que chacun a vu et les demandes restent. Tes fichiers d'origine sont gardés jusqu'à ce que tu cliques sur « Effacer l'ancienne copie ».",
+        "Déplacer le dossier des téléchargements ne les arrête plus que quelques minutes, à la fin."
+      ]
+    },
     {
       "version": "2026.12.28.2",
       "items": [

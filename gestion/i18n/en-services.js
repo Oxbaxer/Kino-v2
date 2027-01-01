@@ -211,4 +211,16 @@ KinoI18n.add({
   'Cette version n’est pas publiée.': 'This version isn’t published.',
   'Le service de mise à jour n’a pas accès à Docker.': 'The update service has no access to Docker.',
   'Le service de mise à jour a rencontré un problème. Réessaie dans un instant.': 'The update service ran into a problem. Try again in a moment.',
+
+  // A folder going to another disk
+  'Il y a déjà des fichiers à cet endroit : vide ce dossier, ou choisis-en un autre.': 'There are already files there: empty this folder, or choose another one.',
+  'Ce dossier n’est plus relié à Kino.': 'This folder is no longer linked to Kino.',
+  'Ce dossier est dans un autre dossier de Kino : il suit quand l’autre change de disque.': 'This folder is inside another of Kino’s folders: it follows when the other one changes disk.',
+  'Kino ne peut pas utiliser ce dossier : choisis-en un autre, sur le nouveau disque.': 'Kino can’t use this folder: choose another one, on the new disk.',
+  'C’est déjà là que se trouve ce dossier.': 'This folder is already there.',
+  'Ce dossier est dans un dossier que Kino lit déjà : choisis-en un autre, sur le nouveau disque.': 'This folder is inside a folder Kino already reads: choose another one, on the new disk.',
+  'Il n’y a plus rien à arrêter.': 'There is nothing left to stop.',
+  'Cette ancienne copie a déjà été effacée.': 'This old copy has already been erased.',
+  'Kino utilise de nouveau ce dossier : rien n’y est effacé.': 'Kino uses this folder again: nothing there is erased.',
+  'Le nouveau dossier ne répond pas : branche son disque avant d’effacer l’ancienne copie.': 'The new folder isn’t responding: plug its disk in before erasing the old copy.',
 }, 'en', true);

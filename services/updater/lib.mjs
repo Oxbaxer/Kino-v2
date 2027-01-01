@@ -11,7 +11,8 @@ import { chipOf } from "./chip.mjs";
 import { OPTION_TARGET } from "./options.mjs";
 import { KEEP, KEEP_FUNCTIONS, jobEnv, stampOf } from "./programs.mjs";
 
-const REASONS = new Set(["modified", "network", "archive", "copy", "git", "pull", "save", "rollback", "missing", "start", "restart", "vpn", "nokey", "ports", "gpu", "chip"]);
+const MOVES = new Set(["move", "clean"]);              // folders.mjs MOVE, MOVE_CLEAN
+const REASONS = new Set(["modified", "network", "archive", "copy", "git", "pull", "save", "rollback", "missing", "start", "restart", "vpn", "nokey", "ports", "gpu", "chip", "room", "move", "read", "write", "big", "taken", "check", "stopped"]);
 const PROGRAM_TARGET = /^program:[a-z]+:(?:update|rollback)$/;
 export const PROGRAMS = "programs";
 export const VERSION = /^\d{4}\.\d{2}\.\d{2}(?:\.\d{1,3})?$/;
@@ -212,6 +213,20 @@ export function demuxLogs(buf) {
   return i === 0 ? buf.toString("utf8") : parts.join("");
 }
 
+/** A folder going to another disk: what, from, to, { done, total }, the file or the room that stopped it, the files kept (transfer.mjs). */
+function moveView(inspect, lines) {
+  const last = (rx) => lines.map((l) => rx.exec(l.trim())).filter(Boolean).pop();
+  const json = (text) => { try { return JSON.parse(text); } catch { return null; } };
+  const [progress, room] = [last(/^KINO_PROGRESS (\d+) (\d+)$/), last(/^KINO_ROOM (\d+) (\d+)$/)];
+  return {
+    move: json(inspect.Config?.Labels?.["kino.move"] || "null"),
+    progress: progress ? { done: Number(progress[1]), total: Number(progress[2]) } : null,
+    room: room ? { need: Number(room[1]), free: Number(room[2]) } : null,
+    file: json(last(/^KINO_FILE (.+)$/)?.[1] || "null"),
+    kept: Number(last(/^KINO_KEPT (\d+)$/)?.[1] || 0),
+  };
+}
+
 /**
  * Where the last update stands, from its container and its log.
  * @param {object|null} inspect Docker's /containers/{name}/json, null when there was none
@@ -230,8 +245,8 @@ export function runView(inspect, logs) {
   const target = inspect.Config?.Labels?.["kino.version"];
   const base = {
     step: steps.pop() || null, startedAt: date(s.StartedAt), finishedAt: s.Running ? null : date(s.FinishedAt),
-    target: VERSION.test(target || "") || target === PROGRAMS || target === FOLDERS || target === "backup-copy" || OPTION_TARGET.test(target || "") || PROGRAM_TARGET.test(target || "") ? target : "latest",
-    same,
+    target: VERSION.test(target || "") || target === PROGRAMS || target === FOLDERS || target === "backup-copy" || MOVES.has(target) || OPTION_TARGET.test(target || "") || PROGRAM_TARGET.test(target || "") ? target : "latest",
+    same, ...(MOVES.has(target) ? moveView(inspect, lines) : {}),
   };
   if (s.Running) return { state: "running", reason: null, ...base };
   if (done && s.ExitCode === 0) return { state: "done", reason: null, ...base, chip: chipOf(lines) };

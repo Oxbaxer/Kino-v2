@@ -71,7 +71,8 @@
     prepare: t('Préparation…'),
     chip: t('Kino essaie la puce graphique sur une petite vidéo…'),
     files: t('Kino enregistre tes réglages…'),
-    move: t('Kino déplace les téléchargements vers leur nouveau dossier : cela peut être long s’il y en a beaucoup…'),
+    move: t('Kino copie les téléchargements dans leur nouveau dossier : cela peut être long s’il y en a beaucoup. Tu peux fermer cette page et suivre la copie dans Médiathèques › Changer de disque.'),
+    finish: t('Dernières vérifications : les téléchargements sont en pause quelques minutes…'),
     pull: t('Téléchargement des programmes : quelques minutes la première fois…'),
     vpn: t('Connexion au VPN (deux minutes au plus)…'),
     start: t('Démarrage…'),
@@ -80,7 +81,7 @@
     copy: t('Kino n’a pas pu enregistrer ces réglages. Rien n’a changé.'),
     pull: t('Les programmes n’ont pas pu être téléchargés (connexion coupée ?). Rien n’a changé : réessaie plus tard.'),
     room: t('Il n’y a pas assez de place dans ce dossier pour les téléchargements déjà là. Rien n’a changé.'),
-    move: t('Les téléchargements n’ont pas pu être copiés dans ce dossier. Ils sont restés où ils étaient.'),
+
     nokey: t('Aucun VPN n’est enregistré : remplis la partie VPN. Rien n’a changé.'),
     vpn: t('Le VPN ne se connecte pas. Vérifie ce que tu as copié et ton abonnement, ou essaie OpenVPN. Kino a remis les réglages d’avant.'),
     ports: t('Un autre programme de cet ordinateur occupe déjà la porte 80 ou 443. Arrête-le, puis réessaie. Kino a remis les réglages d’avant.'),
@@ -270,11 +271,11 @@
         const now = await load().catch(() => null);
         if (!now) continue;
         if (now.run.state === 'running') {
-          if (now.run.step === 'move') until = Date.now() + WAIT_MS;   // as long as the files take
+          if (['move', 'finish'].includes(now.run.step)) until = Date.now() + WAIT_MS;   // as long as the files take
           working(STEPS[now.run.step] || STEPS.prepare);
           continue;
         }
-        if (now.run.state === 'failed') throw new Error(UNDONE[now.run.reason] || t('Kino s’est arrêté avant la fin. Regarde État du serveur, puis réessaie.'));
+        if (now.run.state === 'failed') throw new Error(now.run.target === 'move' ? t('Les téléchargements n’ont pas pu être copiés dans ce dossier. Ils sont restés où ils étaient : regarde pourquoi dans Médiathèques › Changer de disque.') : UNDONE[now.run.reason] || t('Kino s’est arrêté avant la fin. Regarde État du serveur, puis réessaie.'));
         if (await ctx.api('/System/Info').catch(() => null)) return now.run;
       }
       if (ctx.isCurrent()) throw new Error(t('Le serveur met trop de temps à revenir. Regarde État du serveur, puis réessaie.'));
@@ -360,6 +361,9 @@
         working(STEPS.prepare);
         await call('/update-api/folders/downloads', 'PUT', { path: form.share });
         if (!await follow()) return;
+        ui.toast(t('C’est fait. Les anciens fichiers sont gardés : efface-les dans Médiathèques › Changer de disque.'), 'good');
+        ctx.go('#/admin/options');
+        return;
       }
       ui.toast(s.downloads.on ? t('Tes réglages sont enregistrés.') : t('Les téléchargements sont activés. Il reste à choisir tes sites.'), 'good');
       ctx.go('#/admin/options');

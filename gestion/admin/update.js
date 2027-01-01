@@ -82,6 +82,8 @@
     return ui.card({ title: t('Les nouveautés'), body });
   }
 
+  const ELSEWHERE = /^(program:|option:|(folders|backup-copy|move|clean)$)/;   // jobs told on their own page
+
   /** The button, or where the update stands. */
   function buttonCard(ui, s, up) {
     const run = up.run || { state: 'idle' };
@@ -91,15 +93,16 @@
       const one = /^program:/.test(run.target || '');
       const target = run.target === 'programs' ? `<p><strong>${t('Mise à jour des programmes')}</strong></p>`
         : one ? `<p>${t('<strong>Un programme est en cours de mise à jour</strong> : suis-le dans {link}.', { link: `<a href="#/admin/programs">${t('Programmes')}</a>` })}</p>`
+        : run.target === 'move' ? `<p>${t('<strong>Des fichiers changent de disque</strong> : suis la copie dans {link}.', { link: `<a href="#/admin/libraries/disque">${t('Changer de disque')}</a>` })}</p>`
         : /^\d/.test(run.target || '') ? `<p><strong>${t('Installation de la version {version}', { version: ui.esc(run.target) })}</strong></p>` : '';
-      body = one ? target : `${target}<p role="status" class="adm-update-progress">${ui.esc(STEPS[run.step] || t('Mise à jour en cours…'))}</p>
+      body = one || run.target === 'move' ? target : `${target}<p role="status" class="adm-update-progress">${ui.esc(STEPS[run.step] || t('Mise à jour en cours…'))}</p>
         <p class="adm-hint">${t('Kino sera indisponible quelques minutes pendant qu’il redémarre. Tu peux laisser cette page ouverte : elle suit la mise à jour.')}</p>`;
-    } else if (run.state === 'failed' && !/^program:/.test(run.target || '')) {
+    } else if (run.state === 'failed' && !ELSEWHERE.test(run.target || '')) {
       const reason = run.target === 'programs' && run.reason === 'pull' ? PROGRAMS_PULL : REASONS[run.reason] || REASONS.unknown;
       body = `<p class="form-error" role="alert">${ui.esc(reason)}</p>`;
       footer = ui.button({ label: t('Réessayer'), action: 'update-run', variant: 'primary' });
     } else {
-      const last = run.state === 'done' && run.finishedAt && !/^program:/.test(run.target || '') ? `<p class="adm-hint">${t('Dernière mise à jour : {date}.', { date: ui.esc(when(run.finishedAt)) })}</p>` : '';
+      const last = run.state === 'done' && run.finishedAt && !ELSEWHERE.test(run.target || '') ? `<p class="adm-hint">${t('Dernière mise à jour : {date}.', { date: ui.esc(when(run.finishedAt)) })}</p>` : '';
       body = s.kind === 'current'
         ? `<p>${t('Rien à installer pour l’instant.')}</p>${last}`
         : `<p>${t('Un clic suffit : Kino télécharge la nouvelle version et redémarre. Tes comptes, tes films vus, tes réglages et tes clés sont conservés.')}</p>${last}`;

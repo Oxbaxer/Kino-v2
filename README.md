@@ -433,6 +433,21 @@ Déposez simplement les nouveaux fichiers dans vos dossiers de films ou de séri
 ceux que vous avez déjà. Kino redémarre pour le voir : faites-le quand personne ne regarde un film. Au même endroit,
 **Retirer** enlève un dossier de Kino, sans toucher à vos fichiers.
 
+### Changer de disque
+
+Un nouveau disque dur, plus grand ? Kino y met tout lui-même : **Administration** › **Médiathèques** › **Changer de disque**.
+
+1. À côté du **Dossier principal de Kino** (ou d'un de vos dossiers, ou des **Téléchargements**), cliquez sur **Changer de disque**.
+2. Ouvrez le nouveau disque (`D:` par exemple), puis choisissez-le. Kino y crée un dossier du même nom : rien d'autre n'est touché.
+3. Cliquez sur **Copier**. Comptez plusieurs heures pour une grande collection. Vous pouvez fermer la page et regarder vos films pendant
+   ce temps. Laissez l'ordinateur allumé ; s'il s'éteint, revenez sur la page et cliquez sur **Reprendre**.
+4. À la fin, Kino vérifie, redémarre et utilise le nouveau disque. Vos médiathèques et ce que chacun a vu ne changent pas.
+5. Lancez un film ou deux, puis cliquez sur **Effacer l'ancienne copie** pour libérer l'ancien disque. Tant que vous ne le faites pas,
+   vos fichiers d'origine y restent.
+
+Chaque dossier peut aussi aller seul sur son disque : les films sur l'un, les séries sur l'autre. Cliquez sur **Changer de disque** à côté du
+dossier voulu. Si vous avez déjà un dossier « Film » à vous sur ce disque, Kino n'y touche pas et crée « Film (Kino) ».
+
 Un disque externe a été débranché ? Rebranchez-le, puis redémarrez l'ordinateur de Kino pour qu'il le retrouve.
 
 ### Vérifier que tout va bien
@@ -670,7 +685,7 @@ Si le VPN ne se connecte pas, il le dit et remet tout comme avant. Pour votre in
 - les fichiers arrivent d'abord dans le dossier des téléchargements, puis sont rangés automatiquement dans `Film`, ou dans
   `serie\<nom de la série>\Saison 01`… Si vous ne choisissez rien, c'est `Telechargements`, dans le dossier principal : rien n'y
   prend de place en double. Vous pouvez le mettre **sur un autre disque** (**Administration** › **Options** › **Changer le VPN ou les
-  dossiers**) : Kino y déplace ce qui est en cours, mais un titre occupe alors deux fois sa place tant qu'il est partagé ;
+  dossiers**, ou **Médiathèques** › **Changer de disque**) : Kino y copie ce qui est en cours, mais un titre occupe alors deux fois sa place tant qu'il est partagé ;
 - un téléchargement terminé reste partagé avec les autres pendant **2 jours**, puis il est arrêté et nettoyé
   automatiquement. Le film, lui, reste dans votre bibliothèque. Cette durée se change dans **Administration** ›
   **Téléchargements** (de 1 jour à sans limite).

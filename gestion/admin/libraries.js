@@ -113,7 +113,7 @@
   function listHTML(ui, libs, extras, computer) {
     const actions = ui.button({ label: t('Analyser toutes les médiathèques'), action: 'lib-scan-all', variant: 'ghost' })
       + ui.button({ label: t('Ajouter une médiathèque'), action: 'lib-add', variant: computer ? 'ghost' : 'primary' })
-      + (computer ? ui.button({ label: t('Ajouter un dossier de cet ordinateur'), action: 'lib-computer', variant: 'primary' }) : '');
+      + (computer ? ui.button({ label: t('Ajouter un dossier de cet ordinateur'), action: 'lib-computer', variant: 'primary' }) + ui.button({ label: t('Changer de disque'), action: 'lib-disk' }) : '');
     const header = ui.header({
       title: t('Médiathèques'),
       intro: t('Les dossiers où Kino va chercher tes films, séries et musiques.'),
@@ -153,6 +153,7 @@
     const id = holder ? holder.dataset.lib : '';
     const name = holder ? holder.dataset.name : '';
     if (action === 'lib-computer') return ctx.go(`${BASE}/dossier`);
+    if (action === 'lib-disk') return ctx.go(`${BASE}/disque`);
     if (action === 'lib-add') return ctx.go(`${BASE}/new`);
     if (action === 'lib-edit' && id) return ctx.go(`${BASE}/${encodeURIComponent(id)}`);
     if (action === 'lib-scan-all') return busy(btn, ui, () => scanAll(ctx));
@@ -746,6 +747,7 @@
       view.replaceChildren(root);
       if (!ctx.arg) return mountList(root, ctx);
       if (ctx.arg === 'dossier') return window.KinoAdminFolders.mount(root, ctx);
+      if (ctx.arg === 'disque') return window.KinoAdminDisk.mount(root, ctx);
       return mountForm(root, ctx, ctx.arg === 'new' ? null : ctx.arg);
     },
   });
