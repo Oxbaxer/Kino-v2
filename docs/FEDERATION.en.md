@@ -105,6 +105,8 @@ What we take from it:
 - **nginx will carry the video**, and the service will only decide whether it is allowed;
 - **sorting happens on the server**, in a local database. Loading the whole catalogue into the page, as today, would not hold at a hundred Kinos.
 
+Since version 2027.01.02.2, Kino already makes this check for its own users ([security](TECHNICAL.md#7-security)).
+
 Not tried yet: a real connection between two homes, a phone, a TV, a graphics card, and a hundred real Kinos (the measure covers their catalogue only).
 
 ## The real difficulties

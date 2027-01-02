@@ -16,6 +16,7 @@ Pour essayer la v2 avec vos films et vos comptes, sans arrêter la v1. Si vous n
 - **Les boutons d'administration agissent pour de vrai**, comme dans la v1.
 - Chacun se connecte une fois à la nouvelle adresse avec son compte habituel. Les réglages propres à l'appareil (préférences, téléchargements) repartent de zéro.
 - **À la maison seulement** : l'adresse Internet continue d'ouvrir la v1.
+- Les vidéos passent par Kino v1, qui ne vérifie pas chaque titre comme le fait l'installation complète de la v2 ([détails](TECHNIQUE.md#7-sécurité)).
 - Si Kino v1 est arrêté, la v2 s'ouvre mais ne trouve plus le serveur.
 - La v2 suit le dossier `Kino-v2` : une modification de ses pages est visible dès que la page est rechargée.
 

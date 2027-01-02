@@ -1,5 +1,5 @@
 // Kino updater: « Mettre à jour » in Administration › Mise à jour, in one click. Zero dependencies, Node 24.
-// It talks to Docker (the socket is mounted) only to start one fixed job, never with anything the page sends:
+// It talks to Docker (the socket is mounted) only to start fixed jobs, with what the page sends checked against strict formats. The update is
 // a short-lived container (kino-update-run, image docker:cli) that fetches the new Kino from GitHub, pulls the
 // newer images and starts Kino again (lib.mjs updateScript). Its progress is read back from that container,
 // so it survives this service being restarted by the update itself. Administrators only; no port is published.

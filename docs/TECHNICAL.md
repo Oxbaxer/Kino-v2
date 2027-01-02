@@ -72,7 +72,7 @@ Files in `installation/`, combined through `COMPOSE_FILE` in `.env` (Administrat
 | Port | Open to | What |
 |---|---|---|
 | 8080 | the network | The interface |
-| 8096 | the network | The server, for Jellyfin apps |
+| 8096 | the network | The server, for Jellyfin apps; never open it on your router ([why](#7-security)) |
 | 80, 443 | the Internet, if outside access is on | Caddy |
 | 8085, 9696, 7878, 8989 | this machine only | qBittorrent, Prowlarr, Radarr, Sonarr |
 
@@ -98,7 +98,7 @@ Nearly everything is set in Kino. `installation/.env` keeps what Compose needs; 
 | Variable | Default | Role |
 |---|---|---|
 | `KINO_MEDIA` | `./media` | Main folder, where downloads are filed |
-| `KINO_WEB_PORT`, `KINO_PORT` | `8080`, `8096` | Ports of the interface and the server |
+| `KINO_WEB_PORT`, `KINO_PORT` | `8080`, `8096` | Ports of the interface and the server; `127.0.0.1:8096` keeps the second one to this machine |
 | `TZ` | `Europe/Paris` | Time zone |
 | `KINO_SERVER_VERSION` | `12.4` | Jellyfin release. Kino is tested with this one |
 | `KINO_PROJECT` | `kino-v2-serveur` | Project name, prefix of the volumes |
@@ -111,7 +111,7 @@ Keys (`OMDB_API_KEY`, `MDBLIST_API_KEY`, `TMDB_API_KEY`, `KINO_API_KEY`) may be 
 ## 5. The services
 
 One folder each: `server.mjs` (HTTP), pure tested modules, `*.test.mjs`. Answers are `{ "ok": true, "data": … }` or
-`{ "ok": false, "error": "…" }`. The full list of routes is at the top of each `server.mjs`.
+`{ "ok": false, "error": "…" }`. The full list of routes is at the top of each `server.mjs` (`ratings` has none: it writes a file).
 
 | Service | What it does |
 |---|---|
@@ -144,9 +144,15 @@ One folder each: `server.mjs` (HTTP), pure tested modules, `*.test.mjs`. Answers
 - **Sign-in attempts** are limited by nginx (10 a minute per address).
 - **What goes out**: TMDb, OMDb, MDBList, GitHub, DuckDNS, the image registries, and the search sites you add; each only for its feature. Jellyfin also fetches posters and summaries.
 
-**A known limit of Jellyfin.** Its video addresses do not check the session: someone who knows a title's internal number (32 hexadecimal characters) can play it, even if
-the title is hidden from them or they have no account. The number is not shown to people without access, but treat library limits as a family setting rather than a vault.
-We measured this during the [federation trial](FEDERATION.en.md), whose design does not depend on it.
+**Videos are checked title by title.** Jellyfin alone gives a film, its sound and its subtitles to whoever knows its internal number (32 hexadecimal characters), even with no account. In Kino,
+nginx first asks Jellyfin whether the session may see that title (`/_kino_title` in `web.conf`): if not, the request is refused. Library and age limits therefore apply to the video too.
+
+What stays open:
+
+- **Port 8096** leads straight to Jellyfin, without this check. It is for Jellyfin apps, at home. **Never open it on your router.** If you do not use those apps, close it to the network:
+  in `.env`, write `KINO_PORT=127.0.0.1:8096`, then `docker compose up -d`.
+- **Posters** and photos can be read without an account by whoever knows the title's number: Jellyfin is made that way.
+- A playback already started in one piece goes on until its current connection ends, even if access is removed meanwhile. The next request is refused.
 
 ## 8. Playback
 
@@ -180,7 +186,7 @@ Back up before updating: Administration › Backup, and keep a copy on another d
 `compose.remote.yaml` adds Caddy (Let's Encrypt certificate) and DuckDNS. Forward TCP 80 and 443 to the machine. Visitors coming this way are marked as
 outside, so the outside speed limit applies.
 
-To use your own reverse proxy instead, send it to port 8080 with WebSocket support and no buffering, and pass `X-Forwarded-For`. nginx trusts that header only from
+To use your own reverse proxy instead, send it to port 8080, never to 8096, with WebSocket support and no buffering, and pass `X-Forwarded-For`. nginx trusts that header only from
 `172.16.0.0/12` (`set_real_ip_from` in `web.conf`): adapt it if your proxy is elsewhere. HTTPS is required by browsers for casting, installing Kino as an app and keeping films offline.
 
 ## 12. Development

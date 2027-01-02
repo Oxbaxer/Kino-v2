@@ -19,6 +19,7 @@
 // Administrators only:
 //   GET  /requests/:id/sources[?season=N][&force=1]   ranked sources (a series: one season at a time); a series
 //                                     already all on disk answers { allOnDisk: true } without searching, unless force
+//   GET  /requests/:id/packs[?refresh=1]  releases holding several seasons at once
 //   POST /requests/:id/approve        { picks: [{ guid, indexerId, season }] } → monitors, grabs, searches the rest
 //   POST /requests/:id/refuse         { reason }
 //   POST /requests/:id/close          a series already all on disk: available, nothing downloaded

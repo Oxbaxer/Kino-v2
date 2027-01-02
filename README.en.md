@@ -799,6 +799,9 @@ install on their side. The connection is **encrypted** (the small padlock 🔒 i
 > Kino can then be reached from the Internet: **each account must have a strong password** (at least 12
 > characters, different from your other passwords), above all yours (the administrator). The download
 > programs can still be reached **only** from Kino's computer.
+>
+> Each person can only play films from the libraries you have opened to them. In your Internet box, open only the two
+> doors given below (80 and 443), **never 8096**: it leads to the server without this check.
 
 It takes 4 things, done only once: a fixed address for the computer in your Internet box, a free web
 address (DuckDNS), turning it on in Kino, and opening two “doors” in your box.

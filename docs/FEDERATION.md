@@ -105,6 +105,8 @@ Ce que l'on en retient :
 - **nginx transportera la vidéo**, et le service décidera seulement si elle est permise ;
 - **le tri se fait sur le serveur**, dans une base locale. Charger tout le catalogue dans la page, comme aujourd'hui, ne tiendrait pas à cent Kino.
 
+Depuis la version 2027.01.02.2, Kino fait déjà cette vérification pour ses propres utilisateurs ([sécurité](TECHNIQUE.md#7-sécurité)).
+
 Pas encore essayé : une vraie connexion entre deux maisons, un téléphone, une télé, une carte graphique, et cent vrais Kino (la mesure porte sur leur catalogue seul).
 
 ## Les vraies difficultés

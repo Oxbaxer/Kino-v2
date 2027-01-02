@@ -72,7 +72,7 @@ Les fichiers sont dans `installation/`, réunis par `COMPOSE_FILE` dans `.env` (
 | Port | Ouvert à | Quoi |
 |---|---|---|
 | 8080 | le réseau | L'interface |
-| 8096 | le réseau | Le serveur, pour les applications Jellyfin |
+| 8096 | le réseau | Le serveur, pour les applications Jellyfin ; ne l'ouvrez jamais sur votre box ([pourquoi](#7-sécurité)) |
 | 80, 443 | Internet, si l'accès extérieur est activé | Caddy |
 | 8085, 9696, 7878, 8989 | cette machine seulement | qBittorrent, Prowlarr, Radarr, Sonarr |
 
@@ -98,7 +98,7 @@ Presque tout se règle dans Kino. `installation/.env` garde ce dont Compose a be
 | Variable | Par défaut | Rôle |
 |---|---|---|
 | `KINO_MEDIA` | `./media` | Dossier principal, où sont rangés les téléchargements |
-| `KINO_WEB_PORT`, `KINO_PORT` | `8080`, `8096` | Ports de l'interface et du serveur |
+| `KINO_WEB_PORT`, `KINO_PORT` | `8080`, `8096` | Ports de l'interface et du serveur ; `127.0.0.1:8096` garde le second pour cette machine |
 | `TZ` | `Europe/Paris` | Fuseau horaire |
 | `KINO_SERVER_VERSION` | `12.4` | Version de Jellyfin. Kino est testé avec celle-ci |
 | `KINO_PROJECT` | `kino-v2-serveur` | Nom du projet, préfixe des volumes |
@@ -111,7 +111,7 @@ Les clés (`OMDB_API_KEY`, `MDBLIST_API_KEY`, `TMDB_API_KEY`, `KINO_API_KEY`) pe
 ## 5. Les services
 
 Un dossier chacun : `server.mjs` (HTTP), des modules purs et testés, `*.test.mjs`. Les réponses sont `{ "ok": true, "data": … }` ou
-`{ "ok": false, "error": "…" }`. La liste complète des adresses est en tête de chaque `server.mjs`.
+`{ "ok": false, "error": "…" }`. La liste complète des adresses est en tête de chaque `server.mjs` (`ratings` n'en a pas : il écrit un fichier).
 
 | Service | Ce qu'il fait |
 |---|---|
@@ -144,9 +144,15 @@ Un dossier chacun : `server.mjs` (HTTP), des modules purs et testés, `*.test.mj
 - **Les essais de connexion** sont limités par nginx (10 par minute et par adresse).
 - **Ce qui sort** : TMDb, OMDb, MDBList, GitHub, DuckDNS, les dépôts d'images, et les sites de recherche que vous ajoutez ; chacun pour sa seule fonction. Jellyfin va aussi chercher affiches et résumés.
 
-**Une limite connue de Jellyfin.** Ses adresses de vidéo ne vérifient pas la session : qui connaît le numéro interne d'un titre (32 caractères hexadécimaux) peut le lire, même si
-ce titre lui est caché ou s'il n'a pas de compte. Ce numéro n'est pas montré aux personnes sans accès, mais voyez les limites par médiathèque comme un réglage familial, pas comme un coffre-fort.
-Nous l'avons mesuré pendant l'[essai de la fédération](FEDERATION.md), dont la conception n'en dépend pas.
+**Les vidéos sont vérifiées titre par titre.** Jellyfin seul donne un film, son son et ses sous-titres à qui connaît son numéro interne (32 caractères hexadécimaux), même sans compte. Dans Kino,
+nginx demande d'abord à Jellyfin si la session peut voir ce titre (`/_kino_title` dans `web.conf`) : sinon, la demande est refusée. Les limites par médiathèque et par âge s'appliquent donc aussi à la vidéo.
+
+Ce qui reste ouvert :
+
+- **Le port 8096** mène directement à Jellyfin, sans cette vérification. Il sert aux applications Jellyfin, à la maison. **Ne l'ouvrez jamais sur votre box.** Sans ces applications, fermez-le au réseau :
+  dans `.env`, écrivez `KINO_PORT=127.0.0.1:8096`, puis `docker compose up -d`.
+- **Les affiches** et photos se lisent sans compte quand on connaît le numéro du titre : Jellyfin est fait ainsi.
+- Une lecture déjà commencée d'un seul tenant va au bout de la connexion en cours, même si l'accès est retiré entre-temps. La demande suivante est refusée.
 
 ## 8. Lecture
 
@@ -180,7 +186,7 @@ Sauvegardez avant de mettre à jour : Administration › Sauvegarde, avec une co
 `compose.remote.yaml` ajoute Caddy (certificat Let's Encrypt) et DuckDNS. Redirigez les ports TCP 80 et 443 vers la machine. Les visiteurs arrivés par là sont signalés comme
 extérieurs, et la limite de débit prévue pour eux s'applique.
 
-Pour utiliser votre propre proxy, envoyez-le vers le port 8080 avec les WebSockets et sans mise en tampon, et transmettez `X-Forwarded-For`. nginx ne croit cet en-tête que depuis
+Pour utiliser votre propre proxy, envoyez-le vers le port 8080, jamais vers le 8096, avec les WebSockets et sans mise en tampon, et transmettez `X-Forwarded-For`. nginx ne croit cet en-tête que depuis
 `172.16.0.0/12` (`set_real_ip_from` dans `web.conf`) : adaptez-le si votre proxy est ailleurs. Les navigateurs exigent HTTPS pour diffuser, installer Kino comme application et garder des films hors connexion.
 
 ## 12. Développement

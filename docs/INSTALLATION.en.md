@@ -16,6 +16,7 @@ To try v2 with your films and accounts, without stopping v1. If you do not have 
 - **Administration buttons act for real**, as in v1.
 - Everyone signs in once at the new address with their usual account. Settings kept on the device (preferences, downloads) start from scratch.
 - **At home only**: the Internet address still opens v1.
+- Videos go through Kino v1, which does not check each title as the complete v2 installation does ([details](TECHNICAL.md#7-security)).
 - If Kino v1 is stopped, v2 opens but no longer finds the server.
 - v2 follows the `Kino-v2` folder: a change to its pages shows as soon as the page is reloaded.
 

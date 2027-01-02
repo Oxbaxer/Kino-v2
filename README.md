@@ -799,6 +799,9 @@ installer de leur côté. La connexion est **chiffrée** (le petit cadenas 🔒 
 > Kino devient joignable depuis Internet : **chaque compte doit avoir un mot de passe solide** (au moins 12
 > caractères, différent de vos autres mots de passe), surtout le vôtre (l'administrateur). Les programmes de
 > téléchargement, eux, restent accessibles **uniquement** depuis l'ordinateur de Kino.
+>
+> Chaque personne ne peut lire que les films des médiathèques que vous lui avez ouvertes. Dans votre box, n'ouvrez
+> que les deux portes indiquées plus bas (80 et 443), **jamais la 8096** : elle mène au serveur sans cette vérification.
 
 Cela demande 4 choses, à faire une seule fois : une adresse fixe pour l'ordinateur dans votre box, une adresse web
 gratuite (DuckDNS), son activation dans Kino, et l'ouverture de deux « portes » dans votre box.
