@@ -35,7 +35,8 @@ Read it in order and do the steps one after the other. Don't skip anything.
 11. [Everyday life](#everyday-life) (turn on, turn off, add films, back up, update)
 12. [Options](#options) (IMDb ratings, graphics card, film requests,
     [Android and Android TV app (APK)](#the-android-and-android-tv-app-apk),
-    [access from outside](#access-from-outside-family-and-friends))
+    [access from outside](#access-from-outside-family-and-friends),
+    [federation](#link-your-kino-to-others-federation))
 13. [If something goes wrong](#if-something-goes-wrong)
 14. [The Kino project](#the-kino-project)
 
@@ -942,6 +943,49 @@ password by two different means.
 To cut access for **one** person: **Administration** › **Users**, disable or delete
 their account.
 
+### Link your Kino to others (federation)
+
+Does someone you know have a Kino too? Link them. Everyone keeps their own server, accounts and rules, and chooses
+what to show. A group of linked Kinos is called a **federation**.
+
+> **For now**, Kinos link up and everyone chooses what they will share. **Seeing and playing other people's titles will come in
+> a later version.**
+
+**What you need:** the “Kino” key saved in **Administration** › **Keys and services**. To **create** a federation, and later
+to lend your films, you also need [access from outside](#access-from-outside-family-and-friends). To **join**, you don't.
+
+**Getting started**
+
+1. In Kino: **Administration** › **Federation** › **Turn on federation**. It takes a minute.
+2. Give your Kino a name, for example “Camille's place”. The others will see it: avoid your surname.
+
+**You received a link**
+
+1. **Join with a link**: paste it, then **View**. Kino shows the federation's name and who created it.
+2. Tick the libraries to share, or none, then **Join**. If the button says **Ask to join**, wait to be accepted.
+
+**You create the federation**
+
+1. **Create a federation**: give it a name and tick what you share.
+2. Under **Invite**, choose **Link for one Kino**, then **Copy the link** and send it to the person. They join right away.
+   With **Link for several**, you accept each Kino one by one. A link works for 7 days.
+
+**Staying in control**
+
+| To… | Click |
+|---|---|
+| Stop sharing anything, right away | **Stop right away** |
+| No longer answer a Kino, in all your federations | **Block** |
+| Remove a Kino (if you created the federation) | **Exclude** |
+| Leave | **Leave the federation** |
+| Stop everything | **Turn off**, at the bottom of the Federation page |
+
+Members see your Kino's name and address, never who uses it. In doubt about someone? Compare over the phone the **signature**
+shown on your two pages.
+
+⚠️ **Only share what you have the right to show.** Lending protected films to other households mostly needs the consent of
+their rights holders. [More about federation](docs/FEDERATION.en.md).
+
 ---
 
 ## If something goes wrong
@@ -961,6 +1005,7 @@ their account.
 | Another screen in the house cannot reach Kino | Check the address (`ipconfig`, IPv4 Address line), the **`:8080`** at the end, and that both devices are on the same box. Check too that you clicked **Allow** in the firewall window. |
 | Kino does not open from outside | Do test in 4G/5G, with Wi-Fi off. Check the two forwardings (80 and 443) in the box, and that the computer's IPv4 address has not changed (`ipconfig`). Shared address: see the “CGNAT” box. In PowerShell, `docker logs kino-caddy` and `docker logs kino-duckdns` give clues (`KO` on the DuckDNS side = token or name badly copied). |
 | The browser talks about a certificate or an “insecure” connection | Wait a few minutes after starting. If it lasts, the box is not yet sending ports 80 and 443 to Kino's computer. |
+| Federation: “This Kino isn't responding” | The other Kino is off, or its access from outside does not work. Ask that person to open their own `https://…` address in 4G/5G. Check too that the whole link was copied. |
 | A film cannot be kept on the device | Open Kino with its `https://…` address (not `http://192.168…`): browsers keep films only with it. Check too that the feature is not turned off (**Administration** › **Features**) and that the person has the **Download** right (**Administration** › **Users**). |
 | A download stopped (“interrupted”) | Kino was closed or the device went to sleep. In **My list** › **Downloaded**, start it again and keep Kino open until the end. |
 | `docker compose up -d` stops on **dependency failed to start: container kino-vpn is unhealthy** | The VPN sometimes takes a minute to connect, and Docker did not wait. Wait a minute, then run `docker compose up -d` again: the services that stayed off start. |

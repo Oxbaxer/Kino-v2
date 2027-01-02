@@ -8,6 +8,7 @@
 | Essayer la v2 à côté de la v1 · Try v2 beside v1 | [Installer à côté](INSTALLATION.md) | [Install beside](INSTALLATION.en.md) |
 | Ce qui vient · What comes next | [Feuille de route](PLAN.md) | [Roadmap](PLAN.en.md) |
 | Relier plusieurs Kino · Linking several Kinos | [Fédération](FEDERATION.md) | [Federation](FEDERATION.en.md) |
+| Le langage de la fédération, pour les développeurs · The federation's language, for developers | [Protocole](FEDERATION-PROTOCOL.md) | [Protocol](FEDERATION-PROTOCOL.en.md) |
 | L'application Android et télé · The Android and TV app | [Application](../android-tv/README.fr.md) | [App](../android-tv/README.md) |
 | Le laboratoire de test · The test laboratory | [Laboratoire](../docker/README.md) | [Laboratory](../docker/README.en.md) |
 

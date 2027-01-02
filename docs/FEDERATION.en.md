@@ -2,7 +2,8 @@
 
 🇫🇷 [En français](FEDERATION.md)
 
-**As of 2 January 2027:** the technical trial (stage 0) is done and conclusive. Nothing is in Kino yet.
+**As of 2 January 2027:** Kinos can **link up** (stage 1): Administration › Federation. Everyone chooses what they share, and can stop, block or leave. Seeing and playing other people's titles is **not possible yet**:
+those are stages 2 and 3. Step by step: [the guide](../README.en.md#link-your-kino-to-others-federation). The language, for developers: [how Kinos talk to each other](FEDERATION-PROTOCOL.en.md).
 
 ## The idea
 
@@ -123,7 +124,7 @@ Not tried yet: a real connection between two homes, a phone, a TV, a graphics ca
 | Stage | Contents | Done when | State |
 |---|---|---|---|
 | **0. The trial** | Two Kinos, a door, a relay, measures | We know whether the idea holds | **Done** |
-| **1. Link** | Each Kino's signature, a link to join, the list of members, an Administration › Federation page, the door, cutting and blocking. Public description of the language | An unshared title is refused, cutting works at once, security review done | |
+| **1. Link** | Each Kino's signature, a link to join, the list of members, an Administration › Federation page, the door, cutting and blocking. Public description of the language | An unshared title is refused, cutting works at once, security review done | **Done** |
 | **2. See** | Local database, partial updates, “At Sam's”, “Only mine” filter, age limits | 100 simulated Kinos, without slowing the home page | |
 | **3. Watch** | Playback through nginx, resume and watched marks kept at home, limits on films and speed, web, Android and TV | A film started on the phone resumes on the TV | |
 | **4. Merge** | One entry per film, series episode by episode, choice of source, different season layouts | The table above works | |

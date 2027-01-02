@@ -1,5 +1,5 @@
 // Kino updater, the optional parts of Kino turned on and off from Administration › Options (no .env to edit): requests and
-// downloads (with their VPN and main folder), the address on the Internet, the NVIDIA card, the Intel chip. Checks what the page sends, and
+// downloads (with their VPN and main folder), the address on the Internet, the NVIDIA card, the Intel chip, the links with other Kinos. Checks what the page sends, and
 // writes the job that applies it. Keys travel in a file put into the job's container, erased by the job: never in its
 // settings, its log or an answer to the page.
 import { FOLDERS_FILE, WITH_FOLDERS, composeOf, filesLine } from "./folders.mjs";
@@ -12,8 +12,9 @@ export const OPTIONS = {
   remote: { file: "compose.remote.yaml", services: ["caddy", "duckdns"] },
   nvidia: { file: "compose.nvidia.yaml", services: [] },
   intel: { file: "compose.intel.yaml", services: [] },
+  federation: { file: "compose.federation.yaml", services: ["kino-federation"] },
 };
-export const OPTION_TARGET = /^option:(?:downloads|remote|nvidia|intel)$/;
+export const OPTION_TARGET = /^option:(?:downloads|remote|nvidia|intel|federation)$/;
 const SETTINGS = "kino-settings";   // in the job's /tmp
 
 // The VPN providers offered, as gluetun names them, and what each needs (« address »: the WireGuard address it gives).
@@ -122,6 +123,7 @@ export function optionsOf(found) {
     },
     remote: { on: Boolean(found.caddy), name: env(found.duckdns, "SUBDOMAINS"), state: stateOf(found.caddy) },
     nvidia: { on: (found.kino?.HostConfig?.DeviceRequests || []).some((d) => d.Driver === "nvidia" || (d.Capabilities || []).flat().includes("gpu")) || found.kino?.HostConfig?.Runtime === "nvidia" },
+    federation: { on: Boolean(found["kino-federation"]), state: stateOf(found["kino-federation"]) },
     intel: { on: (found.kino?.HostConfig?.Devices || []).some((d) => String(d.PathOnHost).startsWith("/dev/dri")) },
   };
 }
@@ -196,6 +198,8 @@ if [ "$KINO_TURN" = on ] && [ -n "$KINO_ADDS" ]; then
   step pull
   docker compose pull -q --policy missing $KINO_ADDS || { restore; fail pull; }
 fi
+# It knows this Kino's address on the Internet: started again when that changes, if it is used.
+linked=$(docker compose config --services 2>/dev/null | grep -x kino-federation)
 case "$KINO_OPTION:$KINO_TURN" in
   downloads:on)
     step vpn
@@ -218,11 +222,12 @@ case "$KINO_OPTION:$KINO_TURN" in
     up --force-recreate qbittorrent || undo start $server $back ;;
   remote:on)
     step start
-    up caddy duckdns kino-keys > /tmp/up.log 2>&1 || {
+    up caddy duckdns kino-keys $linked > /tmp/up.log 2>&1 || {
       why=start; grep -q -i -E 'port is already allocated|address already in use|ports are not available' /tmp/up.log && why=ports
-      if [ "$KINO_WAS" = on ]; then undo $why caddy duckdns kino-keys; else undo $why kino-keys; fi
+      if [ "$KINO_WAS" = on ]; then undo $why caddy duckdns kino-keys $linked; else undo $why kino-keys $linked; fi
     } ;;
-  remote:off) step start; up kino-keys || fail start ;;
+  remote:off) step start; up kino-keys $linked || fail start ;;
+  federation:on) step start; up kino-federation || undo start ;;
   nvidia:*) step start; up kino || undo gpu kino ;;
   intel:*) step start; up kino || undo start kino ;;
 esac

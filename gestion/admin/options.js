@@ -510,6 +510,6 @@
     await refresh();
   }
 
-  root.KinoAdminOptions = { ...pure, off };
+  root.KinoAdminOptions = { ...pure, off, call, UNDONE };
   root.KinoAdmin.register({ id: 'options', group: 'Serveur', label: t('Options'), order: 16, icon: ICON, render });
 })(typeof window !== 'undefined' ? window : globalThis);

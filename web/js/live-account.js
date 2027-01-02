@@ -16,6 +16,7 @@
         image:u.PrimaryImageTag&&u.Id?'/server/UserImage?userId='+encodeURIComponent(u.Id)+'&maxWidth=256&tag='+encodeURIComponent(u.PrimaryImageTag):''}));
   }
   function entry(hash,active){
+    if(/^#\/federation(?:\/|$)/.test(hash))return 'link';
     if(/^#\/invitation(?:\/|$)/.test(hash))return active?'occupied':'invite';
     if(hash==='#/connexion'||hash==='#/connect')return active?'switch':'login';
     return active?'app':'login';
@@ -83,6 +84,15 @@
     };
     const home=link('#/',tr('Retour à l’accueil'));
     const login=link('#/connexion',tr('Se connecter'));
+    if(mode==='link'){
+      paint(tr('Un lien entre deux Kino'),tr('Ce lien relie des Kino entre eux. Copie-le en entier, ouvre ton propre Kino, puis colle-le dans Administration › Fédération › Rejoindre avec un lien.'),
+        '<div class="account-actions"><button type="button" class="btn glass glass--prime" data-focus data-copy-link>'+tr('Copier le lien')+'</button>'+home+'</div><p role="status"></p>');
+      view.querySelector('[data-copy-link]').onclick=async()=>{
+        const said=view.querySelector('[role=status]');
+        try{await navigator.clipboard.writeText(location.href);said.textContent=tr('Lien copié.');}catch{said.textContent=tr('Copie l’adresse affichée en haut du navigateur.');}
+      };
+      return;
+    }
     if(mode==='occupied'||mode==='switch'){
       const occupied=mode==='occupied';
       paint(occupied?tr('Invitation reçue'):tr('Changer de profil'),occupied?

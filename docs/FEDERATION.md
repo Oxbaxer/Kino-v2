@@ -2,7 +2,8 @@
 
 🇬🇧 [In English](FEDERATION.en.md)
 
-**État au 2 janvier 2027 :** l'essai technique (lot 0) est fait et concluant. Rien n'est encore dans Kino.
+**État au 2 janvier 2027 :** les Kino peuvent **se relier** (lot 1) : Administration › Fédération. Chacun choisit ce qu'il partage, peut couper, bloquer ou partir. Voir et lire les titres des autres n'est **pas encore possible** :
+ce sont les lots 2 et 3. Pas à pas : [le guide](../README.md#relier-votre-kino-à-dautres-la-fédération). Le langage, pour les développeurs : [comment les Kino se parlent](FEDERATION-PROTOCOL.md).
 
 ## L'idée
 
@@ -123,7 +124,7 @@ Pas encore essayé : une vraie connexion entre deux maisons, un téléphone, une
 | Lot | Contenu | Fini quand | État |
 |---|---|---|---|
 | **0. L'essai** | Deux Kino, une porte, un relais, des mesures | On sait si l'idée tient | **Fait** |
-| **1. Se relier** | Signature de chaque Kino, lien pour rejoindre, liste des membres, page Administration › Fédération, porte d'entrée, couper et bloquer. Description publique du langage | Un titre non partagé est refusé, couper agit aussitôt, relecture de sécurité faite | |
+| **1. Se relier** | Signature de chaque Kino, lien pour rejoindre, liste des membres, page Administration › Fédération, porte d'entrée, couper et bloquer. Description publique du langage | Un titre non partagé est refusé, couper agit aussitôt, relecture de sécurité faite | **Fait** |
 | **2. Voir** | Base locale, mises à jour partielles, « Chez Sam », filtre « Chez moi seulement », limites d'âge | 100 Kino simulés, sans ralentir l'accueil | |
 | **3. Regarder** | Lecture par nginx, reprise et « vus » chez soi, limites de lectures et de débit, web, Android et télé | Un film commencé sur le téléphone se reprend sur la télé | |
 | **4. Réunir** | Un seul exemplaire par film, séries épisode par épisode, choix de la source, découpages différents | Le tableau ci-dessus marche | |

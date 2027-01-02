@@ -35,7 +35,8 @@ Lisez-la dans l'ordre et faites chaque étape l'une après l'autre. Ne sautez ri
 11. [La vie de tous les jours](#la-vie-de-tous-les-jours) (allumer, éteindre, ajouter des films, sauvegarder, mettre à jour)
 12. [Options](#options) (notes IMDb, carte graphique, demandes de films,
     [application Android et Android TV (APK)](#lapplication-android-et-android-tv-apk),
-    [accès depuis l'extérieur](#accès-depuis-lextérieur-famille-et-amis))
+    [accès depuis l'extérieur](#accès-depuis-lextérieur-famille-et-amis),
+    [fédération](#relier-votre-kino-à-dautres-la-fédération))
 13. [En cas de problème](#en-cas-de-problème)
 14. [Le projet Kino](#le-projet-kino)
 
@@ -942,6 +943,49 @@ passe par deux moyens différents.
 Pour couper l'accès d'**une seule** personne : **Administration** › **Utilisateurs**, désactivez ou supprimez
 son compte.
 
+### Relier votre Kino à d'autres (la fédération)
+
+Une personne que vous connaissez a aussi un Kino ? Reliez-les. Chacun garde son serveur, ses comptes et ses règles, et choisit
+ce qu'il montre. Un groupe de Kino reliés s'appelle une **fédération**.
+
+> **Pour l'instant**, les Kino se relient et chacun choisit ce qu'il partagera. **Voir et lire les titres des autres viendra dans
+> une prochaine version.**
+
+**Ce qu'il faut :** la clé « Kino » enregistrée dans **Administration** › **Clés et services**. Pour **créer** une fédération, et plus tard
+pour prêter vos films, il faut aussi [l'accès depuis l'extérieur](#accès-depuis-lextérieur-famille-et-amis). Pour **rejoindre**, non.
+
+**Commencer**
+
+1. Dans Kino : **Administration** › **Fédération** › **Activer la fédération**. Cela prend une minute.
+2. Donnez un nom à votre Kino, par exemple « Chez Camille ». Les autres le verront : évitez votre nom de famille.
+
+**Vous avez reçu un lien**
+
+1. **Rejoindre avec un lien** : collez-le, puis **Voir**. Kino montre le nom de la fédération et qui l'a créée.
+2. Cochez les médiathèques à partager, ou aucune, puis **Rejoindre**. Si le bouton dit **Demander à entrer**, attendez d'être accepté.
+
+**Vous créez la fédération**
+
+1. **Créer une fédération** : donnez-lui un nom et cochez ce que vous partagez.
+2. Dans **Inviter**, choisissez **Lien pour un seul Kino**, puis **Copier le lien** et envoyez-le à la personne. Elle entre tout de suite.
+   Avec **Lien pour plusieurs**, vous acceptez chaque Kino un par un. Un lien marche 7 jours.
+
+**Garder la main**
+
+| Pour… | Cliquez sur |
+|---|---|
+| Ne plus rien partager, tout de suite | **Couper tout de suite** |
+| Ne plus répondre à un Kino, dans toutes vos fédérations | **Bloquer** |
+| Faire sortir un Kino (si vous avez créé la fédération) | **Exclure** |
+| Partir | **Quitter la fédération** |
+| Tout arrêter | **Désactiver**, en bas de la page Fédération |
+
+Les membres voient le nom et l'adresse de votre Kino, jamais qui l'utilise. Un doute sur une personne ? Comparez au téléphone la **signature**
+affichée sur vos deux pages.
+
+⚠️ **Ne partagez que ce que vous avez le droit de montrer.** Prêter des films protégés à d'autres foyers demande le plus souvent l'accord de
+leurs ayants droit. [En savoir plus sur la fédération](docs/FEDERATION.md).
+
 ---
 
 ## En cas de problème
@@ -961,6 +1005,7 @@ son compte.
 | Un autre écran de la maison n'accède pas à Kino | Vérifiez l'adresse (`ipconfig`, ligne Adresse IPv4), le **`:8080`** à la fin, et que les deux appareils sont sur la même box. Vérifiez aussi que vous avez cliqué sur **Autoriser** dans la fenêtre du pare-feu. |
 | Kino ne s'ouvre pas depuis l'extérieur | Testez bien en 4G/5G, Wi-Fi coupé. Vérifiez les deux redirections (80 et 443) dans la box, et que l'adresse IPv4 de l'ordinateur n'a pas changé (`ipconfig`). Abonnés Free : voir l'encadré « adresse IP fixe V4 full-stack ». Dans PowerShell, `docker logs kino-caddy` et `docker logs kino-duckdns` donnent des indices (`KO` côté DuckDNS = jeton ou nom mal recopié). |
 | Le navigateur parle d'un certificat ou d'une connexion « non sécurisée » | Attendez quelques minutes après le démarrage. Si ça dure, c'est que la box n'envoie pas encore les ports 80 et 443 à l'ordinateur de Kino. |
+| Fédération : « Ce Kino ne répond pas » | L'autre Kino est éteint, ou son accès depuis l'extérieur ne marche pas. Demandez à cette personne d'ouvrir sa propre adresse `https://…` en 4G/5G. Vérifiez aussi que le lien a été copié en entier. |
 | Impossible de garder un film sur l'appareil | Ouvrez Kino avec son adresse `https://…` (pas `http://192.168…`) : les navigateurs ne gardent des films qu'avec elle. Vérifiez aussi que la fonction n'est pas coupée (**Administration** › **Fonctionnalités**) et que la personne a le droit **Télécharger** (**Administration** › **Utilisateurs**). |
 | Un téléchargement s'est arrêté (« interrompu ») | Kino a été fermé ou l'appareil s'est mis en veille. Dans **Ma liste** › **Téléchargés**, relancez-le et gardez Kino ouvert jusqu'à la fin. |
 | `docker compose up -d` s'arrête sur **dependency failed to start: container kino-vpn is unhealthy** | Le VPN met parfois une minute à se connecter, et Docker n'a pas attendu. Patientez une minute, puis relancez `docker compose up -d` : les services restés éteints démarrent. |

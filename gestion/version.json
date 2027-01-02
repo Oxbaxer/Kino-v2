@@ -1,6 +1,13 @@
 {
-  "version": "2027.01.02.2",
+  "version": "2027.01.02.3",
   "history": [
+    {
+      "version": "2027.01.02.3",
+      "items": [
+        "Fédération : relie ton Kino à ceux de personnes que tu connais, avec un simple lien (Administration › Fédération). Chacun choisit les médiathèques qu'il partage, et peut couper, bloquer ou partir à tout moment. Rien n'est activé ni partagé sans toi.",
+        "Pour l'instant, les Kino se relient seulement : voir et lire les titres des autres viendra dans une prochaine version."
+      ]
+    },
     {
       "version": "2027.01.02.2",
       "items": [

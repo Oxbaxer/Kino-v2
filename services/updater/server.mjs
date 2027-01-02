@@ -23,8 +23,8 @@
 //   POST /move/clean (admin) { path } erases an old folder
 //   DELETE /folders/:name (admin) takes one back. What may be given: folders.mjs
 //   PUT  /backup-copy (admin) { path } copies every backup in that folder of this computer too; null: no more (copies.mjs)
-//   GET  /options (admin) the optional parts of Kino, on or off, and Kino's main folder: { media, downloads, remote, nvidia, intel, run }
-//   POST /options/(downloads|remote|nvidia|intel) (admin) { on, vpn?, media?, name?, token? } turns one on or off (options.mjs)
+//   GET  /options (admin) the optional parts of Kino, on or off, and Kino's main folder: { media, downloads, remote, nvidia, intel, federation, run }
+//   POST /options/(downloads|remote|nvidia|intel|federation) (admin) { on, vpn?, media?, name?, token? } turns one on or off (options.mjs)
 import { hostname } from "node:os";
 import { createServer, request } from "node:http";
 import { existsSync, readFileSync } from "node:fs";

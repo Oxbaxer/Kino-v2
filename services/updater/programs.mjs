@@ -32,7 +32,7 @@ export const PROGRAM_DEFS = [
   { key: "duckdns", label: "DuckDNS", what: "Garde ton adresse à distance à jour.", containers: ["kino-duckdns"], data: null },
   { key: "nginx", label: "nginx", what: "Sert les pages de Kino.", containers: ["kino-web"], data: null },
   { key: "node", label: "Node.js", what: "Fait tourner les services de Kino (demandes, clés, sauvegardes…).",
-    containers: ["kino-ratings", "kino-keys", "kino-backup", "kino-cleanup", "kino-requests", "kino-updater"], data: null },
+    containers: ["kino-ratings", "kino-keys", "kino-backup", "kino-cleanup", "kino-requests", "kino-federation", "kino-updater"], data: null },
 ];
 const DEFS = new Map(PROGRAM_DEFS.map((d) => [d.key, d]));
 export const isProgram = (key) => DEFS.has(key);

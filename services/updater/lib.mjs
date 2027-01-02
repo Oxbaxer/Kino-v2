@@ -5,7 +5,7 @@
 export const REPO = "https://github.com/Oxbaxer/Kino-v2";
 export const RUN_NAME = "kino-update-run";
 // Kino's own services, whose code comes from the Kino folder: restarted so they run the new code.
-export const CODE_SERVICES = ["kino-web", "kino-ratings", "kino-keys", "kino-backup", "kino-cleanup", "kino-requests", "kino-updater"];
+export const CODE_SERVICES = ["kino-web", "kino-ratings", "kino-keys", "kino-backup", "kino-cleanup", "kino-requests", "kino-federation", "kino-updater"];
 import { FOLDERS, WITH_FOLDERS } from "./folders.mjs";
 import { chipOf } from "./chip.mjs";
 import { OPTION_TARGET } from "./options.mjs";

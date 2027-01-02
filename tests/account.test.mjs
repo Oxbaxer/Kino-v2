@@ -24,6 +24,7 @@ test('account activation is not repeated if subsequent sign-in fails',async()=>{
 test('a signed-in invitation never replaces the active account',()=>{
   assert.equal(entry('#/invitation/example',true),'occupied');
   assert.equal(entry('#/invitation/example',false),'invite');
+  assert.deepEqual([true,false].map(on=>entry('#/federation/abc',on)),['link','link']);
   assert.equal(entry('#/serveur',false),'login');
   assert.equal(entry('#/serveur',true),'app');
 });

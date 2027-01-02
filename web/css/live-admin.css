@@ -120,7 +120,7 @@
 .studio .adm-steps {margin:0 0 14px;padding-left:1.4em;display:grid;gap:6px;line-height:1.5}
 .adm-options .adm-computer-folders li {align-items:baseline}
 .adm-options .adm-computer-folders li strong {min-width:11em}
-.adm-options,.adm-options form {display:grid;gap:20px}
+:is(.adm-options,.adm-federation),:is(.adm-options,.adm-federation) form {display:grid;gap:20px}
 .adm-options .adm-card-body > .adm-btn {justify-self:start;width:auto}
 
 /* Demandes à valider: each request apart, its choices in readable blocks (requests.js) */

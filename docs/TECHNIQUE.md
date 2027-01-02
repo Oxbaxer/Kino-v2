@@ -53,6 +53,7 @@ Si Kino v1 tourne sur la même machine, les noms de conteneurs et les ports sont
    │ /cleanup-api/  kino-cleanup:8093 │
    │ /update-api/   kino-updater:8094 │
    │ /requests-api/ kino-requests:8090│ (en option)
+   │ /federation-api/ kino-federation:8095, /federation/v1 :8097 (en option)
    └──────────────────────────────────┘
    kino-requests ─▶ TMDb · Radarr · Sonarr ─▶ Prowlarr ─▶ qBittorrent ─ gluetun (VPN)
 ```
@@ -68,6 +69,7 @@ Les fichiers sont dans `installation/`, réunis par `COMPOSE_FILE` dans `.env` (
 | `compose.remote.yaml` | `kino-caddy`, `kino-duckdns` |
 | `compose.nvidia.yaml` | La carte NVIDIA pour le serveur |
 | `compose.intel.yaml` | La puce Intel (Quick Sync) pour le serveur ; Linux et NAS seulement |
+| `compose.federation.yaml` | `kino-federation` (Administration › Fédération l'active) |
 
 | Port | Ouvert à | Quoi |
 |---|---|---|
@@ -85,6 +87,7 @@ Les services de Kino ne publient aucun port : on les atteint par `kino-web`.
 | Journal, listes de chacun | les préférences d'affichage du serveur, donc `kino-config` |
 | Clés enregistrées dans Kino, invitations | volume `kino-keys` |
 | Demandes et leurs réglages | volume `kino-requests` |
+| Signature de ce Kino, fédérations et membres | volume `kino-federation` ; perdu, il faut rejoindre de nouveau |
 | Notes ; calendrier des sauvegardes | volumes `kino-ratings`, `kino-backup` |
 | Préférences de cet appareil | le stockage local du navigateur |
 
@@ -104,6 +107,7 @@ Presque tout se règle dans Kino. `installation/.env` garde ce dont Compose a be
 | `KINO_PROJECT` | `kino-v2-serveur` | Nom du projet, préfixe des volumes |
 | `KINO_PUID`, `KINO_PGID` | `1000` | Propriétaire des fichiers écrits par les programmes de téléchargement |
 | `KINO_CLEANUP_IDLE_MINUTES` | `120` | Âge auquel une conversion abandonnée est effacée |
+| `KINO_FEDERATION_ADDRESS` | l'adresse DuckDNS | L'adresse `https://…` de ce Kino pour les autres, si vous utilisez votre propre proxy |
 | `KINO_<PROGRAMME>_VERSION` | voir les fichiers Compose | Fixer un programme à une version |
 
 Les clés (`OMDB_API_KEY`, `MDBLIST_API_KEY`, `TMDB_API_KEY`, `KINO_API_KEY`) peuvent être dans `.env` ; celle enregistrée dans Administration › Clés et services l'emporte.
@@ -121,6 +125,7 @@ Un dossier chacun : `server.mjs` (HTTP), des modules purs et testés, `*.test.mj
 | `cleanup` | Efface les conversions abandonnées |
 | `updater` | Mises à jour, options, dossiers, changement de disque : tout ce qui demande Docker |
 | `requests` | Catalogue, demandes, sources, téléchargements, catégories ([contrat](contrats/requests-contract.md), en anglais) |
+| `federation` | Relie ce Kino à d'autres : identité, liens, membres, porte d'entrée ([protocole](FEDERATION-PROTOCOL.md)) |
 
 ## 6. L'interface
 
@@ -141,8 +146,10 @@ Un dossier chacun : `server.mjs` (HTTP), des modules purs et testés, `*.test.mj
 - **Les téléchargements passent uniquement par le VPN** : qBittorrent n'a pas de réseau à lui.
 - **`kino-updater` détient l'accès à Docker**, ce qui équivaut au contrôle total de la machine. Il ne publie aucun port, ne répond qu'aux administrateurs et ne lance que des scripts fixes ;
   ce que la page envoie est vérifié selon des formats stricts. Pour vous en passer, retirez ce service de `compose.yaml` et mettez à jour à la main.
+- **La fédération, si elle est activée**, ouvre une seule adresse aux autres Kino (`/federation/v1`), sur un port séparé de l'administration. Tout y est signé, et refusé par défaut. Le conteneur est en lecture seule, sans
+  privilège, et n'a pas accès à Docker. Ses limites sont écrites dans le [protocole](FEDERATION-PROTOCOL.md#7-ce-que-cela-ne-protège-pas).
 - **Les essais de connexion** sont limités par nginx (10 par minute et par adresse).
-- **Ce qui sort** : TMDb, OMDb, MDBList, GitHub, DuckDNS, les dépôts d'images, et les sites de recherche que vous ajoutez ; chacun pour sa seule fonction. Jellyfin va aussi chercher affiches et résumés.
+- **Ce qui sort** : TMDb, OMDb, MDBList, GitHub, DuckDNS, les dépôts d'images, et les sites de recherche que vous ajoutez ; et les Kino de vos fédérations ; chacun pour sa seule fonction. Jellyfin va aussi chercher affiches et résumés.
 
 **Les vidéos sont vérifiées titre par titre.** Jellyfin seul donne un film, son son et ses sous-titres à qui connaît son numéro interne (32 caractères hexadécimaux), même sans compte. Dans Kino,
 nginx demande d'abord à Jellyfin si la session peut voir ce titre (`/_kino_title` dans `web.conf`) : sinon, la demande est refusée. Les limites par médiathèque et par âge s'appliquent donc aussi à la vidéo.

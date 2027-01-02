@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = (file) => readFileSync(join(ROOT, file), 'utf8').replace(/\r/g, '');
 const PAIRS = [
-  ['README.md', 'README.en.md'], ['docs/TECHNIQUE.md', 'docs/TECHNICAL.md'], ['docs/FEDERATION.md', 'docs/FEDERATION.en.md'], ['docs/PLAN.md', 'docs/PLAN.en.md'],
+  ['README.md', 'README.en.md'], ['docs/TECHNIQUE.md', 'docs/TECHNICAL.md'], ['docs/FEDERATION.md', 'docs/FEDERATION.en.md'], ['docs/PLAN.md', 'docs/PLAN.en.md'], ['docs/FEDERATION-PROTOCOL.md', 'docs/FEDERATION-PROTOCOL.en.md'],
   ['docs/INSTALLATION.md', 'docs/INSTALLATION.en.md'], ['installation/README.md', 'installation/README.en.md'], ['docker/README.md', 'docker/README.en.md'], ['android-tv/README.fr.md', 'android-tv/README.md'],
 ];
 const OTHERS = ['docs/README.md', 'docs/DESIGN.md', 'docker/federation/README.md', 'services/ratings/README.md', ...readdirSync(join(ROOT, 'docs/contrats')).map((f) => `docs/contrats/${f}`)];

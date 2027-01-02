@@ -1,0 +1,35 @@
+# Optional: links this Kino to other Kinos (docs/FEDERATION.md). Nothing is shared until an administrator chooses it.
+# Turned on in Kino: Administration › Fédération. By hand, add this file to COMPOSE_FILE in .env, next to the others you use,
+# then run `docker compose up -d`. To be reached by the others, Kino also needs its address (compose.remote.yaml).
+# The service publishes no port: kino-web passes it the administrators' page (/federation-api/) and the other Kinos' signed
+# messages (/federation/v1), each on a port of its own.
+name: ${KINO_PROJECT:-kino-v2-serveur}
+
+services:
+  kino-federation:
+    image: node:${KINO_FEDERATION_NODE_VERSION:-24-alpine}
+    container_name: kino-federation
+    restart: unless-stopped
+    command: ["node", "/app/server.mjs"]
+    depends_on:
+      - kino
+    environment:
+      TZ: ${TZ:-Europe/Paris}
+      KINO_URL: http://kino:8096
+      KINO_API_KEY: ${KINO_API_KEY:-}
+      # The address the other Kinos use: the DuckDNS one, or yours (https://…) behind your own proxy
+      KINO_DUCKDNS_NAME: ${KINO_DUCKDNS_NAME:-}
+      KINO_FEDERATION_ADDRESS: ${KINO_FEDERATION_ADDRESS:-}
+    volumes:
+      - ../services/federation:/app:ro
+      - ../services/keys:/keys:ro
+      - kino-keys:/kino-keys:ro
+      # This Kino's identity and the lists of members
+      - kino-federation:/data
+    # It hears from the Internet: it can write in /data only, and gains no right
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  kino-federation:

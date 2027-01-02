@@ -554,6 +554,8 @@ KinoLang.add({
   'titre lié': 'linked title',
   'titres liés': 'linked titles',
   // Comptes
+  'Un lien entre deux Kino': 'A link between two Kinos', 'Copier le lien': 'Copy the link', 'Lien copié.': 'Link copied.', 'Copie l’adresse affichée en haut du navigateur.': 'Copy the address shown at the top of the browser.',
+  'Ce lien relie des Kino entre eux. Copie-le en entier, ouvre ton propre Kino, puis colle-le dans Administration › Fédération › Rejoindre avec un lien.': 'This link connects Kinos together. Copy all of it, open your own Kino, then paste it into Administration › Federation › Join with a link.',
   'Retour à l’accueil': 'Back to home',
   'Invitation reçue': 'Invitation received',
   'Tu es déjà connecté. Pour créer un autre profil, ouvre ce lien dans une fenêtre privée ou déconnecte-toi.': 'You are already signed in. To create another profile, open this link in a private window or sign out.',
