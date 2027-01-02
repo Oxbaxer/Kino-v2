@@ -13,6 +13,12 @@
 .episodes-head .shelf-title { margin: 0; }
 .seasons { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; background: rgb(0 0 0 / .28); }
 .seasons button { flex: none; padding: 8px 16px; white-space: nowrap; }
+/* Many seasons: numbers on as many lines as needed, under the title and the buttons. */
+.seasons.is-many { order: 1; flex: 1 0 100%; flex-wrap: wrap; align-items: center; gap: 4px; overflow: visible; padding: 6px; border-radius: 22px; }
+.seasons.is-many button { min-width: 44px; padding: 8px 12px; font-variant-numeric: tabular-nums; transition: color var(--d-fast), background var(--d-fast); }
+.seasons.is-many button:hover { color: var(--ink); background: rgb(255 255 255 / .12); }
+.seasons.is-many button[aria-pressed="true"] { color: #0b0b0d; background: #fff; }
+.seasons-label { padding: 0 8px 0 12px; font-size: 14px; color: var(--ink-3); }
 .season-solo { margin: 0; font-size: 14px; color: var(--ink-2); }
 .season-count { margin-left: auto; font-size: var(--t-small); color: var(--ink-3); }
 

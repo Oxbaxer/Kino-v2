@@ -84,6 +84,8 @@
     if(number===BONUS)return tr('Bonus');
     return name&&!GENERIC.test(name.trim())?name:tr('Saison {number}',{number});
   }
+  /** The name on a small button: the number alone, unless the season has a name of its own. */
+  const seasonShort=(number,name)=>number!==BONUS&&name===seasonName(number)?String(number):name;
   function seasonCount(list){
     const seen=list.filter(e=>e.seen>=1).length;
     if(list.length&&seen===list.length)return tr('Tout est vu');
@@ -101,7 +103,7 @@
   const queue=(list,random)=>({list:shuffled(regular(list),random).map(e=>[e.season,e.ep]),at:0});
   /** The same episodes with some marked as seen, or not seen any more. */
   const mark=(list,ids,on,now=Date.now())=>list.map(e=>ids.includes(e.id)?{...e,seen:on?1:0,lastPlayed:on?now:0}:e);
-  const api={sortBonus,gather,ordered,regular,upNext,seasonName,seasonCount,shuffled,queue,mark};
+  const api={sortBonus,gather,ordered,regular,upNext,seasonName,seasonShort,seasonCount,shuffled,queue,mark};
   if(typeof window==='undefined')module.exports=api;
   else window.KinoEpisodes=api;
 })();

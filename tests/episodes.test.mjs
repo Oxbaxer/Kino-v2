@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 const load=name=>createRequire(import.meta.url)('../web/js/'+name+'.js');
-const {sortBonus,ordered,upNext,seasonName,seasonCount,shuffled,queue,mark,gather}=load('episodes');
+const {sortBonus,ordered,upNext,seasonName,seasonCount,shuffled,queue,mark,gather,seasonShort}=load('episodes');
 const ep=(season,n,o={})=>({id:'e'+season+n,season,ep:n,seen:0,lastPlayed:0,...o});
 test('bonus folders leave the seasons, and take their own names back',()=>{
   const root='/dossiers/serie/Kaamelott (2005)';
@@ -85,4 +85,9 @@ test('random play covers every season of the series, or only the one asked for',
   assert.deepEqual([...queue(list).list].map(String).sort(),['1,1','1,2','2,1','3,1']);
   assert.deepEqual([...queue(list.filter(e=>e.season===1)).list].map(String).sort(),['1,1','1,2']);
   assert.deepEqual([...queue(list.filter(e=>e.season===0)).list].map(String),['0,1'],'the bonus videos, when they are the season on screen');
+});
+test('with many seasons the picker shows their number, and keeps a name of their own',()=>{
+  assert.equal(seasonShort(12,seasonName(12,'Season 12')),'12');
+  assert.equal(seasonShort(5,seasonName(5,'Livre V')),'Livre V');
+  assert.equal(seasonShort(0,seasonName(0)),'Bonus');
 });

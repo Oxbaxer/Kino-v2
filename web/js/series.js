@@ -121,14 +121,17 @@
   /** Random play is offered from three episodes on: over the whole series beside « Reprendre », over one season beside its name. */
   const canShuffle = (t, season) => (season == null ? E.regular(all(t)) : episodes(t, season)).length > 2;
 
+  const MANY_SEASONS = 8;
+
   function section(t) {
     const [cs] = current(t);
     const seasons = seasonsOf(t);
+    const many = seasons.length > MANY_SEASONS;   // numbers on several lines: every season in view, without scrolling
     if (!all(t).length) return '';
     const picker = seasons.length > 1
-      ? `<div class="segmented seasons" role="group" aria-label="${tr('Saison')}">
-          <span class="segmented-lens" aria-hidden="true"></span>
-          ${seasons.map((s) => `<button type="button" data-season-pick="${s}" data-focus aria-pressed="${s === cs}">${esc(nameOf(t, s))}</button>`).join('')}
+      ? `<div class="segmented seasons${many ? ' is-many' : ''}" role="group" aria-label="${tr('Saison')}">
+          ${many ? `<span class="seasons-label" aria-hidden="true">${tr('Saison')}</span>` : '<span class="segmented-lens" aria-hidden="true"></span>'}
+          ${seasons.map((s) => `<button type="button" data-season-pick="${s}" data-focus aria-pressed="${s === cs}" aria-label="${esc(nameOf(t, s))}">${esc(many ? E.seasonShort(s, nameOf(t, s)) : nameOf(t, s))}</button>`).join('')}
         </div>`
       : `<p class="season-solo">${esc(nameOf(t, seasons[0]))}</p>`;
     return `<section class="episodes" aria-labelledby="ep-title">
@@ -168,6 +171,12 @@
       track.scrollTo({ left, behavior: smooth ? 'smooth' : 'instant' });
     };
     reveal(false);
+    // On a narrow screen the picker scrolls sideways: the chosen season is brought to its middle.
+    const showPicked = () => {
+      const bar = view.querySelector('.seasons'), b = bar?.querySelector('[aria-pressed="true"]');
+      if (b) bar.scrollLeft = b.offsetLeft - (bar.clientWidth - b.offsetWidth) / 2;
+    };
+    showPicked();
     // After watching, the strip, the counter and the main button follow where the viewer now is.
     let place = String(current(t).slice(0, 2));
     addEventListener('kino:progress', (e) => {
@@ -233,6 +242,8 @@
       if (!b) return;
       const from = Number(track.dataset.season), to = Number(b.dataset.seasonPick);
       if (from === to) return;
+      view.querySelectorAll('[data-season-pick]').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+      showPicked();
       track.dataset.season = String(to);
       track.style.setProperty('--dir', to > from ? '1' : '-1');
       // Snapping is off while the cards slide in: the browser would follow them and cancel the slide.

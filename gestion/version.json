@@ -1,6 +1,13 @@
 {
-  "version": "2027.01.02.3",
+  "version": "2027.01.02.4",
   "history": [
+    {
+      "version": "2027.01.02.4",
+      "items": [
+        "Séries avec beaucoup de saisons : au-delà de 8, les saisons s’affichent en petits numéros sur plusieurs lignes, toutes visibles d’un coup. Avant, les dernières étaient coupées au bord de l’écran.",
+        "Sur téléphone, la saison choisie est toujours visible dans la barre des saisons."
+      ]
+    },
     {
       "version": "2027.01.02.3",
       "items": [
