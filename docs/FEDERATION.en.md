@@ -2,8 +2,8 @@
 
 🇫🇷 [En français](FEDERATION.md)
 
-**As of 2 January 2027:** Kinos can **link up** (stage 1) and **see each other's titles** (stage 2). Everyone chooses what they share, and can stop, block or leave. Playing them is **not possible yet**:
-that is stage 3. Step by step: [the guide](../README.en.md#link-your-kino-to-others-federation). The language, for developers: [how Kinos talk to each other](FEDERATION-PROTOCOL.en.md).
+**As of 2 January 2027:** Kinos can **link up** (stage 1), **see each other's titles** (stage 2) and **play them** (stage 3). Everyone chooses what they share and how much they lend, and can stop, block or leave.
+A film that several Kinos have does not offer all its copies yet: that is stage 4. Step by step: [the guide](../README.en.md#link-your-kino-to-others-federation). The language, for developers: [how Kinos talk to each other](FEDERATION-PROTOCOL.en.md).
 
 ## The idea
 
@@ -21,7 +21,7 @@ federations**, not for two friends. A single federation must be able to gather a
 4. **What is shared with you is not shared further.** A Kino shows others only its own files.
 5. **No central server.** The Kino project hosts nothing, sees nothing and can cut nothing off.
 6. **As little as possible leaves your home.** The other side sees that a title is played from your Kino, never by whom.
-7. **A public, numbered language.** The way Kinos talk to each other will be documented, so that different versions get along.
+7. **A public, numbered language.** The way Kinos talk to each other is [documented](FEDERATION-PROTOCOL.en.md), so that different versions get along.
 
 ## How it works
 
@@ -39,7 +39,10 @@ that database: the home page stays fast, even if members are slow or off. What t
 where the files are, nor who watches what. Posters come when a page shows them, and are then kept (300 MB at most).
 
 **The video.** It leaves the Kino that has the file, goes through yours, then reaches your screen. Keys stay out of the browser, and the phone, the TV and the Chromecast
-need to know nothing about the federation. Away from home, this detour also uses your own connection: direct playback, with a ticket valid for a few minutes, will come later.
+need to know nothing about the federation. Away from home, this detour also uses your own connection: direct playback will come later (stage 6).
+
+**A question for every piece.** A film leaves in pieces of a few seconds, or of 4 MB. Before each one, the lending Kino checks that the sharing still holds. Yours only receives a ticket, which opens that film
+and nothing else; your browser sees neither that ticket nor the other Kino's address.
 
 ## A film present on several servers
 
@@ -76,10 +79,10 @@ air date. If these clues disagree, **it does not mix them**: the page offers “
 
 | Question | Answer |
 |---|---|
-| Where do resume points, watched marks and the diary go? | At yours, by title and not by file. If the film reaches your library one day, you resume at the same point. |
+| Where do resume points and watched marks go? | At yours, by title and not by file. If the film reaches your library one day, you resume at the same point. The diary only notes your own titles for now. |
 | A Kino is off? | Its titles are greyed out. After a few days, they leave the home page. |
-| Someone stops sharing? | It takes effect at once, even in the middle of a film. Your resume point and diary stay. |
-| How many films at a time? | Each administrator sets a number and a speed, per federation and per Kino. Their own users come first. |
+| Someone stops sharing? | Nothing more leaves, even in the middle of a film. Your player finishes what it had already received, then stops. Your resume point stays. |
+| How many films at a time? | Each administrator sets a number and a speed, per federation and per Kino. That is how they keep room for their own home: Kino does not slow a loan down by itself. |
 | Who converts the video? | The one who has the file. They may refuse, which matters on a small NAS. |
 | And children? | Your Kino's age limits apply everywhere. A title with no known age rating is hidden from them. |
 | And requests? | Wishes says “Already available at Sam's” before offering a download. |
@@ -118,6 +121,13 @@ Since version 2027.01.02.2, Kino already makes this check for its own users ([se
 | Searching? | 180 to 240 ms the first time. |
 | Disk space, memory? | 330 MB and 180 MB. With three Kinos, the service fits in 25 MB of memory. |
 
+**Stage 3, measured** between three real Kinos on a PC, with small trial films:
+
+| Question | Measure |
+|---|---|
+| First picture of a converted film? | 1.4 to 1.7 seconds. |
+| Does the transport slow things down? | No: over 1,200 Mbit/s with no speed limit. |
+
 Not tried yet: a real connection between two homes, a phone, a TV, a graphics card, a NAS, and a hundred real Kinos (the measure covers their catalogue only; three real Kinos were linked).
 
 ## The real difficulties
@@ -136,7 +146,7 @@ Not tried yet: a real connection between two homes, a phone, a TV, a graphics ca
 | **0. The trial** | Two Kinos, a door, a relay, measures | We know whether the idea holds | **Done** |
 | **1. Link** | Each Kino's signature, a link to join, the list of members, an Administration › Federation page, the door, cutting and blocking. Public description of the language | An unshared title is refused, cutting works at once, security review done | **Done** |
 | **2. See** | Local database, partial updates, “At Sam's”, “Only mine” filter, age limits | 100 simulated Kinos, without slowing the home page | **Done** |
-| **3. Watch** | Playback through nginx, resume and watched marks kept at home, limits on films and speed, web, Android and TV | A film started on the phone resumes on the TV | |
+| **3. Watch** | Playback through nginx, resume and watched marks kept at home, limits on films and speed, web, Android and TV | A film started on the phone resumes on the TV | **Done** |
 | **4. Merge** | One entry per film, series episode by episode, choice of source, different season layouts | The table above works | |
 | **5. No router to configure** | Link opened by the Kino that cannot be reached | A non-technical person joins with a link and sets nothing else | |
 | **6. At scale** | Several stewards, log, direct playback, resuming on another source, “Already available” in Wishes | 100 Kinos in a federation, a member excluded in one click | |

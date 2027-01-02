@@ -17,10 +17,14 @@
 //     and for the people of this Kino, each within the limits of its account (readers.mjs):
 //     GET    /shared                             { on }: whether this account sees the titles of the others
 //     GET    /shared/recent, /shared/titles?kind&genre&show&sort&q&from, /shared/title/:kino/:id
+//     GET    /shared/started                     what this person can go on with
+//     POST   /shared/play {kino, id, episode?, screen, …}, /shared/beat {play, at, over?}, /shared/seen {kino, id, list, on}   (watch.mjs)
 //     GET    /picture/:n/(poster|back)/:tag?k=   a picture; its address is the key
 //   8097, the door, behind kino-web at /federation/v1: signed messages of other Kinos (hub.mjs, receive)
-// The identity and the lists are in one file, readable by root only. Losing it means joining again. The titles are in another (catalog.db)
-// and the pictures in a folder: both can be lost, they are fetched again.
+//   8098, for nginx alone, never reachable from outside: where a piece of a film comes from (GET /watch), where it is here (GET /lend), and the
+//     lists of pieces (GET /list). nginx carries the film itself.
+// The identity and the lists are in one file, readable by root only. Losing it means joining again. Where each person is in the titles of the
+// others is in another (watch.db). The titles are in a third (catalog.db) and the pictures in a folder: both can be lost, they are fetched again.
 import { createServer } from "node:http";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -32,9 +36,12 @@ import { createCatalog } from "./catalog.mjs";
 import { createExchange } from "./exchange.mjs";
 import { createHub, newState } from "./hub.mjs";
 import { soundIdentity } from "./identity.mjs";
+import { createLender } from "./lend.mjs";
+import { createMarks, settleMarks } from "./marks.mjs";
 import { createReaders } from "./readers.mjs";
 import { createShared } from "./shared.mjs";
-import { BODY_MAX, send } from "./wire.mjs";
+import { createWatch } from "./watch.mjs";
+import { BODY_MAX, fetchList, placeOf, send } from "./wire.mjs";
 
 const KINO_URL = (process.env.KINO_URL || "http://kino:8096").replace(/\/+$/, "");
 const FILE = path.join(process.env.FEDERATION_DIR || "/data", "federation.json");
@@ -45,6 +52,7 @@ const ASKING_MS = 2 * 60_000;
 const REFRESH_MS = 10 * 60_000;
 const WAITING_MS = 60_000;
 const ADMIN_BODY = 16_384;
+const SCREEN_BODY = 65_536;
 
 // ---------- Storage: one JSON file, written whole, one write at a time ----------
 
@@ -98,9 +106,12 @@ await mkdir(path.dirname(FILE), { recursive: true });
 const readKeys = createReader();
 const shared = createShared({ kinoUrl: KINO_URL, apiKey: () => effectiveEnv(process.env, readKeys()).KINO_API_KEY || "" });
 const catalog = createCatalog(path.join(path.dirname(FILE), "catalog.db"));
-const hub = createHub({ state: await load(), save, send, shared, catalog, onFresh: (kino, fed) => exchange.fresh(kino, fed), address: ADDRESS, local: LOCAL });
-const exchange = createExchange({ hub, catalog, shared, dir: path.join(path.dirname(FILE), "pictures") });
-const readers = createReaders({ kinoUrl: KINO_URL, hub, catalog, picture: exchange.picture });
+const marks = createMarks(path.join(path.dirname(FILE), "watch.db"));
+const hub = createHub({ state: await load(), save, send, shared, catalog, lender: () => lender, onFresh: (kino, fed) => { exchange.fresh(kino, fed); quiet(() => watch.fresh(kino)); }, address: ADDRESS, local: LOCAL });
+const lender = createLender({ shared, lends: hub.lendsTo });
+const exchange = createExchange({ hub, catalog, shared, dir: path.join(path.dirname(FILE), "pictures"), onScan: () => settleMarks({ marks, ours: catalog.ours, shared }) });
+const watch = createWatch({ hub, catalog, marks, placeOf: (address) => placeOf(address, LOCAL), fetchList: (address, piece, ticket) => fetchList(address, piece, ticket, { local: LOCAL }) });
+const readers = createReaders({ kinoUrl: KINO_URL, hub, catalog, picture: exchange.picture, watch });
 // After the change itself: the hub is still holding the old lists while it saves the new ones.
 changed = () => setImmediate(() => { try { exchange.follow(); } catch (err) { console.error(`federation: ${err.message}`); } });
 const admin = createAdminGate({ kinoUrl: KINO_URL, refused: "Seuls les administrateurs règlent la fédération." });
@@ -109,7 +120,7 @@ async function route(req, url) {
   const { method } = req;
   if (method === "GET" && url.pathname === "/health") return { up: true };
   const [root, what, id, part, who, verb, ...rest] = url.pathname.split("/").filter(Boolean);
-  if (root === "shared" && method === "GET") return readers.route(req, [what, id, part, who].filter(Boolean), url.searchParams);
+  if (root === "shared" && ["GET", "POST"].includes(method)) return readers.route(req, [what, id, part, who].filter(Boolean), url.searchParams, method === "POST" ? await body(req, SCREEN_BODY) : null);
   if (root !== "federation" || rest.length) throw new HttpError(404, "Adresse inconnue.");
   await admin(req);
   const asked = `${method} ${[what, id && ":id", part, who && ":who", verb].filter(Boolean).join("/")}`;
@@ -166,6 +177,35 @@ createServer(async (req, res) => {
   }
 }).listen(Number(process.env.FEDERATION_DOOR_PORT) || 8097);
 
+/** nginx's questions: the answer is in headers, which the page never sees. */
+createServer(async (req, res) => {
+  const from = (name) => String(req.headers[`x-kino-${name}`] || "");
+  const say = (status, headers = {}, text = "") => { res.writeHead(status, { "Cache-Control": "no-store", ...headers }); res.end(text); };
+  try {
+    if (req.url === "/watch") {
+      const w = await watch.check(from("play"), from("piece"));
+      return say(w.status, w.status === 200 ? { "X-Kino-Far": w.url, "X-Kino-Host": w.host, "X-Kino-Ticket": w.ticket, "X-Kino-Type": w.type } : {});
+    }
+    if (req.url === "/lend") {
+      const l = await lender.check(from("ticket"), from("piece"), from("range"));
+      // auth_request only knows yes and no.
+      return say(l.status === 200 ? 200 : 403, l.status === 200 ? { "X-Kino-Target": l.target, "X-Kino-Rate": String(l.rate), "X-Kino-Pass": shared.pass() } : {});
+    }
+    if (req.url === "/told") {
+      const l = await watch.playlist(from("play"), from("piece"));
+      return say(l.status, { "Content-Type": "application/vnd.apple.mpegurl" }, l.body);
+    }
+    if (req.url === "/list") {
+      const l = await lender.playlist(from("ticket"), from("piece"));
+      return say(l.status, { "Content-Type": "application/vnd.apple.mpegurl" }, l.body);
+    }
+    say(404);
+  } catch (err) {
+    console.error(`federation: ${req.url}: ${err.message}`);
+    say(500);
+  }
+}).listen(Number(process.env.FEDERATION_NGINX_PORT) || 8098);
+
 console.log(`federation: ready, ${ADDRESS ? "with" : "without"} an address on the Internet`);
 const quiet = (work) => work().catch((err) => console.error(`federation: ${err.message}`));
 await quiet(hub.start);
@@ -176,4 +216,5 @@ setInterval(() => quiet(async () => { if (hub.waitsFor()) await hub.refreshAll()
 // Without an address nobody can tell us that something changed: we ask more often.
 if (!ADDRESS) setInterval(() => quiet(exchange.syncAll), ASKING_MS);
 setInterval(() => quiet(exchange.tidy), 3_600_000);
+setInterval(() => { lender.tidy(); watch.tidy(); }, WAITING_MS);
 await quiet(titles);

@@ -948,10 +948,8 @@ their account.
 Does someone you know have a Kino too? Link them. Everyone keeps their own server, accounts and rules, and chooses
 what to show. A group of linked Kinos is called a **federation**.
 
-> **For now**, you see other people's titles among yours. **Playing them will come in a later version.**
-
-**What you need:** the “Kino” key saved in **Administration** › **Keys and services**. To **create** a federation, and later
-to lend your films, you also need [access from outside](#access-from-outside-family-and-friends). To **join**, you don't.
+**What you need:** the “Kino” key saved in **Administration** › **Keys and services**. To **create** a federation or
+lend your films, you also need [access from outside](#access-from-outside-family-and-friends). To **join** and watch, you don't.
 
 **Getting started**
 
@@ -982,11 +980,39 @@ A film you already have is not shown a second time. When a Kino is off, its titl
 At first, only **administrators** see these titles. To open them to someone else: **Administration** › **Federation** ›
 **Who sees other people's titles?** Each account's age limits apply, and a title with no known age rating stays hidden from limited accounts.
 
+**Watching a film or a series from another Kino**
+
+Open its page and click **Play**: it is the same player as for your own films, on the computer, the phone and the TV. You go on from where you
+were, even on another device, from **Resume** on the home page.
+
+| Kino says… | Why, and what to do |
+|---|---|
+| This Kino is not answering right now | It is off, or its connection is down. Try again later. |
+| This Kino is already lending as many films as it allows | Its owner has set a limit. Try again later. |
+| The other Kino cannot send this title in a format this screen plays | Try another device: the Android app plays more formats than the browser. |
+| This title is no longer shared, or the other Kino is not up to date | Its owner took it away, or needs to update Kino. |
+
+A title from another Kino cannot be downloaded to a phone.
+
+**Choosing how much you lend**
+
+Watching from your Kino uses **your** connection and **your** computer. In **Administration** › **Federation** › **Open**, the
+**How much you lend** card sets limits:
+
+| Setting | At first | Good to know |
+|---|---|---|
+| Films at the same time, for the whole federation | 3 | Lower it if your connection is slow. |
+| Of which, for any one Kino | 2 | |
+| Highest speed for one film | 20 Mbit/s | A Full HD film often needs 8 to 12 Mbit/s. Go by your **upload** speed, which is lower than your download speed. |
+| Convert the video when needed | Yes | This is the heaviest work. Turn it off on a small NAS. |
+
+Just below, **Being watched from your Kino now** shows the title and the Kino playing it, never the person.
+
 **Staying in control**
 
 | To… | Click |
 |---|---|
-| Stop sharing anything, right away | **Stop right away** |
+| Stop sharing anything, even a film being watched | **Stop right away** |
 | No longer answer a Kino, in all your federations | **Block** |
 | Remove a Kino (if you created the federation) | **Exclude** |
 | Leave | **Leave the federation** |

@@ -1,6 +1,14 @@
 {
-  "version": "2027.01.02.5",
+  "version": "2027.01.02.6",
   "history": [
+    {
+      "version": "2027.01.02.6",
+      "items": [
+        "Fédération : les films et séries des autres Kino se lisent maintenant, dans le même lecteur que les tiens. Les épisodes s'enchaînent, et tu reprends où tu en étais, même sur un autre appareil. L'autre Kino doit avoir cette version aussi.",
+        "Tu choisis combien tu prêtes dans Administration › Fédération : films en même temps, débit, et conversion de la vidéo ou non. La page montre aussi ce qui est regardé chez toi et par quel Kino, jamais par qui.",
+        "« Couper tout de suite » arrête aussi un film en cours : plus rien ne part de chez toi."
+      ]
+    },
     {
       "version": "2027.01.02.5",
       "items": [

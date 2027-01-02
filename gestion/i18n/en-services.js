@@ -253,6 +253,12 @@ KinoI18n.add({
   'La liste des Kino bloqués est pleine.': 'The list of blocked Kinos is full.',
   'L’administrateur n’a pas ouvert les titres des autres Kino à ce compte.': 'The administrator hasn’t opened other Kinos’ titles to this account.',
   'Ce titre n’est plus partagé.': 'This title is no longer shared.',
+  'Cet épisode n’est plus partagé.': 'This episode is no longer shared.',
+  'La lecture n’est pas permise sur ce compte.': 'This account is not allowed to play films.',
+  'Ce Kino ne répond pas pour l’instant.': 'This Kino is not answering right now.',
+  'Ce titre n’est plus partagé, ou l’autre Kino n’est pas à jour.': 'This title is no longer shared, or the other Kino is not up to date.',
+  'Ce Kino prête déjà autant de films qu’il le permet. Réessaie plus tard.': 'This Kino is already lending as many films as it allows. Try again later.',
+  'L’autre Kino ne peut pas envoyer ce titre dans un format que cet écran lit.': 'The other Kino cannot send this title in a format this screen plays.',
   // A folder going to another disk
   'Il y a déjà des fichiers à cet endroit : vide ce dossier, ou choisis-en un autre.': 'There are already files there: empty this folder, or choose another one.',
   'Ce dossier n’est plus relié à Kino.': 'This folder is no longer linked to Kino.',

@@ -541,6 +541,9 @@
       Object.assign(opts,target);
       id=target.id;
     }
+    const far = !opts.copy && window.KinoLive && window.KinoFar?.parse(id);
+    // A title of another Kino: what is known of it may be old, or only its card.
+    if (far && !opts.restart && !(await window.KinoOthers.ready(id))) return;
     const t = opts.copy?window.KinoCopies.film(opts.copy):byId(id);
     if (!t) return;
     if (opts.random && t.kind === 'serie') {
@@ -570,12 +573,12 @@
         if(seq!==generation){window.KinoLiveMedia.stop(opts.stream.info);return;}
         if(state)leaveCurrent();
         root.classList.remove('is-leaving');
-      }catch{
+      }catch(e){
         if(opts.group)window.KinoSync.leave();
         if(state)close();
         const p=document.createElement('p');
         p.className='live-message btn glass';p.setAttribute('role','alert');
-        p.textContent=tr('Ce titre est indisponible. Réessaie dans un instant.');
+        p.textContent=e?.far||tr('Ce titre est indisponible. Réessaie dans un instant.');
         document.body.append(p);setTimeout(()=>p.remove(),4000);return;
       }
     }

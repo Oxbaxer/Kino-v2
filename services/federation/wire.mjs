@@ -11,6 +11,8 @@ export const PROTOCOL = 1;
 export const BODY_MAX = 524_288;
 const CLOCK_MS = 10 * 60_000;   // clocks of home devices drift
 const TIMEOUT_MS = 10_000;
+const LIST_MAX = 2_097_152;       // a very long film
+const LIST_WAIT_MS = 60_000;      // a conversion that starts
 const NONCE = /^[A-Za-z0-9_-]{22}$/;
 
 export function newMessage(who, to, kind, data, now) {
@@ -67,22 +69,40 @@ function publicLookup(name, options, done) {
   });
 }
 
-function post(address, body, local) {
-  const url = new URL("/federation/v1", address);
+/** Where nginx must knock to fetch a film from that Kino: { url, host }, the address being checked here; null when it is not a public one. */
+export async function placeOf(address, local, look = lookup) {
+  const { protocol, hostname, host, port } = new URL(address);
+  if (local) return { url: `${protocol}//${host}`, host };
+  const list = await new Promise((resolve) => { look(hostname, { all: true }, (err, found) => resolve(err ? [] : found)); });
+  const good = list.filter((a) => isPublic(a.address)).sort((a, b) => a.family - b.family)[0];
+  return good && protocol === "https:" ? { url: `https://${good.family === 6 ? `[${good.address}]` : good.address}:${port || 443}`, host } : null;
+}
+
+/** What an address answers, as text: nothing of the home is ever reached, and nothing too long is kept. */
+function call(url, { method, headers, body, local, max, wait, whole = false }) {
   return new Promise((resolve, reject) => {
     const req = (url.protocol === "http:" ? http : https)(url, {
-      method: "POST", headers: { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(body), "User-Agent": "Kino" },
-      signal: AbortSignal.timeout(TIMEOUT_MS), agent: false, ...(local ? {} : { lookup: publicLookup }),
+      method, headers: { ...headers, "User-Agent": "Kino" },
+      signal: AbortSignal.timeout(wait), agent: false, ...(local ? {} : { lookup: publicLookup }),
     }, (res) => {
+      if (whole && res.statusCode !== 200) { res.on("error", () => {}); reject(new Error(`status ${res.statusCode}`)); req.destroy(); return; }
       const chunks = [];
       let size = 0;
-      res.on("data", (c) => { size += c.length; if (size > BODY_MAX) req.destroy(new Error("answer too long")); else chunks.push(c); });
+      res.on("data", (c) => { size += c.length; if (size > max) req.destroy(new Error("answer too long")); else chunks.push(c); });
       res.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
       res.on("error", reject);
     });
     req.on("error", reject);
     req.end(body);
   });
+}
+const post = (address, body, local) => call(new URL("/federation/v1", address), {
+  method: "POST", headers: { "Content-Type": "application/json", "Content-Length": Buffer.byteLength(body) }, body, local, max: BODY_MAX, wait: TIMEOUT_MS,
+});
+
+/** A list of pieces of a film that Kino lends us, as it says it; null when it does not come. */
+export async function fetchList(address, piece, ticket, { local = false } = {}) {
+  try { return await call(new URL(`/federation/play/${piece}`, address), { method: "GET", headers: { "X-Kino-Ticket": ticket }, local, max: LIST_MAX, wait: LIST_WAIT_MS, whole: true }); } catch { return null; }
 }
 
 /** Sends a message and gives { status, data }; null when nothing answers or when the answer is not that Kino's. */

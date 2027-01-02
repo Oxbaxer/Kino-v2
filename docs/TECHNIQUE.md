@@ -53,7 +53,7 @@ Si Kino v1 tourne sur la même machine, les noms de conteneurs et les ports sont
    │ /cleanup-api/  kino-cleanup:8093 │
    │ /update-api/   kino-updater:8094 │
    │ /requests-api/ kino-requests:8090│ (en option)
-   │ /federation-api/ kino-federation:8095, /federation/v1 :8097 (en option)
+   │ /federation-api/ kino-federation:8095, /federation/v1 :8097, /federation/play/ et /federation-play/ (films) (en option)
    └──────────────────────────────────┘
    kino-requests ─▶ TMDb · Radarr · Sonarr ─▶ Prowlarr ─▶ qBittorrent ─ gluetun (VPN)
 ```
@@ -87,7 +87,7 @@ Les services de Kino ne publient aucun port : on les atteint par `kino-web`.
 | Journal, listes de chacun | les préférences d'affichage du serveur, donc `kino-config` |
 | Clés enregistrées dans Kino, invitations | volume `kino-keys` |
 | Demandes et leurs réglages | volume `kino-requests` |
-| Signature de ce Kino, fédérations et membres | volume `kino-federation` ; perdu, il faut rejoindre de nouveau |
+| Signature de ce Kino, fédérations et membres ; reprise et « vus » des titres des autres (`watch.db`) | volume `kino-federation` ; perdu, il faut rejoindre de nouveau |
 | Titres et affiches prêtés par les autres Kino | `catalog.db` et `pictures` dans ce même volume ; effacés, ils reviennent tout seuls |
 | Notes ; calendrier des sauvegardes | volumes `kino-ratings`, `kino-backup` |
 | Préférences de cet appareil | le stockage local du navigateur |
@@ -126,7 +126,7 @@ Un dossier chacun : `server.mjs` (HTTP), des modules purs et testés, `*.test.mj
 | `cleanup` | Efface les conversions abandonnées |
 | `updater` | Mises à jour, options, dossiers, changement de disque : tout ce qui demande Docker |
 | `requests` | Catalogue, demandes, sources, téléchargements, catégories ([contrat](contrats/requests-contract.md), en anglais) |
-| `federation` | Relie ce Kino à d'autres : identité, liens, membres, porte d'entrée, catalogue des autres dans une base SQLite ([protocole](FEDERATION-PROTOCOL.md)) |
+| `federation` | Relie ce Kino à d'autres : identité, liens, membres, porte d'entrée, catalogue des autres dans une base SQLite, lecture (nginx transporte la vidéo et demande à chaque morceau si elle est permise, port 8098) ([protocole](FEDERATION-PROTOCOL.md)) |
 
 ## 6. L'interface
 
@@ -147,8 +147,8 @@ Un dossier chacun : `server.mjs` (HTTP), des modules purs et testés, `*.test.mj
 - **Les téléchargements passent uniquement par le VPN** : qBittorrent n'a pas de réseau à lui.
 - **`kino-updater` détient l'accès à Docker**, ce qui équivaut au contrôle total de la machine. Il ne publie aucun port, ne répond qu'aux administrateurs et ne lance que des scripts fixes ;
   ce que la page envoie est vérifié selon des formats stricts. Pour vous en passer, retirez ce service de `compose.yaml` et mettez à jour à la main.
-- **La fédération, si elle est activée**, ouvre une seule adresse aux autres Kino (`/federation/v1`), sur un port séparé de l'administration. Tout y est signé, et refusé par défaut. Le conteneur est en lecture seule, sans
-  privilège, et n'a pas accès à Docker. Ses limites sont écrites dans le [protocole](FEDERATION-PROTOCOL.md#8-ce-que-cela-ne-protège-pas).
+- **La fédération, si elle est activée**, ouvre deux adresses aux autres Kino : `/federation/v1` pour les messages, tous signés, et `/federation/play/` pour les morceaux de films, avec un billet. Tout est refusé par défaut, et passe par des ports séparés de l'administration. Le conteneur est en lecture seule, sans
+  privilège, et n'a pas accès à Docker. Ses limites sont écrites dans le [protocole](FEDERATION-PROTOCOL.md#9-ce-que-cela-ne-protège-pas).
 - **Les essais de connexion** sont limités par nginx (10 par minute et par adresse).
 - **Ce qui sort** : TMDb, OMDb, MDBList, GitHub, DuckDNS, les dépôts d'images, et les sites de recherche que vous ajoutez ; et les Kino de vos fédérations ; chacun pour sa seule fonction. Jellyfin va aussi chercher affiches et résumés.
 

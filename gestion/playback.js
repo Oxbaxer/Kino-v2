@@ -319,6 +319,16 @@
     };
   }
 
+  /** What this screen, or the one named by `profile`, can play. */
+  function screen(profile, maxBitrate) {
+    const width = allowedWidth();
+    if (profile === 'cast') return castProfile(maxBitrate, width);
+    if (profile === 'native') return nativeProfile(maxBitrate, width);
+    if (profile === 'native-aac') return nativeProfile(maxBitrate, width, { forceAac: true });
+    if (profile === 'native-hls') return nativeProfile(maxBitrate, width, { forceHls: true, forceAac: true });
+    return deviceProfile(maxBitrate, width);
+  }
+
   // ---------- Track labels ----------
 
   const langNames = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames([window.KinoI18n.lang], { type: 'language' }) : null;
@@ -422,11 +432,7 @@
     const body = {
       // The server applies AudioStreamIndex / SubtitleStreamIndex only to the media source named here.
       UserId: s.userId, MediaSourceId: mediaSourceId, StartTimeTicks: startTicks, MaxStreamingBitrate: maxBitrate,
-      DeviceProfile: profile === 'cast' ? castProfile(maxBitrate, allowedWidth())
-        : profile === 'native' ? nativeProfile(maxBitrate, allowedWidth())
-          : profile === 'native-aac' ? nativeProfile(maxBitrate, allowedWidth(), { forceAac: true })
-            : profile === 'native-hls' ? nativeProfile(maxBitrate, allowedWidth(), { forceHls: true, forceAac: true })
-              : deviceProfile(maxBitrate, allowedWidth()),
+      DeviceProfile: screen(profile, maxBitrate),
       EnableDirectPlay: true, EnableDirectStream: true, EnableTranscoding: true,
       AllowVideoStreamCopy: true, AllowAudioStreamCopy: true, AutoOpenLiveStream: true,
       AlwaysBurnInSubtitleWhenTranscoding: false,
@@ -544,5 +550,7 @@
     nativeProfile, authHeader, normalizeVttUrl,
     // For downloads.js: a server address carrying the token (same server only), and this device's id.
     absoluteUrl, deviceId,
+    // For the titles of other Kinos (web/js/others-play.js): same screens, same words.
+    screen, audioTrack, subtitleTrack, DEFAULT_MAX_BITRATE,
   };
 })();

@@ -67,6 +67,7 @@
   }
   function stop(info){
     info?.revoke?.();
+    if(info?.far){window.KinoFar.release(info);return;}
     if(info?.isHls||info?.mode==='transcode') PB.stopTranscode(info.playSessionId).catch(ignore);
   }
   function mount(root,state,wake,render){
@@ -99,7 +100,8 @@
     const SAID={
       copy:[tr('Cette copie ne peut plus être lue. Retire-la de tes téléchargements, puis télécharge-la à nouveau.')],
       unreadable:[tr('Cet appareil n’arrive pas à lire ce fichier. Une autre qualité peut marcher.'),'sheet',tr('Choisir une qualité')],
-      lost:[tr('La connexion au serveur est perdue.'),'retry',tr('Réessayer')],
+      lost:[t.other?tr('L’autre Kino ne répond plus.'):tr('La connexion au serveur est perdue.'),'retry',tr('Réessayer')],
+      gone:[tr('Ce titre n’est plus partagé.')],
       auth:[tr('Ta session a expiré. Reconnecte-toi, puis relance la lecture.')]
     };
     function tell(kind){
@@ -116,7 +118,9 @@
       if(closed||retry)return;
       const id=serial;
       const reachable=!local&&await fetch('/server/System/Ping',{cache:'no-store'}).then(r=>r.ok,()=>false);
+      const gone=reachable&&info.far&&await window.KinoFar.gone(info);
       if(closed||retry||id!==serial)return;
+      if(gone){tell('gone');return;}
       const kind=problem({code,tries:sync?RETRIES:tries,reachable,local});
       if(kind!=='retry'){tell(kind);return;}
       status.textContent=tr('Connexion perdue. Nouvel essai…');
@@ -271,7 +275,7 @@
       cast?.close(next);
       sync?.closed();
       if(local)report();
-      if(started && !ep&&!local)window.KinoStore.write('kino2.stop.'+t.id,{pos:place(),until:Date.now()+86400000});
+      if(started && !ep&&!local&&!t.other)window.KinoStore.write('kino2.stop.'+t.id,{pos:place(),until:Date.now()+86400000});
       // Watched to its end (nine tenths, credits aside): it goes in the journal by itself.
       if(started&&!ep&&!local&&video.duration&&video.currentTime/video.duration>=.9)window.KinoLive.journal.watched(t);
       const pending=finish();

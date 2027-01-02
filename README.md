@@ -948,10 +948,8 @@ son compte.
 Une personne que vous connaissez a aussi un Kino ? Reliez-les. Chacun garde son serveur, ses comptes et ses règles, et choisit
 ce qu'il montre. Un groupe de Kino reliés s'appelle une **fédération**.
 
-> **Pour l'instant**, vous voyez les titres des autres parmi les vôtres. **Les lire viendra dans une prochaine version.**
-
-**Ce qu'il faut :** la clé « Kino » enregistrée dans **Administration** › **Clés et services**. Pour **créer** une fédération, et plus tard
-pour prêter vos films, il faut aussi [l'accès depuis l'extérieur](#accès-depuis-lextérieur-famille-et-amis). Pour **rejoindre**, non.
+**Ce qu'il faut :** la clé « Kino » enregistrée dans **Administration** › **Clés et services**. Pour **créer** une fédération ou
+prêter vos films, il faut aussi [l'accès depuis l'extérieur](#accès-depuis-lextérieur-famille-et-amis). Pour **rejoindre** et regarder, non.
 
 **Commencer**
 
@@ -982,11 +980,39 @@ Un film que vous avez déjà n'est pas montré une deuxième fois. Quand un Kino
 Au début, seuls les **administrateurs** voient ces titres. Pour les ouvrir à quelqu'un d'autre : **Administration** › **Fédération** ›
 **Qui voit les titres des autres ?** Les limites d'âge de chaque compte s'appliquent, et un titre dont l'âge est inconnu reste caché aux comptes limités.
 
+**Regarder un film ou une série d'un autre Kino**
+
+Ouvrez la fiche et cliquez sur **Lire** : c'est le même lecteur que pour vos films, sur l'ordinateur, le téléphone et la télé. Vous reprenez où vous en
+étiez, même sur un autre appareil, depuis **Reprendre** sur l'accueil.
+
+| Kino dit… | Pourquoi, et que faire |
+|---|---|
+| Ce Kino ne répond pas pour l'instant | Il est éteint, ou sa connexion est coupée. Réessayez plus tard. |
+| Ce Kino prête déjà autant de films qu'il le permet | Son propriétaire a fixé une limite. Réessayez plus tard. |
+| L'autre Kino ne peut pas envoyer ce titre dans un format que cet écran lit | Essayez sur un autre appareil : l'application Android lit plus de formats que le navigateur. |
+| Ce titre n'est plus partagé, ou l'autre Kino n'est pas à jour | Son propriétaire l'a retiré, ou doit mettre Kino à jour. |
+
+Un titre d'un autre Kino ne se télécharge pas sur un téléphone.
+
+**Choisir combien vous prêtez**
+
+Regarder chez vous utilise **votre** connexion et **votre** ordinateur. Dans **Administration** › **Fédération** › **Ouvrir**, la carte
+**Jusqu'où tu prêtes** fixe des limites :
+
+| Réglage | Au départ | À savoir |
+|---|---|---|
+| Films en même temps, pour toute la fédération | 3 | Baissez-le si votre connexion est lente. |
+| Dont, pour un même Kino | 2 | |
+| Débit le plus élevé pour un film | 20 Mbit/s | Un film en Full HD demande souvent 8 à 12 Mbit/s. Comptez avec le débit d'**envoi** de votre box, plus faible que celui de réception. |
+| Convertir la vidéo quand il le faut | Oui | C'est le travail le plus lourd. Désactivez-le sur un petit NAS. |
+
+Juste en dessous, **Regardé chez toi en ce moment** montre le titre et le Kino qui le lit, jamais la personne.
+
 **Garder la main**
 
 | Pour… | Cliquez sur |
 |---|---|
-| Ne plus rien partager, tout de suite | **Couper tout de suite** |
+| Ne plus rien partager, même à un film en cours | **Couper tout de suite** |
 | Ne plus répondre à un Kino, dans toutes vos fédérations | **Bloquer** |
 | Faire sortir un Kino (si vous avez créé la fédération) | **Exclure** |
 | Partir | **Quitter la fédération** |

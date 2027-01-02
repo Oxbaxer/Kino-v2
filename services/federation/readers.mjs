@@ -18,10 +18,10 @@ export function limitsOf(policy) {
   // Words that hide or allow titles are this home's own: the other Kinos do not know them, so nothing can be promised.
   if (policy.BlockedTags?.length || policy.AllowedTags?.length) return null;
   const blocked = policy.BlockUnratedItems || [];
-  return { age, unrated: age === null && !blocked.includes("Movie") && !blocked.includes("Series") };
+  return { age, play: policy.EnableMediaPlayback !== false, unrated: age === null && !blocked.includes("Movie") && !blocked.includes("Series") };
 }
 
-export function createReaders({ kinoUrl, hub, catalog, picture, get = fetch, now = Date.now }) {
+export function createReaders({ kinoUrl, hub, catalog, picture, watch = null, get = fetch, now = Date.now }) {
   const users = new Map();   // session → { user, until }
   const strangers = createRateLimit({ windowMs: 60_000, max: 30 });
 
@@ -106,20 +106,31 @@ export function createReaders({ kinoUrl, hub, catalog, picture, get = fetch, now
     if (!catalog.suits(row.work, user.limits)) throw gone();
     const t = row.body;
     return {
-      ...t, kino, poster: addressOf(row, "poster"), back: addressOf(row, "back"), here: catalog.owned(row.work),
+      ...t, kino, play: Boolean(watch) && user.limits.play, marks: watch ? watch.marksOf(user, row.work) : [], poster: addressOf(row, "poster"), back: addressOf(row, "back"), here: catalog.owned(row.work),
       copies: catalog.copies(row.work).filter((c) => where.has(c.kino)).map((c) => ({
         kino: c.kino, id: c.id, name: where.get(c.kino).name, away: where.get(c.kino).away, width: c.body.width, range: c.body.range, audio: c.body.audio, subs: c.body.subs,
       })),
     };
   }
 
+  const going = (user) => { const where = places(); return (watch ? watch.started(user) : []).flatMap(({ n, place }) => { const c = card(n, where); return c ? [{ ...c, place }] : []; }); };
+
   /** The routes below /shared. */
-  async function route(req, parts, query) {
+  async function route(req, parts, query, input) {
     const user = await who(req);
     const open = Boolean(user.limits) && (user.admin || hub.opened(user.id));
     const [what, kino, id, ...rest] = parts;
     if (!what) return { on: open && hub.links().length > 0 };
     if (!open) throw new HttpError(403, "L’administrateur n’a pas ouvert les titres des autres Kino à ce compte.");
+    if (input) {
+      if (kino || !watch) throw new HttpError(404, "Adresse inconnue.");
+      if (what === "seen") return watch.setSeen(user, input);
+      if (!user.limits.play) throw new HttpError(403, "La lecture n’est pas permise sur ce compte.");
+      if (what === "play") return watch.play(user, input);
+      if (what === "beat") return watch.beat(user, input);
+      throw new HttpError(404, "Adresse inconnue.");
+    }
+    if (what === "started" && !kino) return { items: going(user) };
     if (what === "recent" && !kino) return { items: recent(user) };
     if (what === "titles" && !kino) {
       const pick = (name, from) => (from.includes(query.get(name)) ? query.get(name) : undefined);

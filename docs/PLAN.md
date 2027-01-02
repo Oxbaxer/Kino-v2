@@ -20,7 +20,7 @@ Ce qui change à chaque version est dans les [versions publiées](https://github
 ## En cours
 
 - **Essais sur de vrais appareils** : télés, télécommandes, téléphones et Chromecast variés, Safari et Firefox.
-- **La fédération**, pour relier plusieurs Kino : [le projet et son plan](FEDERATION.md). Les Kino peuvent se relier et voir les titres des autres ; les lire vient ensuite.
+- **La fédération**, pour relier plusieurs Kino : [le projet et son plan](FEDERATION.md). Les Kino peuvent se relier, voir et lire les titres des autres ; réunir les copies d'un même film vient ensuite.
 
 ## Ensuite
 

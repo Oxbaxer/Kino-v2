@@ -50,6 +50,7 @@
     const pool = window.KinoData.titles.filter(window.KinoRights.allowed);
     // « Reprendre » is the profile in use's: what it has started.
     const resume = { items: window.KinoData.titles.filter(window.KinoRights.allowed).filter((t) => window.KinoData.progressOf(t) > 0 || (t.kind === 'serie' && window.KinoSeries.current(t)[2] > 0)) };
+    const away = window.KinoOthers?.started() || [];   // started at another Kino's
     // « À suivre »: the next episode of the series under way (real library only).
     const next = pool.filter((t) => t.live && window.KinoLibraryFacts.upNext(t));
     const {selection,dialog}=window.KinoPicks.picks(pool,[...resume.items,...next]);
@@ -58,7 +59,7 @@
     const shelf = {id:'picks',title:selection.some(p=>p.score) ? tr('Pour toi') : tr('À découvrir'),items:featured};
     const cycles = window.KinoExplore.preview();
     const list = [
-      resume.items.length && { id: 'resume', title: tr('Reprendre'), html: wide('resume', tr('Reprendre'), resume.items) },
+      (resume.items.length || away.length) && { id: 'resume', title: tr('Reprendre'), html: wide('resume', tr('Reprendre'), [...resume.items, ...away]) },
       next.length && { id: 'next', title: tr('À suivre'), html: wide('next', tr('À suivre'), next) },
       selection.length > 1 && { id: 'picks', title: shelf.title, html: V.shelf(shelf) },
       { id: 'programme', title: tr('Rétrospectives et cycles'), html: '<section class="programme" aria-label="'+tr('Rétrospectives et cycles')+'"></section>' },

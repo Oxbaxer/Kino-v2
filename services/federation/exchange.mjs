@@ -15,7 +15,7 @@ const BATCH = { poster: 6, back: 1 };
 const AGAIN_MS = 5 * 60_000;      // a picture that did not come is not asked for at once again
 const WAITING = 600;
 
-export function createExchange({ hub, catalog, shared, dir, room = 300_000_000, now = Date.now }) {
+export function createExchange({ hub, catalog, shared, dir, onScan = async () => {}, room = 300_000_000, now = Date.now }) {
   // ---------- Ours ----------
 
   let scanned = { at: 0, text: "" };
@@ -34,6 +34,7 @@ export function createExchange({ hub, catalog, shared, dir, room = 300_000_000, 
       const changes = catalog.hold(all);
       scanned = { at: began, text: stamp.text };
       if (changes) hub.tellFresh();
+      await onScan();
     })().finally(() => { scanning = null; });
     return scanning;
   }

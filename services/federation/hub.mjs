@@ -5,6 +5,7 @@ import { newIdentity, shortOf } from "./identity.mjs";
 import {
   LIMITS, acceptRoster, cleanName, inviteFor, isFed, isId, isMember, linkOf, makeCard, membersOf, newGroup, newInvite, parseLink, proofOf, readCard, replaceCard, withMembers,
 } from "./groups.mjs";
+import { readLend } from "./lend.mjs";
 import { PROTOCOL, answerTo, createOnce, readMessage } from "./wire.mjs";
 
 const LIB = /^[0-9a-f]{32}$/;
@@ -24,7 +25,7 @@ async function inTurn(list, work) {
   await Promise.all(Array.from({ length: Math.min(AT_ONCE, todo.length) }, async () => { while (todo.length) await work(todo.shift()); }));
 }
 
-export function createHub({ state: first, save, send, shared, catalog = null, onFresh = () => {}, address = "", local = false, now = Date.now }) {
+export function createHub({ state: first, save, send, shared, catalog = null, lender = null, onFresh = () => {}, address = "", local = false, now = Date.now }) {
   let state = first;
   const me = () => state.identity;
   const once = createOnce();
@@ -199,6 +200,9 @@ export function createHub({ state: first, save, send, shared, catalog = null, on
     return Boolean(current) && lends(current) && isMember(current, from, local) && !isBlocked(from) && current.libraries.join() === group.libraries.join();
   }
 
+  /** The federation when this Kino may take something from it now, else null (lend.mjs asks before each piece). */
+  const lendsTo = (from, fed) => { const group = groupOf(fed); return group && stillLends(group, from) ? group : null; };
+
   async function pictureDoor(from, group, data) {
     const titles = Array.isArray(data.titles) ? [...new Set(data.titles)].slice(0, PICTURES).filter((t) => typeof t === "string") : [];
     const found = await Promise.all(titles.map(async (t) => (await shared.holds(t, group.libraries) ? [t, await shared.picture(t, String(data.what))] : [t, null])));
@@ -233,9 +237,12 @@ export function createHub({ state: first, save, send, shared, catalog = null, on
     }
     if (m.kind === "leave" && mine(group)) { spread(await relist(group, without(group.cards, m.from))); return [200, null]; }
     if (m.kind === "fresh") { if (group.state === "in") onFresh(m.from, group.id); return [200, null]; }
+    if (m.kind === "stop" && lender) return lender().stop(m.from, data.ticket);
     if (!lends(group)) return REFUSED;
     if (m.kind === "catalog" && catalog) return !catalog.ready() ? [503, null] : [200, catalog.page(group.libraries, data.token, data.since)];
     if (m.kind === "picture") return pictureDoor(m.from, group, data);
+    if (m.kind === "play" && lender) return lender().play(m.from, group, data);
+    if (m.kind === "still" && lender) return lender().still(m.from, data.ticket);
     if (m.kind === "title") return await shared.holds(String(data.title), group.libraries) && stillLends(group, m.from) ? [200, { shared: true }] : REFUSED;
     return REFUSED;
   }
@@ -267,7 +274,8 @@ export function createHub({ state: first, save, send, shared, catalog = null, on
       people: people && people.map((p) => ({ ...p, on: p.admin || opened(p.id) })),
       blocked: state.blocked.map((b) => ({ ...b, short: shortOf(b.id) })),
       groups: state.groups.map((g) => ({
-        id: g.id, name: g.name, state: g.state, mine: mine(g), paused: g.paused, libraries: g.libraries,
+        id: g.id, name: g.name, state: g.state, mine: mine(g), paused: g.paused, libraries: g.libraries, lend: readLend(g.lend),
+        playing: (lender?.().playing(g.id) || []).map((p) => ({ ...p, kino: members(g).find((m) => m.id === p.kino)?.name || "" })),
         members: members(g).map((m) => ({
           ...person(m), me: m.id === me().id, steward: m.id === g.steward, blocked: isBlocked(m.id),
           seen: answered.get(m.id) || null, silent: failed.has(m.id), titles: lent.get(`${m.id} ${g.id}`) || 0,
@@ -340,9 +348,9 @@ export function createHub({ state: first, save, send, shared, catalog = null, on
     return group.id;
   }
 
-  async function settle(id, { libraries, paused }) {
+  async function settle(id, { libraries, paused, lend }) {
     const group = need(id);
-    const next = { ...group, ...(libraries === undefined ? {} : { libraries: libs(libraries) }), ...(typeof paused === "boolean" ? { paused } : {}) };
+    const next = { ...group, ...(libraries === undefined ? {} : { libraries: libs(libraries) }), ...(typeof paused === "boolean" ? { paused } : {}), ...(lend && typeof lend === "object" ? { lend: readLend(lend, readLend(group.lend)) } : {}) };
     await setGroup(next);
     if (next.state === "in" && (next.paused !== group.paused || next.libraries.join() !== group.libraries.join())) freshFor(next);
   }
@@ -407,7 +415,8 @@ export function createHub({ state: first, save, send, shared, catalog = null, on
   const waitsFor = () => state.groups.some((g) => g.state === "waiting");
 
   return {
-    receive, view, rename, create, look, join, settle, leave, invite, cancelInvite, decide, block, check, waitsFor, links, ask: askMember, tellFresh, openTo, opened,
+    receive, view, rename, create, look, join, settle, leave, invite, cancelInvite, decide, block, check, waitsFor, links, ask: askMember, lendsTo,
+    addressOf: (kino, fed) => (groupOf(fed) && others(groupOf(fed)).find((m) => m.id === kino)?.address) || "", tellFresh, openTo, opened,
     start: async () => { if (state.name) await publishCard(); },
     refreshAll: () => inTurn(state.groups.map((g) => g.id), refresh),
   };

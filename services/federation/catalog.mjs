@@ -203,6 +203,8 @@ export function createCatalog(file) {
   const copies = (work) => sql("SELECT min(n) AS n FROM theirs WHERE work = ? GROUP BY kino ORDER BY n").all(work).map((r) => row(r.n));
   const find = (kino, id) => { const r = sql("SELECT min(n) AS n FROM theirs WHERE kino = ? AND id = ?").get(kino, id); return r?.n ? row(r.n) : null; };
   const owned = (work) => Boolean(sql("SELECT 1 FROM mine WHERE work = ? AND lib <> ''").get(work));
+  /** Our own copy of a work, or "". */
+  const ours = (work) => sql("SELECT id FROM mine WHERE work = ? AND lib <> ''").get(work)?.id || "";
   /** The same rule as the lists, for one work. */
   function suits(work, { age = null, unrated = true } = {}) {
     const r = sql("SELECT age, rated FROM works WHERE work = ?").get(work);
@@ -210,5 +212,5 @@ export function createCatalog(file) {
   }
   const counts = () => sql("SELECT kino, fed, count(*) AS titles FROM theirs GROUP BY kino, fed").all();
 
-  return { /** Whether our library was read once: before that, « nothing » would be wrong. */ ready: () => Boolean(meta("read")), hold, page, placeOf, keepPage, forget, only, search, row, copies, find, owned, suits, counts, secret: meta("secret"), close: () => db.close() };
+  return { /** Whether our library was read once: before that, « nothing » would be wrong. */ ready: () => Boolean(meta("read")), hold, page, placeOf, keepPage, forget, only, search, row, copies, find, owned, ours, suits, counts, secret: meta("secret"), close: () => db.close() };
 }

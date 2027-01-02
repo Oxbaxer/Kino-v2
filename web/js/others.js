@@ -1,6 +1,7 @@
 // The titles of the other Kinos (federation), among ours. Everything comes from our own service (/federation-api/shared), which keeps them here:
 // a Kino that is slow or off never slows a page down. Without the federation, or for an account it is not open to, nothing of this shows.
-// API: window.KinoOthers = { on, start(), row(), home(view, signal), search(q, list), library(kind, pool), page(kino, id) }
+// API: window.KinoOthers = { on, start(), row(), home(view, signal), started(), search(q, list), library(kind, pool), page(kino, id), title(id), ready(id), setSeen(t, list, on), post(path, body) }
+// Playing them: others-play.js.
 (function () {
   'use strict';
 
@@ -52,22 +53,44 @@
   const { poster, backdrop, esc } = window.KinoArt;
   const KEY = 'kino2.others';   // { on, where } of each profile, so that the pages are right at once next time
   const kept = () => window.KinoStore.read(KEY, () => ({}));
-  const api = { on: false, start, row, home, search, library, page };
+  const ready = new Map();   // titles as the player knows them, by their name there
+  const api = { on: false, start, row, home, search, library, page, title: (id) => ready.get(id), ready: fetchTitle, post: (path, body) => get(path, body), started: () => (api.on ? going : []) };
+  let going = [];
   window.KinoOthers = api;
   if (!live) return;
 
-  async function get(path) {
+  /** `body`: something to do. It may outlive the page (where the film stopped), and a film may take a while to get ready. */
+  async function get(path, body) {
     let res;
-    try { res = await fetch('/federation-api/shared' + path, { headers: { 'X-Kino-Token': window.KinoServer.current()?.token || '' }, signal: AbortSignal.timeout(15_000) }); } catch { throw new Error(''); }
+    const headers = { 'X-Kino-Token': window.KinoServer.current()?.token || '', ...(body && { 'Content-Type': 'application/json' }) };
+    try { res = await fetch('/federation-api/shared' + path, { headers, signal: AbortSignal.timeout(body ? 45_000 : 15_000), ...(body && { method: 'POST', keepalive: body.over === true /* the page is closing */, body: JSON.stringify(body), keepalive: path === '/beat' }) }); } catch { throw new Error(''); }
     const json = await res.json().catch(() => null);
     if (json?.ok) return json.data;
-    throw Object.assign(new Error(json?.error ? window.KinoI18n.heard(json.error) : ''), { status: res.status });
+    const said = json?.error ? window.KinoI18n.heard(json.error) : '';
+    throw Object.assign(new Error(said), { status: res.status, far: said });
   }
 
   /** What the service says, in the shape the pages and the drawings know. */
   function shape(t) {
-    return { ...t, by: t.by || '', palette: window.KinoLibraryFacts.palette(t.colour, t.kind === 'serie'), motif: t.kind === 'serie' ? 'arch' : 'sun', backdrop: t.back, other: true, key: `${t.kino}_${t.id}` };
+    return { ...t, by: t.by || '', palette: window.KinoLibraryFacts.palette(t.colour, t.kind === 'serie'), motif: t.kind === 'serie' ? 'arch' : 'sun', backdrop: t.back, other: true, genres: t.genres || [], key: `${t.kino}_${t.id}` };
   }
+
+  // ---------- Playing and what was seen ----------
+
+  function keep(t) {
+    const full = window.KinoFar.shape(t);
+    ready.delete(full.id);
+    if (ready.size >= 100) ready.delete(ready.keys().next().value);
+    ready.set(full.id, full);
+    return full;
+  }
+  const ask = (kino, id) => get(`/title/${encodeURIComponent(kino)}/${encodeURIComponent(id)}`).then((raw) => shape(raw));
+  /** Brings a title up to date before it is played. False, and said, when it cannot be. */
+  async function fetchTitle(id) {
+    const { kino, id: theirs } = window.KinoFar.parse(id);
+    try { keep(await ask(kino, theirs)); return true; } catch (err) { live.say(err.message || tr('Les titres des autres Kino ne sont pas disponibles pour l’instant.')); return false; }
+  }
+  const setSeen = api.setSeen = (t, list, on) => get('/seen', { kino: t.kino, id: t.farId, list, on });
 
   const length = (t) => (t.kind === 'serie' ? trn(t.seasons, '{n} saison', '{n} saisons') : t.mins ? (t.mins >= 60 ? tr('{x} h {x2}', { x: Math.floor(t.mins / 60), x2: String(t.mins % 60).padStart(2, '0') }) : tr('{m} min', { m: t.mins })) : '');
   const card = (t) => `<li class="card card--other${t.away ? ' is-away' : ''}">
@@ -102,7 +125,7 @@
       const now = on ?? false;
       const changed = now !== api.on;
       setOn(now);
-      if (changed && !(scrollY > 0) && !document.querySelector('dialog[open], #player:not([hidden])') && /^(#\/?|#\/(films|series))?$/.test(location.hash)) dispatchEvent(new Event('kino:refreshed'));
+      if (changed && !(scrollY > 0) && !document.querySelector('dialog[open], #player:not([hidden])') && /^(#\/?|#\/(films|series|ailleurs\/.+|titre\/far\..+))?$/.test(location.hash)) dispatchEvent(new Event('kino:refreshed'));
     });
   }
 
@@ -122,6 +145,12 @@
       recent = next;
       place.hidden = !recent.length;
       if (!same) place.querySelector('.track').innerHTML = recent.map(card).join('');
+    }).catch(() => {});
+    get('/started').then(({ items }) => {
+      const next = items.map((c) => window.KinoFar.going(shape(c)));
+      const same = JSON.stringify(next) === JSON.stringify(going);
+      going = next;
+      if (!same && !signal.aborted && !(scrollY > 0) && !document.querySelector('dialog[open]')) dispatchEvent(new Event('kino:refreshed'));
     }).catch(() => {});
   }
 
@@ -216,9 +245,10 @@
   const LANGS = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames([window.KinoI18n.lang], { type: 'language' }) : null;
   const lang = (code) => { try { const name = LANGS?.of(code) || code; return name[0].toUpperCase() + name.slice(1); } catch { return code; } };
 
-  function place(c) {
+  function place(c, t) {
     const words = [sizeOf(c), c.audio.length && tr('Son : {list}', { list: [...new Set(c.audio.map(lang))].join(', ') }), c.subs.length && tr('Sous-titres : {list}', { list: [...new Set(c.subs.map(lang))].join(', ') })].filter(Boolean);
-    return `<li class="other-place${c.away ? ' is-away' : ''}"><b>${esc(at(c.name))}</b><span>${esc(c.away ? tr('Ce Kino ne répond pas pour l’instant.') : words.join(' · '))}</span></li>`;
+    const text = `<b>${esc(at(c.name))}</b><span>${esc(c.away ? tr('Ce Kino ne répond pas pour l’instant.') : words.join(' · '))}</span>`;
+    return `<li class="other-place${c.away ? ' is-away' : ''}">${c.kino === t.kino ? text : `<a data-focus href="#/ailleurs/${esc(c.kino)}/${esc(c.id)}">${text}</a>`}</li>`;
   }
 
   function seasonsHTML(t) {
@@ -231,6 +261,7 @@
     const serie = t.kind === 'serie';
     const ours = t.here && window.KinoData.titles.find((o) => o.kind === t.kind && ((t.tmdb && o.tmdbId === t.tmdb) || (t.imdb && o.imdbId === t.imdb)));
     const count = t.seasons.filter(([s]) => s).length || t.seasons.length;
+    const playable = canPlay(t);
     return `<article class="detail">
         <div class="detail-art" aria-hidden="true"><div data-back></div></div>
         <div class="detail-grid">
@@ -243,16 +274,48 @@
             <p class="detail-line">${esc(t.line)}</p>
             ${t.genres.length ? `<p class="tech-line">${t.genres.map((g) => `<span class="chip">${esc(g)}</span>`).join('')}</p>` : ''}
             ${t.cast.length ? `<p class="other-cast">${tr('Avec {list}', { list: esc(t.cast.join(', ')) })}</p>` : ''}
-            <ul class="other-places" role="list">${t.copies.map(place).join('')}</ul>
-            <p class="other-soon">${tr('Tu peux voir ce titre, mais pas encore le lire : la lecture chez les autres arrivera dans une prochaine version.')}</p>
+            <ul class="other-places" role="list">${t.copies.map((c) => place(c, t)).join('')}</ul>
             <div class="actions">
+              ${playable ? playHTML(t) : ''}
               ${ours ? `<a class="btn glass glass--prime" data-focus href="#/titre/${ours.id}">${tr('Ouvrir dans ma bibliothèque')}</a>`
     : live.access.ask && t.tmdb ? `<a class="btn glass" data-focus href="#/souhaits/titre/${serie ? 'tv' : 'movie'}-${t.tmdb}">${tr('Demander pour mon Kino')}</a>` : ''}
               <a class="btn glass" data-focus href="#/${serie ? 'series' : 'films'}">${serie ? tr('Toutes les séries') : tr('Tous les films')}</a>
             </div>
           </div>
         </div>
-      </article>${serie && t.seasons.length ? `<section class="other-seasons">${seasonsHTML(t)}</section>` : ''}`;
+      </article>${!serie ? '' : playable && full(t).episodeList.length ? window.KinoSeries.section(full(t)) : t.seasons.length ? `<section class="other-seasons">${seasonsHTML(t)}</section>` : ''}`;
+  }
+  const full = (t) => ready.get(window.KinoFar.idOf(t.kino, t.id)) || keep(t);
+  /** From this Kino, now, by this account. */
+  const canPlay = (t) => t.play && live.access.play && !t.copies.find((c) => c.kino === t.kino)?.away;
+  function playHTML(t) {
+    const f = full(t), S = window.KinoSeries, serie = f.kind === 'serie';
+    if (serie && !f.episodeList.length) return '';
+    const [s, e, p] = serie ? S.current(f) : [0, 0, f.progress];
+    const where = serie ? ` data-season="${s}" data-ep="${e}"` : '';
+    return `<button class="btn glass glass--prime" type="button" data-play="${esc(f.id)}"${where} data-focus><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5Z"/></svg>${serie ? S.playLabel(f) : p ? tr('Reprendre') : tr('Lecture')}</button>
+              ${serie || p ? `<button class="btn glass" type="button" data-play="${esc(f.id)}" data-restart${where}${p ? '' : ' hidden'} data-focus>${tr('Depuis le début')}</button>` : ''}
+              ${serie ? (S.canShuffle(f) ? `<button class="btn glass" type="button" data-random="all" data-focus>${tr('Toute la série au hasard')}</button>` : '') : `<button class="btn glass" type="button" data-other-seen data-focus aria-pressed="${f.played}">${f.played ? tr('Déjà vu') : tr('Marquer comme vu')}</button>`}`;
+  }
+  /** The buttons and the episodes of a page that has just been drawn. */
+  let drawn;
+  function enliven(view, t, signal) {
+    drawn?.abort();
+    drawn = new AbortController();
+    const mine = AbortSignal.any([signal, drawn.signal]);
+    if (!canPlay(t)) return;
+    const f = full(t);
+    if (f.kind === 'serie') { window.KinoSeries.mount(view, f, mine); return; }
+    const seen = view.querySelector('[data-other-seen]');
+    seen?.addEventListener('click', async () => {
+      const on = !f.played;
+      try { await setSeen(f, null, on); } catch (err) { live.say(err.message || tr('Kino n’a pas enregistré ce changement. Réessaie dans un instant.')); return; }
+      f.played = on;
+      if (mine.aborted) return;
+      seen.setAttribute('aria-pressed', String(on));
+      seen.textContent = on ? tr('Déjà vu') : tr('Marquer comme vu');
+      pages.delete(t.key);
+    }, { signal: mine });
   }
 
   const pages = new Map();   // key → what the service said: a page seen before opens at once, then is checked
@@ -261,17 +324,19 @@
     const html = known ? detail(known) : '<section class="page-head" aria-busy="true"><p class="empty">' + tr('Un instant…') + '</p></section>';
     return { html, titleId: key, ambient: known, mount: (view, setAmbient, signal) => {
       const dress = (t) => { const art = view.querySelector('[data-back]'); if (art) art.style.backgroundImage = `url("${backdrop({ ...t, id: t.key })}")`; };
-      if (known) dress(known);
-      get(`/title/${encodeURIComponent(kino)}/${encodeURIComponent(id)}`).then((raw) => {
+      if (known) { dress(known); enliven(view, known, signal); }
+      ask(kino, id).then((t) => {
         if (signal.aborted) return;
-        const t = shape(raw);
         remember([t]);
         const same = JSON.stringify(t) === JSON.stringify(known);
         if (pages.size > 50) pages.clear();
         pages.set(key, t);
         if (same) return;
+        keep(t);
         view.innerHTML = detail(t);
         dress(t);
+        live.segmented?.(view);   // the season buttons drawn just now
+        enliven(view, t, signal);
         setAmbient(t);
         if (document.documentElement.dataset.screen === 'tv') window.KinoFocus.first(view);
       }).catch((err) => {

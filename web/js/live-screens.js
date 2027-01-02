@@ -60,7 +60,8 @@
       sheet.hidden=false;button.setAttribute('aria-expanded','true');
       sheet.innerHTML='<p class="cast-search">'+tr('Recherche des écrans…')+'</p>';
       classic.init();
-      devices=await plus.listTargets();
+      const other=state.t.other;   // a television asks our own server for its films
+      devices=other?[]:await plus.listTargets();
       if(id!==seq||closed)return;
       const row=(id,label,hint)=>'<button type="button" class="cast-device" data-focus data-cast="'+id+'"><span class="cast-text"><b>'+esc(label)+'</b><span>'+esc(hint)+'</span></span></button>';
       const google=classic.secureSetup()&&!['unsupported','insecure'].includes(classic.state());
@@ -69,7 +70,7 @@
         devices.map((d,i)=>row(i,d.name,d.isKinoTv?'Kino TV · Cast+':d.client||'Cast+')).join('')+
         (air?row('air','AirPlay',tr('Choisir un écran')):google?row('google','Google Cast',tr('Choisir un Chromecast')):
           video.remote?.prompt&&location.protocol==='https:'?row('browser',tr('Autres écrans'),tr('Choisir un écran compatible')):'')+
-        (!devices.length?'<p class="admin-sub">'+tr('Aucun écran Kino disponible. {x}',{x:location.port==='18765'&&/^(localhost|127\.)/.test(location.hostname)?tr('Le laboratoire est limité à cet ordinateur.'):tr('Ouvre Kino sur ta télévision.')})+'</p>':'')+
+        (!devices.length&&!other?'<p class="admin-sub">'+tr('Aucun écran Kino disponible. {x}',{x:location.port==='18765'&&/^(localhost|127\.)/.test(location.hostname)?tr('Le laboratoire est limité à cet ordinateur.'):tr('Ouvre Kino sur ta télévision.')})+'</p>':'')+
         row('refresh',tr('Actualiser'),tr('Rechercher les appareils')))+'</div>';
       sheet.querySelector('button')?.focus();
     }

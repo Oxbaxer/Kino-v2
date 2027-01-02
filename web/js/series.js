@@ -39,7 +39,8 @@
   /** Marks episodes as seen, or not any more: on the server, else in this profile's demo. Throws when refused. */
   async function setSeen(t, list, on) {
     if (t.live) {
-      for (let i = 0; i < list.length; i += 6) {   // a few at a time: a season can hold many
+      if (t.other) await window.KinoOthers.setSeen(t, list.map((x) => [x.season, x.ep]), on);
+      else for (let i = 0; i < list.length; i += 6) {   // a few at a time: a season can hold many
         await Promise.all(list.slice(i, i + 6).map((x) => window.KinoServer.api(`/UserPlayedItems/${encodeURIComponent(x.id)}?userId=${encodeURIComponent(window.KinoLive.uid)}`, { method: on ? 'POST' : 'DELETE' })));
       }
       t.episodeList = E.mark(t.episodeList, list.map((x) => x.id), on);

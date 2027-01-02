@@ -53,8 +53,11 @@ of no use to anyone else. A link works for 7 days, for one Kino which joins righ
 | `catalog` | A member | `fed`, `token`, `since` | What changed: see [the catalogue](#6-the-catalogue) |
 | `picture` | A member | `fed`, `what` (`poster` or `back`), `titles` (6 at most) | `pictures`: number → picture in base64. One that is missing, too heavy or not shared is simply left out |
 | `fresh` | A member | `fed` | nothing. “There is something new here, come and ask when it suits you” |
+| `play` | A member | `fed`, `title`, `episode`, `screen`, `rate`, `audio`, `subs`, `at`, `instead` | A ticket and what the player needs: see [playing](#7-playing) |
+| `still` | A member | `fed`, `ticket` | 200 when the loan still holds, otherwise 403 |
+| `stop` | A member | `fed`, `ticket` | nothing. Gives the place back and stops the conversion |
 
-`status` is 200, 400 (unreadable), 403 (refused), 409 (federation full), 410 (link over, or no longer a member), 426 (unknown version) or 503 (not ready yet, ask again). **403 never says why**: unknown, blocked, stopped, title not shared or title missing
+`status` is 200, 400 (unreadable), 403 (refused), 406 (no possible format), 409 (federation full, or no room left to play), 410 (link over, or no longer a member), 426 (unknown version) or 503 (not ready yet, ask again). **403 never says why**: unknown, blocked, stopped, title not shared or title missing
 give the same answer. A message that is not whole, signed and for us gets an HTTP 400 error with no signed answer; too many messages, 429; a `nonce` already seen, 409.
 
 ## 5. The list of members
@@ -84,15 +87,46 @@ A title: `id` (32 hexadecimal digits), `kind` (`film` or `serie`), `title`, `ori
 
 The receiver trusts nothing: every field is checked and shortened, a malformed title is ignored, and a picture is only kept if it is one. It keeps at most 20,000 titles and 80 MB per Kino and per federation.
 
-## 7. What each Kino does
+## 7. Playing
+
+`play` asks to play a title. In `data`: `title` (its number), `episode` (`[season, episode]` for a series), `screen` (what the screen can play, in the shape of a Jellyfin `DeviceProfile`), `rate` (bits per
+second at most), `audio` and `subs` (track numbers, -1 for no subtitles), `at` (the second to start from), `instead` (the ticket this one replaces, which keeps its place).
+
+| Field of the answer | Meaning |
+|---|---|
+| `ticket` | 32 bytes in base64url. It opens only that title, for that Kino. |
+| `mode`, `box` | `file`: the file as it is, with its format (`mp4`, `mkv`…); `hls`: pieces. |
+| `seconds`, `width` | The length, and the width of the picture. |
+| `audio`, `subs` | The tracks: `index`, `lang`, `codec`, `default`, then `channels`, or `forced`, `sdh`, `image` and `how`. |
+| `chapters`, `marks` | `[second, name]`, and `[kind, start, end]` for intros and credits. |
+
+Pieces are then asked for with `GET https://<address>/federation/play/<piece>`, with the ticket in the `X-Kino-Ticket` header. These requests are not signed: the ticket is enough.
+
+| Piece | Content |
+|---|---|
+| `file` | The file, whole or in part (`Range`) |
+| `master.m3u8`, `main.m3u8` | The HLS lists, rewritten: no Jellyfin address is in them |
+| `seg/init.mp4`, `seg/<n>.ts`, `seg/<n>.mp4` | The pieces in the list |
+| `sub/<n>.vtt` | Text subtitles |
+
+- **Every piece is checked** before it leaves; a file is, every 4 MB. The sharing is looked at each time, and the title's presence in a ticked library every 15 seconds at most. A refusal is always a 404.
+- **A place** is held by what is playing, and given back by `stop` or after 3 minutes of silence. The ticket still works for 6 hours if there is room. It is only in memory: a restart of the lender forgets it.
+- **The one who watches** sends `still` every minute, when a piece is missing, and when the lender says `fresh`.
+- **The browser** only gets addresses of its own Kino, `/federation-play/<code>/<piece>`. Its Kino reaches the other, over verified HTTPS, and only passes on known types: video, list or subtitles. It reads the lists and writes them again: they can only name pieces of that film.
+- **The limits** (films at once, speed, conversion) are the lender's, per federation.
+
+## 8. What each Kino does
 
 - **Refuse by default.** A title is only granted to a member present in the list, not blocked, while sharing is not stopped, and when its file is in a ticked library. This is checked at every request.
 - **Reach only the public Internet.** An address must be HTTPS with a name. The name is looked up, private addresses are set aside, and no redirect is followed. A member therefore cannot make
   your Kino knock on a door of your network.
-- **Limit.** 240 messages a minute for each known Kino, 300 for all strangers together, and 10 a second per address in nginx.
+- **Limit.** 240 messages a minute for each known Kino, 300 for all strangers together, and 10 a second per address in nginx. For pieces of films: 50 a second per address.
 
-## 8. What this does not protect
+## 9. What this does not protect
 
+- **A film being watched can be recorded** by the Kino that receives it, if it was modified to do so. As anywhere, what is shown can be copied. Only link up with people you trust.
+- Cutting stops what is sent, not what the other player has already received: the film may go on for a while.
+- The lender knows which Kino plays which title, and when. It does not know who.
 - Members see each other's **name**, **address** and identifier. An excluded Kino keeps what it has already seen; an honest one erases it at once.
 - A Kino without an address cannot be told: it asks every two minutes. A title taken away may therefore stay on its pages for that long.
 - The address of a picture, once given to a person of this Kino, works as long as the title is lent.
@@ -101,6 +135,6 @@ The receiver trusts nothing: every field is checked and shortened, a malformed t
 - There is only one steward. If it disappears, the federation goes on as it is, unable to change members. Several stewards will come later.
 - Whoever steals a Kino's key speaks in its name until it is excluded. The key is in the `kino-federation` volume.
 
-## 9. Versions
+## 10. Versions
 
 `v` is the language's number. An unknown field is ignored and an unknown `kind` gets 403: additions are therefore possible without changing the number. An incompatible change takes the next number.

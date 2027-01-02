@@ -32,7 +32,7 @@
   const session=server.loadSession();
   const live=window.KinoLive={uid:session?.userId||'guest',ready:false,admin:false,place};
   const titles=[],rows=[];
-  const byId=id=>titles.find(t=>t.id===id);
+  const byId=id=>titles.find(t=>t.id===id)||window.KinoOthers?.title(id);
   window.KinoData={titles,rows,byId,progressOf:t=>t?.progress||0};
   const account=()=>new URLSearchParams({userId:live.uid});
   async function items(type,fields){

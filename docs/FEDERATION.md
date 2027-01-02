@@ -2,8 +2,8 @@
 
 🇬🇧 [In English](FEDERATION.en.md)
 
-**État au 2 janvier 2027 :** les Kino peuvent **se relier** (lot 1) et **voir les titres des autres** (lot 2). Chacun choisit ce qu'il partage, peut couper, bloquer ou partir. Les lire n'est **pas encore possible** :
-c'est le lot 3. Pas à pas : [le guide](../README.md#relier-votre-kino-à-dautres-la-fédération). Le langage, pour les développeurs : [comment les Kino se parlent](FEDERATION-PROTOCOL.md).
+**État au 2 janvier 2027 :** les Kino peuvent **se relier** (lot 1), **voir les titres des autres** (lot 2) et **les lire** (lot 3). Chacun choisit ce qu'il partage et combien il prête, peut couper, bloquer ou partir.
+Un même film présent chez plusieurs ne propose pas encore toutes ses copies : c'est le lot 4. Pas à pas : [le guide](../README.md#relier-votre-kino-à-dautres-la-fédération). Le langage, pour les développeurs : [comment les Kino se parlent](FEDERATION-PROTOCOL.md).
 
 ## L'idée
 
@@ -21,7 +21,7 @@ séparées**, pas pour deux amis. Une même fédération doit pouvoir réunir un
 4. **Ce qu'on te partage ne se repartage pas.** Un Kino ne montre aux autres que ses propres fichiers.
 5. **Aucun serveur central.** Le projet Kino n'héberge rien, ne voit rien et ne peut rien couper.
 6. **Le moins possible sort de chez toi.** L'autre voit qu'un titre est lu depuis ton Kino, jamais par qui.
-7. **Un langage public et numéroté.** La façon dont les Kino se parlent sera documentée, pour que des versions différentes s'entendent.
+7. **Un langage public et numéroté.** La façon dont les Kino se parlent est [documentée](FEDERATION-PROTOCOL.md), pour que des versions différentes s'entendent.
 
 ## Comment ça marche
 
@@ -39,7 +39,10 @@ cette base : l'accueil reste rapide, même si des membres sont lents ou éteints
 l'emplacement des fichiers, ni qui regarde quoi. Les affiches viennent quand une page les montre, et sont gardées ensuite (300 Mo au plus).
 
 **La vidéo.** Elle part du Kino qui a le fichier, passe par le tien, puis arrive sur ton écran. Les clés restent ainsi hors du navigateur, et le téléphone, la télé et le Chromecast
-n'ont rien à savoir de la fédération. Hors de chez toi, ce détour utilise aussi ta connexion : une lecture directe, avec un billet valable quelques minutes, viendra ensuite.
+n'ont rien à savoir de la fédération. Hors de chez toi, ce détour utilise aussi ta connexion : une lecture directe viendra ensuite (lot 6).
+
+**À chaque morceau, une question.** Un film part par morceaux de quelques secondes, ou de 4 Mo. Avant chacun, le Kino qui prête vérifie que le partage tient toujours. Le tien ne reçoit qu'un billet, qui n'ouvre que ce
+film ; ton navigateur ne voit ni ce billet, ni l'adresse de l'autre Kino.
 
 ## Un film présent sur plusieurs serveurs
 
@@ -76,10 +79,10 @@ date de diffusion. Si ces indices se contredisent, **il ne mélange pas** : la f
 
 | Question | Réponse |
 |---|---|
-| Où vont la reprise, les « vus », le journal ? | Chez toi, par titre et non par fichier. Si le film arrive un jour dans ta bibliothèque, tu reprends au même endroit. |
+| Où vont la reprise et les « vus » ? | Chez toi, par titre et non par fichier. Si le film arrive un jour dans ta bibliothèque, tu reprends au même endroit. Le journal, lui, ne note encore que tes propres titres. |
 | Un Kino est éteint ? | Ses titres sont grisés. Après quelques jours, ils quittent l'accueil. |
-| Quelqu'un coupe le partage ? | L'effet est immédiat, même au milieu d'un film. Ta reprise et ton journal restent. |
-| Combien de lectures à la fois ? | Chaque administrateur fixe un nombre et un débit, par fédération et par Kino. Ses propres utilisateurs passent avant. |
+| Quelqu'un coupe le partage ? | Plus rien ne part, même au milieu d'un film. Ton lecteur finit ce qu'il avait déjà reçu, puis s'arrête. Ta reprise reste. |
+| Combien de lectures à la fois ? | Chaque administrateur fixe un nombre et un débit, par fédération et par Kino. C'est ainsi qu'il garde de la place pour sa maison : Kino ne ralentit pas un prêt tout seul. |
 | Qui convertit la vidéo ? | Celui qui a le fichier. Il peut le refuser, ce qui compte sur un petit NAS. |
 | Et les enfants ? | Les limites d'âge de ton Kino s'appliquent partout. Un titre sans âge connu leur est caché. |
 | Et les demandes ? | Souhaits indique « Déjà disponible chez Sam » avant de proposer un téléchargement. |
@@ -118,6 +121,13 @@ Depuis la version 2027.01.02.2, Kino fait déjà cette vérification pour ses pr
 | Chercher ? | 180 à 240 ms la première fois. |
 | Place sur le disque, mémoire ? | 330 Mo et 180 Mo. Avec trois Kino, le service tient dans 25 Mo de mémoire. |
 
+**Le lot 3, mesuré** entre trois vrais Kino sur un PC, avec de petits films d'essai :
+
+| Question | Mesure |
+|---|---|
+| Première image d'un film converti ? | 1,4 à 1,7 seconde. |
+| Le transport freine-t-il ? | Non : plus de 1 200 Mbit/s sans limite de débit. |
+
 Pas encore essayé : une vraie connexion entre deux maisons, un téléphone, une télé, une carte graphique, un NAS, et cent vrais Kino (la mesure porte sur leur catalogue seul ; trois vrais Kino ont été reliés).
 
 ## Les vraies difficultés
@@ -136,7 +146,7 @@ Pas encore essayé : une vraie connexion entre deux maisons, un téléphone, une
 | **0. L'essai** | Deux Kino, une porte, un relais, des mesures | On sait si l'idée tient | **Fait** |
 | **1. Se relier** | Signature de chaque Kino, lien pour rejoindre, liste des membres, page Administration › Fédération, porte d'entrée, couper et bloquer. Description publique du langage | Un titre non partagé est refusé, couper agit aussitôt, relecture de sécurité faite | **Fait** |
 | **2. Voir** | Base locale, mises à jour partielles, « Chez Sam », filtre « Chez moi seulement », limites d'âge | 100 Kino simulés, sans ralentir l'accueil | **Fait** |
-| **3. Regarder** | Lecture par nginx, reprise et « vus » chez soi, limites de lectures et de débit, web, Android et télé | Un film commencé sur le téléphone se reprend sur la télé | |
+| **3. Regarder** | Lecture par nginx, reprise et « vus » chez soi, limites de lectures et de débit, web, Android et télé | Un film commencé sur le téléphone se reprend sur la télé | **Fait** |
 | **4. Réunir** | Un seul exemplaire par film, séries épisode par épisode, choix de la source, découpages différents | Le tableau ci-dessus marche | |
 | **5. Sans régler sa box** | Liaison ouverte par le Kino non joignable | Une personne non technicienne rejoint avec un lien, sans autre réglage | |
 | **6. En grand** | Plusieurs responsables, journal, lecture directe, reprise sur une autre source, « Déjà disponible » dans Souhaits | 100 Kino dans une fédération, un membre exclu en un clic | |

@@ -44,10 +44,10 @@
       hasNext:!!hasNext,hasPrev:!!hasPrev,mini:!!mini,headers};
   }
   /** The list the app shows for « Diffuser ». An « info » line only explains. */
-  function castChoices(kinos,chromecasts,google){
+  function castChoices(kinos,chromecasts,google,other){
     const hint=label=>({kind:'info',id:'',name:'',label});
     return [
-      ...(kinos.length?kinos.map(k=>({kind:'cast-plus',id:k.sessionId,name:k.name,label:k.name+' · '+tr('qualité d’origine')})):[hint(tr('Ouvre Kino sur ta télé pour l’envoyer là-bas'))]),
+      ...(kinos.length?kinos.map(k=>({kind:'cast-plus',id:k.sessionId,name:k.name,label:k.name+' · '+tr('qualité d’origine')})):other?[]:[hint(tr('Ouvre Kino sur ta télé pour l’envoyer là-bas'))]),
       ...(chromecasts.length?chromecasts.map(c=>({kind:'cast-classic',id:c.id,name:c.name,label:c.name+' · Chromecast'})):google?[hint(tr('Aucun Chromecast trouvé sur ce Wi-Fi'))]:[])];
   }
   /**
@@ -108,9 +108,9 @@
     if(session?.mini&&!opts.corner&&!opts.restart&&opts.startAt==null&&session.item.id===item.id)opts={...opts,startAt:session.pos};
     let stream;
     try{stream=copy?await window.KinoCopies.local(copy):await M.prepare(t,ep,opts.restart,{...opts,profile:opts.profile||'native'});}
-    catch{
+    catch(e){
       if(id!==seq)return;
-      live.say(tr('Ce titre est indisponible. Réessaie dans un instant.'));
+      live.say(e?.far||tr('Ce titre est indisponible. Réessaie dans un instant.'));
       if(session){home();app.stop();}
       return;
     }
@@ -146,7 +146,7 @@
     const done=s.started?PB.reportStopped(s.info,PB.secondsToTicks(pos)).catch(ignore):Promise.resolve();
     M.stop(s.info);
     if(s.started&&!s.ep){
-      window.KinoStore.write('kino2.stop.'+s.t.id,{pos,until:Date.now()+86400000});
+      if(!s.t.other)window.KinoStore.write('kino2.stop.'+s.t.id,{pos,until:Date.now()+86400000});
       if(s.dur&&pos/s.dur>=.9)live.journal.watched(s.t);
     }
     return done;
@@ -194,10 +194,11 @@
   }
   async function screens(){
     const allowed=window.KinoSharing.flags().cast;
-    const kinos=allowed?await plus.listTargets():[];
+    const other=session?.t.other;   // a television asks our own server for its films
+    const kinos=allowed&&!other?await plus.listTargets():[];
     let chromecasts=[];
     try{chromecasts=JSON.parse(app.getCastDevices?.()||'[]');}catch{/* none */}
-    if(session)app.showCastChoices(JSON.stringify(allowed?castChoices(kinos,chromecasts,app.isClassicCastAvailable?.()):
+    if(session)app.showCastChoices(JSON.stringify(allowed?castChoices(kinos,chromecasts,app.isClassicCastAvailable?.(),other):
       [{kind:'info',id:'',name:'',label:tr('La diffusion n’est pas permise sur ce profil')}]));
   }
   /** The film goes on on another screen; a small bar over the pages stays its remote control. */
@@ -212,7 +213,7 @@
         remote(name,title,command=>plus.sendCommand(id,{pause:tr('Pause'),play:'Unpause',stop:'Stop'}[command]));
       }else{
         const info=await PB.getPlaybackInfo(s.item.id,{...M.options(s.t),audioIndex,subtitleIndex,startTicks,profile:'cast'});
-        const list=[{t:s.t,ep:s.ep,info,title},...(app.castsQueue?.()&&!s.copy&&s.ep&&window.KinoPrefs.read().autoNext?await following(s):[])];
+        const list=[{t:s.t,ep:s.ep,info,title},...(app.castsQueue?.()&&!s.copy&&!s.t.other&&s.ep&&window.KinoPrefs.read().autoNext?await following(s):[])];
         const media=x=>({url:x.info.url,mimeType:x.info.mimeType||'video/mp4',title:x.title,subtitle:'',image:x.t.poster||''});
         endCast();
         const run=Date.now();

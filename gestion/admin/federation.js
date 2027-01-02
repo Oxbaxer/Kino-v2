@@ -68,7 +68,7 @@
   /* ---------- What the page shows ---------- */
 
   const INTRO = () => t('Relie ton Kino à ceux de personnes que tu connais. Chacun garde son serveur et choisit ce qu’il montre.');
-  const SOON = () => t('Les titres des autres apparaissent parmi les tiens, avec le nom de leur Kino. Les lire arrivera dans une prochaine version.');
+  const HOW = () => t('Les titres des autres apparaissent parmi les tiens, avec le nom de leur Kino. Ils se lisent comme les tiens.');
 
   function offCard(ui) {
     return ui.card({
@@ -111,7 +111,7 @@
       body: ui.table({ columns: [{ label: t('Kino') }, { label: t('Signature') }, { label: t('Actions') }], rows: data.blocked.map((b) => [ui.esc(b.name || '?'), `<span class="adm-mono">${ui.esc(b.short)}</span>`, ui.button({ label: t('Débloquer'), action: `unblock:${b.id}` })]) }),
     }) : '';
     return ui.header({ title: t('Fédération'), intro: INTRO(), actions: data.groups.length ? ui.button({ label: t('Vérifier'), action: 'check' }) : '' })
-      + `<p class="adm-hint">${SOON()}</p>`
+      + `<p class="adm-hint">${HOW()}</p>`
       + data.groups.map((g) => groupCard(ui, data, g)).join('')
       + peopleCard(ui, data)
       + ui.card({
@@ -173,6 +173,9 @@
     });
   }
 
+  /** What the others play from here: which Kino, never who. */
+  const playingHTML = (ui, g) => (g.playing.length ? `<ul class="adm-list">${g.playing.map((p) => `<li><strong>${ui.esc(p.title)}</strong>${p.episode ? ` · ${t('S{s} É{e}', { s: p.episode[0], e: p.episode[1] })}` : ''} — ${ui.esc(p.kino)}${p.converts ? ` ${ui.badge(t('Converti'))}` : ''}</li>`).join('')}</ul>` : `<p class="adm-hint">${t('Personne.')}</p>`);
+
   function groupPage(ui, data, g) {
     const state = stateOf(g);
     const head = ui.header({ title: g.name, intro: '', actions: goTo(HOME, t('Retour')) }) + `<p>${ui.badge(state.text, state.tone)}</p>`;
@@ -191,12 +194,23 @@
       body: libraryChoice(ui, data, g.libraries),
       footer: `<button class="btn adm-btn adm-btn--primary" type="submit">${t('Enregistrer')}</button>${ui.button({ label: g.paused ? t('Reprendre le partage') : t('Couper tout de suite'), action: g.paused ? 'resume' : 'pause', variant: g.paused ? 'primary' : 'danger' })}`,
     })}</form>`;
+    const { most, each, rate, convert } = g.lend;
+    const choice = (id, label, values, value, text, hint) => ui.select({ id, label, hint, value: String(value), options: [...new Set([...values, value])].sort((a, b) => (a || 1e9) - (b || 1e9)).map((v) => ({ value: String(v), label: v ? text(v) : t('Sans limite') })) });
+    const films = (v) => n(v, '{n} film', '{n} films');
+    const limits = `<form data-form="lend">${ui.card({
+      title: t('Jusqu’où tu prêtes'), intro: t('Regarder chez toi utilise ta connexion à Internet et ton ordinateur. Ces limites gardent de la place pour ta maison.'),
+      body: choice('most', t('Films en même temps, pour toute la fédération'), [1, 2, 3, 5, 10, 0], most, films)
+        + choice('each', t('Dont, pour un même Kino'), [1, 2, 3, 5, 0], each, films)
+        + choice('rate', t('Débit le plus élevé pour un film'), [4, 8, 12, 20, 40, 80, 0], rate, (v) => t('{n} Mbit/s', { n: v }), t('Un film plus lourd est converti, si tu le permets. En Full HD, compte 8 à 12 Mbit/s.'))
+        + ui.toggle({ id: 'convert', label: t('Convertir la vidéo quand il le faut'), hint: t('C’est le travail le plus lourd. Sur un petit NAS, désactive-le : les films que l’autre écran ne lit pas tels quels seront refusés.'), checked: convert }),
+      footer: `<button class="btn adm-btn adm-btn--primary" type="submit">${t('Enregistrer')}</button>`,
+    })}</form>${ui.card({ title: t('Regardé chez toi en ce moment'), body: `<div data-playing>${playingHTML(ui, g)}</div>` })}`;
     const invites = g.mine ? ui.card({
       title: t('Inviter'), intro: t('Un lien marche 7 jours. Envoie-le seulement à la personne concernée.'),
       body: g.invites.length ? ui.table({ columns: [{ label: t('Lien') }, { label: t('Jusqu’au') }, { label: t('Actions') }], rows: g.invites.map((i) => [i.one ? t('Pour un seul Kino, qui entre tout de suite') : `${t('Pour plusieurs Kino, que tu acceptes un par un')}${i.uses ? ` (${n(i.uses, '{n} demande', '{n} demandes')})` : ''}`, ui.esc(dateText(i.until)), both(i.link ? ui.button({ label: t('Copier le lien'), action: `copy:${i.id}`, variant: 'primary' }) : '', ui.button({ label: t('Annuler'), action: `cancel:${i.id}` }))]) }) : '',
       footer: ui.button({ label: t('Lien pour un seul Kino'), action: 'invite-one', variant: g.invites.length ? 'ghost' : 'primary' }) + ui.button({ label: t('Lien pour plusieurs'), action: 'invite-many' }),
     }) : '';
-    return head + waiting + membersCard(ui, g) + share + invites + go;
+    return head + waiting + membersCard(ui, g) + share + limits + invites + go;
   }
 
   /* ---------- The page ---------- */
@@ -297,6 +311,7 @@
       look: async (values) => { link = values.link; found = await api('/look', 'POST', { link }); show(); },
       join: async (values) => { const made = await api('/join', 'POST', { link, libraries: chosen(values) }); ui.toast(found.one ? t('Ton Kino fait partie de la fédération.') : t('Ta demande est envoyée.'), 'good'); ctx.go(`${HOME}/${made.made}`); },
       people: (values) => does(() => api('/people', 'PUT', { people: chosen(values, 'user-') }), t('C’est enregistré.')),
+      lend: (values) => does(() => api(at(), 'PUT', { lend: { most: Number(values.most), each: Number(values.each), rate: Number(values.rate), convert: Boolean(values.convert) } }), t('C’est enregistré.')),
       share: (values) => does(() => api(at(), 'PUT', { libraries: chosen(values) }), t('C’est enregistré.')),
     };
 
@@ -319,12 +334,16 @@
     // Someone waiting, here or at the other end: looked at again from time to time, never while something is being chosen.
     const timer = setInterval(async () => {
       if (!ctx.isCurrent()) { clearInterval(timer); return; }
-      if (busy || document.hidden || !group() || !(group().state === 'waiting' || group().invites.length)) return;
+      if (busy || document.hidden || !group()) return;
+      const waits = group().state === 'waiting' || group().invites.length;
+      if (!waits && !view.querySelector('[data-playing]')) return;
       const before = JSON.stringify([group().state, group().waiting, group().members.map((m) => m.id)]);
       const next = await api().catch(() => null);
       if (!next || busy || !ctx.isCurrent()) return;
       const g = next.groups.find((x) => x.id === ctx.arg);
-      if (g && JSON.stringify([g.state, g.waiting, g.members.map((m) => m.id)]) !== before) { data = next; show(); }
+      if (waits && g && JSON.stringify([g.state, g.waiting, g.members.map((m) => m.id)]) !== before) { data = next; show(); return; }
+      const now = view.querySelector('[data-playing]');
+      if (g && now) now.innerHTML = playingHTML(ui, g);
     }, 15_000);
   }
 

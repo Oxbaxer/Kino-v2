@@ -40,6 +40,8 @@
       if((page==='telecharges'&&!a.download)||(page==='journal'&&!a.journal)||(page==='souhaits'&&!a.ask))
         return {tab:null,...window.KinoAccount.profile()};
     }
+    const far = page === 'titre' && window.KinoLive && window.KinoFar?.parse(id);
+    if (far && window.KinoOthers.on) return { tab: null, ...window.KinoOthers.page(far.kino, far.id) };
     if (page === 'titre') return { tab: null, titleId: id, ...V.detail(id) };
     if (page === 'ailleurs' && window.KinoOthers.on) return { tab: null, ...window.KinoOthers.page(id, sub || '') };
     if (page === 'liens') return { tab: 'films', ...window.KinoLinks.page(id, safeDecode(sub || '')) };
