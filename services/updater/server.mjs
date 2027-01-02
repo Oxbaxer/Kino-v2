@@ -34,7 +34,7 @@ import { PROGRAMS, REPO, RUN_NAME, VERSION, demuxLogs, gitHead, planOf, runSpec,
 import { COPIER, FOLDERS, MOVE, MOVE_CLEAN, alreadySeen, entriesOf, foldersSpec, givenOf, isFull, kinoDirOf, lookName, lookSpec, mayAdd, nameAgain, nameFor, partsOf, pathOf, shareOf, sourceOf, systemOf, targetOf, withWrite } from "./folders.mjs";
 import { OPTIONS, optionJob, optionsOf, remoteSettings, vpnSettings } from "./options.mjs";
 import { COPIES, copiesIn, copiesJob } from "./copies.mjs";
-import { DOWNLOADS, TEMP, cleanSpec, inUse, leftBehind, planMove, unitsOf } from "./move.mjs";
+import { DOWNLOADS, TEMP, cleanSpec, inUse, leftBehind, leftStopped, planMove, unitsOf } from "./move.mjs";
 import { records } from "./transfer.mjs";
 import { remoteVersion } from "./registry.mjs";
 import { CHECK_EVERY_MS, ROLLBACK_REPO, checkDue, isNewer, isPinned, isProgram, isStamp, jobEnv, programSpec, programsOf, rollbacksOf } from "./programs.mjs";
@@ -546,8 +546,29 @@ async function checkNewer() {
   }
 }
 
+const WAKE_MS = 60_000;
+let woken = "";   // the failed move already looked after: what the owner stops later stays stopped
+
+/** After a move cut short, the programs it had stopped start again. Tried again until Docker accepts. */
+async function wakeDownloads() {
+  try {
+    const run = await status();
+    if (run.state !== "failed" || run.target !== MOVE || woken === run.startedAt) return;
+    const { project } = await currentPlan();
+    const list = await dockerJson("GET", `/containers/json?all=1&filters=${q({ label: [`com.docker.compose.project=${project}`] })}`);
+    const ids = leftStopped(run, list);
+    for (const id of ids) await dockerJson("POST", `/containers/${id}/start`, undefined, [204, 304]);
+    woken = run.startedAt;
+    if (ids.length) console.log(`updater: ${ids.length} program(s) left stopped by a move, started again`);
+  } catch (err) {
+    console.error(`updater: could not start the downloads again (${err.message})`);
+  }
+}
+
 server.listen(PORT, () => {
   console.log(`updater: listening on ${PORT}`);
+  wakeDownloads();
+  setInterval(wakeDownloads, WAKE_MS).unref();
   setTimeout(checkNewer, FIRST_CHECK_MS).unref();
   setInterval(checkNewer, Math.min(CHECK_TICK_MS, CHECK_EVERY_MS)).unref();
 });

@@ -145,7 +145,7 @@ export function nameAgain(name, taken) {
 
 export const isFull = (folders) => folders.length >= MAX_FOLDERS;
 
-const SHARERS = ["qbittorrent", ...FILERS];                    // what reads or writes the files being downloaded and shared
+export const SHARERS = ["qbittorrent", ...FILERS];                    // what reads or writes the files being downloaded and shared
 const TEMP_USERS = ["qbittorrent", "kino-requests"];
 const SHARE_TARGET = "/media/Telechargements";                 // where those programs see them, wherever they are
 const SHARE_NAME = "Kino-Telechargements";                     // Kino's own folder inside the one chosen: nothing else is touched
@@ -219,7 +219,7 @@ undo() {
 # a file made here belongs to whoever owns the folder, not to root
 owned() { chown "$(stat -c %u:%g .)" "$1" 2>/dev/null || true; }
 before="$COMPOSE_FILE"
-again() { [ "$KINO_MOVE" != yes ] || [ -z "$KINO_FILERS" ] || docker compose start $KINO_FILERS >/dev/null 2>&1; }
+again() { [ "$KINO_MOVE" != yes ] || [ -z "$KINO_FILERS" ] || timeout 120 docker compose start $KINO_FILERS >/dev/null 2>&1; }
 # The copy: twice, the second time with what writes there stopped. Nothing of Kino has changed until both are done and checked.
 copier() {
   docker rm -f ${COPIER} >/dev/null 2>&1
@@ -231,7 +231,8 @@ ${WITH_FOLDERS}
   # files being downloaded change all the time: copied once, when nothing writes in them any more
   [ "$KINO_ONCE" = yes ] || copier copy || { [ $? -lt 128 ] || fail stopped; exit 1; }
   echo "KINO_STEP finish"
-  [ -z "$KINO_FILERS" ] || docker compose stop $KINO_FILERS >/dev/null 2>&1
+  # a disk too busy can freeze Docker here: nothing is copied then, and server.mjs starts these programs again
+  [ -z "$KINO_FILERS" ] || timeout 300 docker compose stop $KINO_FILERS >/dev/null 2>&1 || { again; fail stuck; }
   copier last || { code=$?; again; [ $code -lt 128 ] || fail stopped; exit 1; }
   # the server never takes a film being downloaded for one of the library's
   [ "$KINO_SHARE" != yes ] || [ -f /to/.ignore ] || : > /to/.ignore

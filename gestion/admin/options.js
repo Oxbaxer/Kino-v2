@@ -119,7 +119,8 @@
     }
     return ui.header({ title, intro }) + ui.card({
       title: t('Les téléchargements ne sont pas activés'),
-      body: `<p>${t('Kino peut chercher et télécharger les titres demandés, à travers un VPN. Tout s’active depuis cette page, sans ouvrir de fichier.')}</p>`,
+      body: `<p>${t('Kino peut chercher et télécharger les titres demandés, à travers un VPN. Tout s’active depuis cette page, sans ouvrir de fichier.')}</p>
+        <p class="adm-hint">${t('Tu les avais déjà activés ? Ils sont seulement arrêtés : une copie vers un autre disque est peut-être en cours (Médiathèques, Changer de disque). Sinon, redémarre l’ordinateur de Kino.')}</p>`,
       footer: `<a class="btn adm-btn adm-btn--primary" href="#/admin/options/downloads">${t('Activer les téléchargements')}</a>`,
     });
   }

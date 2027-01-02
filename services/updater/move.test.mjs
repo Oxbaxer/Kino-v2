@@ -1,7 +1,7 @@
 // Tests of what a folder going to another disk changes: node --test services/updater
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanSpec, inUse, leftBehind, placesIn, planMove, unitsOf } from "./move.mjs";
+import { cleanSpec, inUse, leftBehind, leftStopped, placesIn, planMove, unitsOf } from "./move.mjs";
 import { composeOf, foldersSpec, partsOf, withWrite } from "./folders.mjs";
 import { planOf, runView } from "./lib.mjs";
 
@@ -89,6 +89,14 @@ test("the files being downloaded go to a fast disk, and back with the downloads"
   assert.equal(plan("temp", "C:/Bibliotheque/Film").refused, "inside", "never among the films");
   const spec = foldersSpec(planOf(labels), "docker:cli", labels, "windows", p.folders, { downloads: true, temp: p.temp, node: "x", move: { what: "temp", from: p.from, to: p.to } });
   assert.ok(spec.Env.includes("KINO_ONCE=yes"));
+});
+
+test("a move cut short does not leave the downloads stopped", () => {
+  const c = (service, State) => ({ Id: service, State, Labels: { "com.docker.compose.service": service } });
+  const list = [c("kino", "running"), c("qbittorrent", "exited"), c("radarr", "created"), c("sonarr", "running"), c("caddy", "exited")];
+  assert.deepEqual(leftStopped({ state: "failed", target: "move" }, list), ["qbittorrent", "radarr"]);
+  assert.deepEqual(leftStopped({ state: "running", target: "move" }, list), [], "they are stopped on purpose during the copy");
+  assert.deepEqual(leftStopped({ state: "failed", target: "programs" }, list), []);
 });
 
 test("places refused", () => {

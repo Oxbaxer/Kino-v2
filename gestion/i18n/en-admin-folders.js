@@ -87,6 +87,9 @@ KinoI18n.add({
   'Utiliser ce disque rapide ?': 'Use this fast disk?',
   'Ne plus utiliser le disque rapide ?': 'Stop using the fast disk?',
 
+  'Tu les avais déjà activés ? Ils sont seulement arrêtés : une copie vers un autre disque est peut-être en cours (Médiathèques, Changer de disque). Sinon, redémarre l’ordinateur de Kino.': 'Had you turned them on already? They are only stopped: a copy to another disk may be under way (Libraries, Change disk). If not, restart the computer Kino runs on.',
+  'Les programmes de téléchargement n’ont pas voulu s’arrêter : le disque était sans doute trop occupé. Mets les téléchargements en pause quelques minutes, puis reprends.': 'The download programs would not stop: the disk was probably too busy. Pause the downloads for a few minutes, then resume.',
+
   // Changing disk (move-disk.js)
   'Changer de disque': 'Change disk',
   'Encore une minute environ': 'About a minute left',

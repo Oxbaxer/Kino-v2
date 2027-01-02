@@ -12,7 +12,7 @@ import { OPTION_TARGET } from "./options.mjs";
 import { KEEP, KEEP_FUNCTIONS, jobEnv, stampOf } from "./programs.mjs";
 
 const MOVES = new Set(["move", "clean"]);              // folders.mjs MOVE, MOVE_CLEAN
-const REASONS = new Set(["modified", "network", "archive", "copy", "git", "pull", "save", "rollback", "missing", "start", "restart", "vpn", "nokey", "ports", "gpu", "chip", "room", "move", "read", "write", "big", "taken", "check", "stopped"]);
+const REASONS = new Set(["modified", "network", "archive", "copy", "git", "pull", "save", "rollback", "missing", "start", "restart", "vpn", "nokey", "ports", "gpu", "chip", "room", "move", "read", "write", "big", "taken", "check", "stopped", "stuck"]);
 const PROGRAM_TARGET = /^program:[a-z]+:(?:update|rollback)$/;
 export const PROGRAMS = "programs";
 export const VERSION = /^\d{4}\.\d{2}\.\d{2}(?:\.\d{1,3})?$/;

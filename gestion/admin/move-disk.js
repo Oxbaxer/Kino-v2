@@ -42,6 +42,7 @@
       big: () => t('Ce disque n’accepte pas un fichier aussi gros que « {file} » : il faut le formater en NTFS ou exFAT, ce qui l’efface entièrement.', { file }),
       check: () => t('« {file} » n’est pas identique dans le nouveau dossier. {again}', { file, again }),
       stopped: () => t('La copie a été arrêtée. {again}', { again }),
+      stuck: () => t('Les programmes de téléchargement n’ont pas voulu s’arrêter : le disque était sans doute trop occupé. Mets les téléchargements en pause quelques minutes, puis reprends.'),
       copy: () => t('Tout est copié, mais Kino n’a pas pu enregistrer le nouveau dossier. Réessaie.'),
       start: () => t('Kino n’a pas pu démarrer avec le nouveau dossier : il utilise toujours l’ancien. Réessaie, ou regarde État du serveur.'),
       prepare: () => t('La copie n’a pas pu commencer (Docker ne répond pas ?). Réessaie dans un instant.'),

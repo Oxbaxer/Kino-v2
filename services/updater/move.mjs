@@ -1,7 +1,7 @@
 // Kino updater, a folder moved to another disk from Administration › Médiathèques › Changer de disque: the main folder, one the owner
 // added, or the downloads. Only the place on the computer changes: the programs see the same paths (/media, /dossiers/…), so
 // libraries, what everyone has seen, requests, Radarr and Sonarr keep working. The copy itself: transfer.mjs; the job: folders.mjs.
-import { MOVE_CLEAN, alreadySeen, mayAdd, nameFor, partsOf, pathOf, shareIn, shareOf, sourceOf, tempHome, tempIn, within } from "./folders.mjs";
+import { MOVE, MOVE_CLEAN, SHARERS, alreadySeen, mayAdd, nameFor, partsOf, pathOf, shareIn, shareOf, sourceOf, tempHome, tempIn, within } from "./folders.mjs";
 import { envLines } from "./options.mjs";
 
 export const MAIN = "main";
@@ -99,6 +99,15 @@ export const leftBehind = (system, from, old) => old.filter((o) => inside(system
 
 /** Whether Kino uses this old folder again, or something inside it: nothing there may be erased then. (The old downloads may be inside the main one.) */
 export const inUse = (system, given, path) => unitsOf(system, given).some((u) => inside(system, u.path, path));
+
+/**
+ * The programs of the downloads a move left stopped: it had stopped them for its last pass, then the computer was switched off or Docker froze.
+ * Docker does not start again by itself what was stopped on purpose. run: the last job; containers: this Kino's (Docker's list). Returns their ids.
+ */
+export function leftStopped(run, containers) {
+  if (run.state !== "failed" || run.target !== MOVE) return [];
+  return containers.filter((c) => SHARERS.includes(c.Labels["com.docker.compose.service"]) && ["exited", "created"].includes(c.State)).map((c) => c.Id);
+}
 
 /** The container that erases an old folder: no network, no Docker. to: where its films are now; gone: it is no longer there, only forgotten. */
 export function cleanSpec(plan, node, system, old, to, gone) {
