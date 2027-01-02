@@ -14,6 +14,14 @@
 .dl-status div:not(.dl-vpn) > span { color: var(--ink-3); font-size: .84em; }
 .dl-status .btn { margin-left: auto; }
 
+/* The menu of « Réduire le débit » */
+.dl-speeds { display: grid; gap: 18px; }
+.dl-speed { display: flex; align-items: flex-end; gap: 10px; }
+.dl-speed .adm-field { flex: 1; min-width: 0; }
+.dl-unit { display: flex; flex: none; gap: 2px; padding: 4px; border-radius: 99px; background: #ffffff12; border: 1px solid #ffffff20; }
+.adm-dialog .dl-unit button.dl-unit-one { min-height: 40px; padding: 0 14px; border: 0; background: none; color: #ffffffb5; }
+.adm-dialog .dl-unit button.dl-unit-one[aria-pressed="true"] { background: #fff; color: #141418; }
+
 /* The filters, or what to do with the lines ticked */
 .dl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 48px; }
 .dl-filters { display: flex; padding: 4px; border-radius: 99px; background: #ffffff12; border: 1px solid var(--line); }

@@ -219,7 +219,8 @@
     pauseAll: () => call('POST', '/downloads/pause-all'),
     resumeAll: () => call('POST', '/downloads/resume-all'),
     clearShared: () => call('POST', '/downloads/clear-shared'),
-    toggleSpeedMode: () => call('POST', '/downloads/speed-mode'),
+    speed: () => call('GET', '/downloads/speed'),
+    setSpeed: (values) => call('PUT', '/downloads/speed', values),
     limits: () => call('GET', '/downloads/limits'),
     setLimits: (values) => call('PUT', '/downloads/limits', values),
   });

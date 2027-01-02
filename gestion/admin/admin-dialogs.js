@@ -88,6 +88,40 @@
     return done;
   }
 
+  /**
+   * A small form. `body`: trusted HTML (UI.field…); other: the label of a second answer, or ''. read(dialog) gives the values, or
+   * { error } which is said in the dialog; onClick(e): the body's own buttons. Resolves the values, 'other', or null when cancelled.
+   */
+  function form({ title = '', text = '', body = '', confirmLabel = t('Valider'), other = '', read, onClick = null } = {}) {
+    const { dialog, finish, done } = createDialog((titleId) => `<form class="adm-dialog-body" novalidate>
+        <h2 class="adm-dialog-title" id="${titleId}">${esc(title)}</h2>
+        ${text ? `<p class="adm-dialog-text">${esc(text)}</p>` : ''}
+        ${body}
+        <p class="adm-warn" role="alert" data-dlg-error hidden></p>
+        ${actionsHTML(confirmLabel, 'btn-primary adm-btn--primary', 'submit')}
+      </form>`, null);
+    if (other) dialog.querySelector('[data-dlg="ok"]').insertAdjacentHTML('beforebegin', `<button class="btn adm-btn adm-btn--ghost" type="button" data-dlg="other">${esc(other)}</button>`);
+    dialog.querySelector('form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const values = read(dialog);
+      if (!values.error) { finish(values); return; }
+      const said = dialog.querySelector('[data-dlg-error]');
+      said.textContent = values.error;
+      said.hidden = false;
+    });
+    dialog.addEventListener('click', (e) => {
+      onClick?.(e);
+      const which = e.target.closest('[data-dlg]')?.dataset.dlg;
+      if (which === 'cancel') finish(null);
+      if (which === 'other') finish('other');
+    });
+    dialog.querySelectorAll('input').forEach((el) => el.setAttribute('data-focus', ''));   // the remote reaches them
+    const input = dialog.querySelector('input');
+    input?.focus();
+    input?.select();
+    return done;
+  }
+
   // ---------- Folder picker (the SERVER's folders) ----------
 
   /** Parent of a server path ("/media/films" → "/media", "D:\\Films" → "D:\\"), or '' for a root (→ drive list). */
@@ -213,5 +247,5 @@
     items[next].focus();
   }
 
-  Object.assign(UI, { confirm, prompt, pickFolder, closeDialogs });
+  Object.assign(UI, { confirm, prompt, form, pickFolder, closeDialogs });
 })();

@@ -174,6 +174,11 @@
         if(e.key==='Escape'&&!menu.hidden){e.preventDefault();e.stopPropagation();toggle(false);}
         if(e.target.closest('.adm-dialog')&&/^Arrow/.test(e.key)&&!e.target.matches('input,select,textarea')){
           if(window.KinoFocus.move(e.key.slice(5).toLowerCase()))e.preventDefault();
+        }else if(e.target.matches('.adm-dialog input')&&document.documentElement.dataset.screen==='tv'&&/Up|Down/.test(e.key)){
+          // the remote has no Tab key: up and down leave a field, in the order of the dialog
+          const list=[...e.target.closest('.adm-dialog').querySelectorAll('[data-focus],.btn')].filter(el=>el.offsetParent);
+          list[list.indexOf(e.target)+(e.key==='ArrowDown'?1:-1)]?.focus();
+          e.preventDefault();
         }
       },{capture:true,signal});
       const observer=new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(decorate)));

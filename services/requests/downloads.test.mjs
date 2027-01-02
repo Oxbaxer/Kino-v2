@@ -2,7 +2,7 @@
 // node --test services/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanName, createDownloadsRoute, downloadsSummary, downloadsView, groupOf, limitPrefs, limitsOf, titleOf } from "./downloads.mjs";
+import { cleanName, createDownloadsRoute, downloadsSummary, downloadsView, groupOf, speedPrefs, limitPrefs, limitsOf, titleOf } from "./downloads.mjs";
 
 const H1 = "a".repeat(40);
 const H2 = "b".repeat(40);
@@ -149,9 +149,8 @@ test("downloadsSummary aggregates speeds, remaining bytes, and counts; groupOf e
   });
 });
 
-test("priority, reannounce, bulk pause/resume, clear-shared and speed-mode only touch Kino's torrents", async () => {
+test("priority, reannounce, bulk pause/resume, and clear-shared only touch Kino's torrents", async () => {
   const sent = [];
-  let altMode = 0;
   const H4 = "d".repeat(40);
   const torrents = [
     torrent({ hash: H1, state: "pausedDL", progress: 0.4 }),
@@ -162,8 +161,7 @@ test("priority, reannounce, bulk pause/resume, clear-shared and speed-mode only 
   ];
   const qbit = async (route, form) => {
     if (route === "/torrents/info") return torrents;
-    if (route === "/transfer/speedLimitsMode") return altMode;
-    if (route === "/transfer/toggleSpeedLimitsMode") { altMode = altMode ? 0 : 1; sent.push([route, form]); return "Ok."; }
+    if (route === "/transfer/speedLimitsMode") return 0;
     sent.push([route, form]);
     return "Ok.";
   };
@@ -184,7 +182,6 @@ test("priority, reannounce, bulk pause/resume, clear-shared and speed-mode only 
   assert.deepEqual(await route({ method: "POST" }, ["downloads", "resume-all"]), { count: 1 });
   // clear-shared must ONLY delete H2 (finished & imported), NOT H3 (still inQueue) and NOT manual torrent!
   assert.deepEqual(await route({ method: "POST" }, ["downloads", "clear-shared"]), { count: 1 });
-  assert.deepEqual(await route({ method: "POST" }, ["downloads", "speed-mode"]), { speedMode: "limited" });
 
   assert.deepEqual(sent, [
     ["/torrents/topPrio", { hashes: H1 }],
@@ -194,7 +191,6 @@ test("priority, reannounce, bulk pause/resume, clear-shared and speed-mode only 
     ["/torrents/stop", { hashes: H4 }],
     ["/torrents/start", { hashes: H1 }],
     ["/torrents/delete", { hashes: H2, deleteFiles: "true" }],
-    ["/transfer/toggleSpeedLimitsMode", undefined],
   ]);
 });
 
@@ -212,6 +208,28 @@ test("how many at once: a number, or no limit, read back as qBittorrent keeps it
   assert.deepEqual([prefs.max_active_downloads, prefs.max_active_torrents, prefs.queueing_enabled], [-1, -1, true]);
   assert.deepEqual(await route({ method: "GET" }, ["downloads", "limits"]), { downloads: 0, shares: 4, skipStalled: true });
   for (const bad of [null, {}, { downloads: 101, shares: 1, skipStalled: true }, { downloads: -1, shares: 1, skipStalled: true }, { downloads: 1.5, shares: 1, skipStalled: true }, { downloads: 1, shares: 1, skipStalled: "x" }]) assert.throws(() => limitPrefs(bad), { status: 400 });
+});
+
+test("the speed is reduced to what the owner types, and put back to normal", async () => {
+  let prefs = { alt_dl_limit: 10240, alt_up_limit: 10240 };
+  let mode = 0;
+  let sent;
+  const qbit = async (route, form) => {
+    if (route === "/app/preferences") return prefs;
+    if (route === "/transfer/speedLimitsMode") return mode;
+    if (!form) throw new Error(`${route} changes something: qBittorrent wants a POST, so a form`);
+    if (route === "/transfer/toggleSpeedLimitsMode") mode = mode ? 0 : 1;
+    else prefs = { ...prefs, ...JSON.parse(form.json) };
+    return "Ok.";
+  };
+  const route = createDownloadsRoute({ qbit, app: async () => null, vpn: async () => null, readBody: async () => sent });
+  const save = (body) => { sent = body; return route({ method: "PUT" }, ["downloads", "speed"]); };
+  assert.deepEqual(await route({ method: "GET" }, ["downloads", "speed"]), { limited: false, down: 2e6, up: 5e5 }, "its 10 KB/s out of the box would stop everything");
+  assert.deepEqual(await save({ limited: true, down: 8e6, up: 3e5 }), { limited: true, down: 8e6, up: 3e5 });
+  assert.deepEqual(await save({ limited: true, down: 4e6, up: 0 }), { limited: true, down: 4e6, up: 0 }, "other speeds while reduced: it stays reduced");
+  assert.deepEqual(await save({ limited: false }), { limited: false, down: 4000768, up: 0 }, "the speeds are kept for next time");
+  assert.deepEqual(await save({ limited: false }), { limited: false, down: 4000768, up: 0 });
+  for (const bad of [null, {}, { limited: true }, { limited: true, down: 0, up: 0 }, { limited: true, down: 1000, up: 0 }, { limited: true, down: -1, up: 5e5 }, { limited: true, down: "9", up: 0 }]) assert.throws(() => speedPrefs(bad), { status: 400 });
 });
 
 test("a season pack is named after its season, not after one of its episodes", () => {

@@ -45,6 +45,26 @@ export function limitPrefs(body) {
   };
 }
 
+// « Réduire le débit » : 10 KB/s out of the box in qBittorrent, which as good as stops everything.
+const FACTORY_REDUCED = 10240;
+const REDUCED = { alt_dl_limit: 2_000_000, alt_up_limit: 500_000 };   // bytes per second
+const SPEED_MIN = 50_000, SPEED_MAX = 10_000_000_000;
+/** The reduced speeds, 0 for no limit: the owner's own, else Kino's in place of the factory ones. */
+function reducedSpeeds(prefs) {
+  const of = (key) => (prefs?.[key] === FACTORY_REDUCED ? REDUCED[key] : Math.max(0, Number(prefs?.[key]) || 0));
+  return { down: of("alt_dl_limit"), up: of("alt_up_limit") };
+}
+
+/** What the page sends → qBittorrent's preferences. */
+export function speedPrefs(body) {
+  const { down, up } = body || {};
+  const fine = (n) => n === 0 || (Number.isInteger(n) && n >= SPEED_MIN && n <= SPEED_MAX);
+  if (!fine(down) || !fine(up)) throw new HttpError(400, "Choisis une vitesse d’au moins 50 Ko/s (0,05 Mo/s), ou laisse la case vide.");
+  if (!down && !up) throw new HttpError(400, "Choisis au moins une vitesse, ou garde le débit normal.");
+  const whole = (n) => Math.ceil(n / 1024) * 1024;   // it cuts to whole KiB: 300 KB/s typed would come back as 299
+  return { alt_dl_limit: whole(down), alt_up_limit: whole(up) };
+}
+
 const pad = (n) => String(n).padStart(2, "0");
 
 /** A queue line's title: « Film (2020) », « Série · S01E02 » or « Série · saison 1 ». */
@@ -245,10 +265,6 @@ export function createDownloadsRoute({ qbit, app, vpn, freeGb = async () => null
   }
 
   async function bulkAction(action) {
-    if (action === "speed-mode") {
-      await qbit("/transfer/toggleSpeedLimitsMode");
-      return { speedMode: (await readSpeedMode()) || "normal" };
-    }
     const { view } = await current({ strict: action === "clear-shared" });
     if (action === "pause-all") {
       const ids = view.items.filter((i) => !i.done && i.state !== "paused").map((i) => i.id);
@@ -273,9 +289,23 @@ export function createDownloadsRoute({ qbit, app, vpn, freeGb = async () => null
     return limitsOf(await qbit("/app/preferences"));
   }
 
+  /** The reduced speed: on or off, and how much. */
+  async function speed(req) {
+    if (req.method === "PUT") {
+      const body = await readBody(req);
+      if (typeof body?.limited !== "boolean") throw new HttpError(400, "Demande illisible.");
+      if (body.limited) await qbit("/app/setPreferences", { json: JSON.stringify(speedPrefs(body)) });
+      // the empty form makes it a POST: qBittorrent refuses a GET here
+      if (((await readSpeedMode()) === "limited") !== body.limited) await qbit("/transfer/toggleSpeedLimitsMode", {});
+      if (body.limited) return { limited: (await readSpeedMode()) === "limited", down: body.down, up: body.up };
+    }
+    return { limited: (await readSpeedMode()) === "limited", ...reducedSpeeds(await qbit("/app/preferences")) };
+  }
+
   async function act(req, id, action) {
+    if (id === "speed" && !action && (req.method === "GET" || req.method === "PUT")) return speed(req);
     if (id === "limits" && !action && (req.method === "GET" || req.method === "PUT")) return limits(req);
-    if (req.method === "POST" && !action && ["pause-all", "resume-all", "clear-shared", "speed-mode"].includes(id)) {
+    if (req.method === "POST" && !action && ["pause-all", "resume-all", "clear-shared"].includes(id)) {
       return bulkAction(id);
     }
     if (!HASH.test(id)) throw new HttpError(404, "Ce téléchargement n’existe plus.");

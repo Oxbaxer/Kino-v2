@@ -228,6 +228,8 @@ KinoI18n.add({
   'Le service de mise à jour n’a pas accès à Docker.': 'The update service has no access to Docker.',
   'Le service de mise à jour a rencontré un problème. Réessaie dans un instant.': 'The update service ran into a problem. Try again in a moment.',
 
+  'Choisis une vitesse d’au moins 50 Ko/s (0,05 Mo/s), ou laisse la case vide.': 'Choose a speed of at least 50 KB/s (0.05 MB/s), or leave the box empty.',
+  'Choisis au moins une vitesse, ou garde le débit normal.': 'Choose at least one speed, or keep the normal speed.',
   'Choisis un nombre entre 1 et 100, ou enlève la limite.': 'Choose a number between 1 and 100, or remove the limit.',
 
   // A folder going to another disk

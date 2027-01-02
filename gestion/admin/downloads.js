@@ -61,7 +61,7 @@
       ${space(state.freeGb, state.fastGb == null ? t('libres') : t('libres · bibliothèque'))}
       ${space(state.fastGb, t('libres · disque rapide'))}
       <div class="dl-vpn"><span class="dl-state dl-t-${tone}">${vpn}</span></div>
-      ${state.speedMode ? `<button type="button" class="btn glass${limited ? ' glass--prime' : ''}" data-dl="speed-mode" data-ref="" aria-pressed="${limited}">${limited ? t('Débit réduit') : t('Réduire le débit')}</button>` : ''}
+      ${state.speedMode ? `<button type="button" class="btn glass${limited ? ' glass--prime' : ''}" data-dl="speed" data-ref="" aria-haspopup="dialog">${limited ? t('Débit réduit') : t('Réduire le débit')}</button>` : ''}
     </div>`;
   }
 
@@ -275,10 +275,6 @@
       } else if (action === 'clear-shared') {
         const res = await R.downloads.clearShared();
         ui().toast(res.count ? n(res.count, '{n} partage arrêté.', '{n} partages arrêtés.') : t('Aucun partage à arrêter.'), 'good');
-      } else if (action === 'speed-mode') {
-        const res = await R.downloads.toggleSpeedMode();
-        state.speedMode = res.speedMode;
-        ui().toast(res.speedMode === 'limited' ? t('Mode débit réduit activé (idéal en soirée).') : t('Mode débit normal rétabli.'), 'good');
       }
     } catch (err) {
       ui().toast(err.message, 'bad');
@@ -286,6 +282,63 @@
       state.globalBusy = false;
     }
     await refresh(view).catch(() => draw(view));
+  }
+
+  /** What a field of the speed menu holds, in bytes per second: 0 when empty (no limit), null when it cannot be read. */
+  const speedOf = (row) => { const input = row.querySelector('input'); return input.validity.badInput ? null : L.toSpeed(input.value, row.dataset.unit); };
+  function readSpeeds(dialog) {
+    const [down, up] = [...dialog.querySelectorAll('.dl-speed')].map(speedOf);
+    if (down === null || up === null) return { error: t('Choisis une vitesse d’au moins 50 Ko/s (0,05 Mo/s), ou laisse la case vide.') };
+    if (!down && !up) return { error: t('Choisis au moins une vitesse, ou garde le débit normal.') };
+    return { limited: true, down, up };
+  }
+  // The unit chosen for each speed, kept on this device.
+  const unitKey = (id) => `kino.${id}.unit`;
+  function unitOf(id) { try { return localStorage.getItem(unitKey(id)) === 'ko' ? 'ko' : 'mo'; } catch { return 'mo'; } }
+
+  function speedRow(id, label, bytes) {
+    const unit = unitOf(id);
+    const choice = ([key, { label: name }]) => `<button type="button" class="dl-unit-one" data-unit-to="${key}" data-focus aria-pressed="${key === unit}" aria-label="${ui().esc(t('Unité : {name}', { name }))}">${ui().esc(name)}</button>`;
+    return `<div class="dl-speed" data-unit="${unit}" data-bytes="${bytes}">${ui().field({ id, label, type: 'number', value: L.fromSpeed(bytes, unit), placeholder: t('Sans limite') })}
+      <div class="dl-unit" role="group" aria-label="${ui().esc(label)}">${Object.entries(L.UNITS).map(choice).join('')}</div></div>`;
+  }
+
+  /** Another unit: the speed Kino had filled in is converted; a number typed stays as it is, it is what was meant. */
+  function chooseUnit(e) {
+    const to = e.target.closest?.('[data-unit-to]')?.dataset.unitTo;
+    if (!to) return;
+    const row = e.target.closest('.dl-speed');
+    const input = row.querySelector('input');
+    const bytes = Number(row.dataset.bytes);
+    if (input.value === L.fromSpeed(bytes, row.dataset.unit)) input.value = L.fromSpeed(bytes, to);
+    row.dataset.unit = to;
+    row.querySelectorAll('[data-unit-to]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.unitTo === to)));
+    try { localStorage.setItem(unitKey(input.id), to); } catch { /* private mode: only this time */ }
+  }
+
+  const speedSaid = ({ limited, down, up }) => (!limited ? t('Mode débit normal rétabli.')
+    : down && up ? t('Débit réduit : {down} en réception et {up} en envoi, au plus.', { down: L.speed(down), up: L.speed(up) })
+      : down ? t('Débit réduit : {down} en réception, au plus.', { down: L.speed(down) }) : t('Débit réduit : {up} en envoi, au plus.', { up: L.speed(up) }));
+
+  /** The menu of « Réduire le débit »: the speeds wanted, or back to normal. */
+  async function askSpeed(view, ctx) {
+    try {
+      const now = await R.downloads.speed();
+      if (!ctx.isCurrent()) return;
+      const wanted = await ui().form({
+        title: now.limited ? t('Débit réduit') : t('Réduire le débit'),
+        text: t('Kino ne dépassera pas ces vitesses, tous les téléchargements réunis. Laisse une case vide pour ne pas la limiter.'),
+        body: `<div class="dl-speeds">${speedRow('dl-speed-down', t('Réception'), now.down)}${speedRow('dl-speed-up', t('Envoi'), now.up)}</div>`,
+        confirmLabel: now.limited ? t('Enregistrer') : t('Réduire|débit'), other: now.limited ? t('Remettre le débit normal') : '', read: readSpeeds, onClick: chooseUnit,
+      });
+      if (!wanted) return;
+      const set = await R.downloads.setSpeed(wanted === 'other' ? { limited: false } : wanted);
+      state.speedMode = set.limited ? 'limited' : 'normal';
+      ui().toast(speedSaid(set), 'good');
+      if (ctx.isCurrent()) draw(view, ['status']);
+    } catch (err) {
+      if (ctx.isCurrent()) ui().toast(err.message, 'bad');
+    }
   }
 
   async function saveLimits(view) {
@@ -352,7 +405,7 @@
   }
 
   const LINE = ['pause', 'resume', 'top', 'reannounce', 'change-source', 'remove'];
-  const GLOBAL = ['pause-all', 'resume-all', 'clear-shared', 'speed-mode'];
+  const GLOBAL = ['pause-all', 'resume-all', 'clear-shared'];
 
   function onList(view, el, byKey) {
     const { dl: what, ref } = el.dataset;
@@ -373,6 +426,7 @@
 
   function onClick(view, ctx, e) {
     const el = e.target.closest('[data-dl]');
+    if (el?.dataset.dl === 'speed') return askSpeed(view, ctx);
     if (el) return onList(view, el, e.detail === 0);
     const row = e.target.closest('[data-row]');
     if (row) return onList(view, row.querySelector('[data-col="name"]'), false);

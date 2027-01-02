@@ -37,9 +37,20 @@ test('by state: what is stuck first, what is shared last; figures sort both ways
   assert.deepEqual(L.entries(seasons, { sort: 'name' })[0].items.map((d) => d.label), ['Saison 1', 'Saison 2', 'Saison 10']);
 });
 
+test('a series with seasons left to finish has their colour, even while others are being filed', () => {
+  const all = [line('a', 'Dark · saison 1', { group: 'Dark', done: true, inQueue: true, state: 'sharing' }), line('b', 'Dark · saison 2', { group: 'Dark', state: 'paused' })];
+  assert.deepEqual(L.stateOf(L.entries(all)[0]), ['En pause', 'off']);
+});
+
 test('the time left of a share is not shown as a time to finish', () => {
   const html = L.tableHTML([line('s', 'Film', { done: true, state: 'sharing', eta: 7200 })], view());
   assert.doesNotMatch(html, /2 h 00/);
+});
+
+test('a speed is typed in Mo/s or in Ko/s, empty for no limit', () => {
+  assert.deepEqual([L.toSpeed('2.5', 'mo'), L.toSpeed('800', 'ko'), L.toSpeed('', 'ko')], [2.5e6, 8e5, 0]);
+  assert.deepEqual([L.toSpeed('2', 'ko'), L.toSpeed('-1', 'mo'), L.toSpeed('99999', 'mo'), L.toSpeed('x', 'mo')], [null, null, null, null]);
+  assert.deepEqual([L.fromSpeed(3e5, 'mo'), L.fromSpeed(300032, 'ko'), L.fromSpeed(2000896, 'mo'), L.fromSpeed(0, 'ko')], ['0.3', '300', '2', '']);
 });
 
 test('titles are escaped, and a file being filed in the library has no button to stop it', () => {

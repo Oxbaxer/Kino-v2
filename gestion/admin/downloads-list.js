@@ -1,6 +1,6 @@
 // Kino admin: the list of Administration › Téléchargements, one line per download like a classic client. A series is one line,
 // its seasons under it. No request here: downloads.js asks and acts, this file sorts, adds up and draws.
-// API: KinoDownloadsList = { partOf, nameOf, isStalled, entries, whole, tableHTML, detailHTML, SORTS, size, speed, duration }
+// API: KinoDownloadsList = { partOf, nameOf, isStalled, entries, whole, tableHTML, detailHTML, SORTS, size, speed, duration, UNITS, toSpeed, fromSpeed }
 (function () {
   'use strict';
 
@@ -25,6 +25,17 @@
       : t('{size} Ko', { size: Math.max(0, Math.round(bytes / 1e3)) }));
   const speed = (bps) => (bps > 0 ? `${size(bps)}/s` : t('0 Ko/s'));
   const orDash = (value, text) => (value > 0 ? text(value) : '—');
+
+  // The speed menu: what is typed, in the unit chosen, and bytes per second (0: no limit).
+  const UNITS = { mo: { label: t('Mo/s'), bytes: 1e6, digits: 2 }, ko: { label: t('Ko/s'), bytes: 1e3, digits: 0 } };
+  const SPEED_MIN = 50e3, SPEED_MAX = 10e9;
+  /** '' → 0; null when it is not a speed Kino accepts. */
+  function toSpeed(typed, unit) {
+    if (String(typed).trim() === '') return 0;
+    const bytes = Math.round(Number(typed) * UNITS[unit].bytes);
+    return bytes === 0 || (bytes >= SPEED_MIN && bytes <= SPEED_MAX) ? bytes : null;
+  }
+  const fromSpeed = (bytes, unit) => (bytes ? String(Number((bytes / UNITS[unit].bytes).toFixed(UNITS[unit].digits))) : '');
 
   /** « 12 min », « 2 h 05 », « 1 j 4 h ». */
   function duration(seconds) {
@@ -89,7 +100,7 @@
     const all = sum('size');
     const busy = items.filter((d) => !d.done);
     const times = busy.map(etaOf).filter(Boolean);
-    const first = items.reduce((a, b) => (rank(b) < rank(a) ? b : a));
+    const first = (busy.length ? busy : items).reduce((a, b) => (rank(b) < rank(a) ? b : a));
     return {
       key, items, label: (items.find((d) => d.inQueue) || items[0]).group, state: first.state, stalled: isStalled(first), inQueue: first.inQueue,
       done: !busy.length, busy: busy.length, rank: rank(first), size: all, left: sum('left'), speed: sum('speed'), upSpeed: sum('upSpeed'),
@@ -204,7 +215,7 @@
     </section>`;
   }
 
-  const api = { partOf, nameOf, isStalled, stateOf, entries, tableHTML, detailHTML, SORTS, icon, size, speed, duration };
+  const api = { partOf, nameOf, isStalled, stateOf, entries, tableHTML, detailHTML, SORTS, icon, size, speed, duration, UNITS, toSpeed, fromSpeed };
   if (typeof window !== 'undefined') window.KinoDownloadsList = api;
   else globalThis.KinoDownloadsList = api;
 })();
