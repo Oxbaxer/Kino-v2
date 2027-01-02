@@ -751,7 +751,10 @@
       const updated = await R.approve(id, picks, activeSeasons || undefined, packsPayload);
       state.items = state.items.map((x) => (x.id === id ? updated : x));
       state.open.delete(id);
-      ui().toast(t('« {title} » est validé : le téléchargement commence.', { title: updated.title }), 'good');
+      const missed = (updated.missed || []).map((m) => m.season).filter((n) => n !== null);
+      if (missed.length) {
+        ui().toast(t('« {title} » est validé, mais sans : saison {seasons}. Quand le reste sera là, clique sur « Redemander » pour choisir une autre source.', { title: updated.title, seasons: [...new Set(missed)].join(', ') }), 'bad');
+      } else ui().toast(t('« {title} » est validé : le téléchargement commence.', { title: updated.title }), 'good');
       draw(view);
       R.paintAdminBadge({ fresh: true }).catch(() => {});
     } catch (err) {

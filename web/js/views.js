@@ -90,6 +90,7 @@
               <button class="btn glass" type="button" ${t.live?"hidden":""} data-trailer="${t.id}">${ICON.play}${tr('Bande-annonce')}</button>
               ${!t.live||window.KinoSharing.flags().join?window.KinoTogether.button(t):''}
               ${t.live&&window.KinoSharing.flags().download?'<button type="button" class="btn glass" data-focus data-keep="'+t.id+'">'+tr('Télécharger')+'</button>':''}
+              ${t.live&&window.KinoMove?window.KinoMove.button(t):''}
               ${window.KinoRights.feature('map') ? `<a class="btn glass" data-focus href="${window.KinoLinks.url('titre', t.id)}">${tr('Carte des liens')}</a>` : ''}
               ${serie && t.live && window.KinoLive.access.ask && /^\d+$/.test(t.tmdbId) ? `<a class="btn glass" data-focus href="#/souhaits/titre/tv-${t.tmdbId}">${tr('Demander d’autres épisodes')}</a>` : ''}
               ${serie || t.live ? '' : window.KinoOffline.button(t)}
@@ -101,7 +102,7 @@
       ${serie ? S.section(t) + window.KinoDisc.cast(t) : window.KinoDisc.sections(t)}
       ${sameDirector.length ? shelf({ id: 'director', title: `${tr('Du même réalisateur')} · ${t.by}`, items: sameDirector }) : ''}
       ${related.length ? shelf({ id: 'related', title: tr('Dans le même esprit'), items: related }) : ''}`;
-    return { html, ambient: t, mount: (view, _set, signal) => { enableDrag(view, signal); mountList(view); F.mountFav(view, t, signal); if (serie) S.mount(view, t, signal); else { F.mount(view, t, signal); window.KinoDisc.mount(view,t,signal); if(!t.live) window.KinoOffline.mountButton(view, t, signal); } } };
+    return { html, ambient: t, mount: (view, _set, signal) => { enableDrag(view, signal); mountList(view); window.KinoMove?.mount(view); F.mountFav(view, t, signal); if (serie) S.mount(view, t, signal); else { F.mount(view, t, signal); window.KinoDisc.mount(view,t,signal); if(!t.live) window.KinoOffline.mountButton(view, t, signal); } } };
   }
 
   function mountList(view) {

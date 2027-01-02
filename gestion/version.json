@@ -1,6 +1,16 @@
 {
-  "version": "2027.01.01.3",
+  "version": "2027.01.02",
   "history": [
+    {
+      "version": "2027.01.02",
+      "items": [
+        "Téléchargements : la page devient une vraie liste, une ligne par téléchargement. Trie les colonnes, coche plusieurs lignes pour agir en une fois, et clique sur une ligne pour voir son détail. Les saisons d'une série sont regroupées, avec leur vrai nom.",
+        "Un film ou une série dans le mauvais catalogue ? Sur sa fiche, un administrateur peut cliquer sur « Changer de catalogue » : Kino déplace les fichiers au bon endroit.",
+        "Demandes : une demande dont les téléchargements ont commencé ne reste plus « en attente », et Kino te dit quelles saisons n'ont pas pu être lancées.",
+        "Changer de disque : si la copie est interrompue, les téléchargements redémarrent tout seuls au lieu de rester arrêtés.",
+        "Téléchargements : la place libre affichée suit ce qui se passe vraiment sur tes disques."
+      ]
+    },
     {
       "version": "2027.01.01.3",
       "items": [

@@ -73,9 +73,9 @@
 .studio .adm-switch-input[type=checkbox]:checked {background:#298d60}
 .adm-switch-input:checked:before {transform:translateX(20px)}
 .adm-switch {display:none}
-.adm-stats,.dl-kpis {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:12px}
-.adm-stats div,.dl-kpi,.adm-program,.adm-health-row,.adm-backup-row,.adm-update-command,.adm-note,.adm-readonly,.adm-error,.adm-empty {padding:16px;background:#ffffff0b;border-radius:18px}
-.adm-stats dd,.dl-kpi-val {display:block;font:650 1.8em var(--font)}
+.adm-stats {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:12px}
+.adm-stats div,.adm-program,.adm-health-row,.adm-backup-row,.adm-update-command,.adm-note,.adm-readonly,.adm-error,.adm-empty {padding:16px;background:#ffffff0b;border-radius:18px}
+.adm-stats dd {display:block;font:650 1.8em var(--font)}
 .adm-facts,.adm-lib-facts {display:grid;grid-template-columns:minmax(90px,30%) 1fr;gap:10px}
 .adm-badge,.adm-health-state {display:inline-flex;padding:4px 11px;background:#ffffff15;border-radius:16px;font-size:.86em;font-weight:600}
 .adm-badge--good,.adm-health-row--ok .adm-health-state {color:#99f2c0}

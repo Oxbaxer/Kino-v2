@@ -46,6 +46,18 @@
       if(current.closest('.admin-tabs') && dy>0)next=controls.find(el=>el.matches('.studio-open'));
       else next=controls[controls.indexOf(current)+dy];
     }
+    // A line of the downloads: up and down stay in the same column, left and right go along the line.
+    const row = current?.closest('.dl-row');
+    if (row && dx) {
+      const along = [...row.querySelectorAll('[data-col]')];
+      next = along[along.indexOf(current) + dx];
+      if (!next) return true;
+    } else if (row) {
+      const other = dy > 0 ? row.nextElementSibling : row.previousElementSibling;
+      const after = (el) => row.compareDocumentPosition(el) & (dy > 0 ? Node.DOCUMENT_POSITION_FOLLOWING : Node.DOCUMENT_POSITION_PRECEDING);
+      next = other ? other.querySelector(`[data-col="${current.dataset.col || 'name'}"]`) || other.querySelector('[data-col="name"]')
+        : list.filter((el) => after(el) && el.closest('.studio')).at(dy > 0 ? 0 : -1);
+    }
     // An episode: left and right follow the strip, up reaches its « vu » check, then the seasons above.
     const ep = current?.closest('.ep');
     if (ep) {

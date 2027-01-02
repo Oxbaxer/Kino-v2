@@ -58,9 +58,26 @@ export function titleOf(record) {
   return cleanName(record?.title);
 }
 
+// « Show.S15.MULTi »: a whole season, not « Show.S15E20 ».
+const SEASON_PACK = /\bS\d{1,3}(?![\dE])/i;
+/**
+ * The title of a download from all its queue lines: a season pack has one per episode (fewer and fewer as they are filed), and
+ * would be named after whichever came last.
+ */
+export function titleOfAll(records, release) {
+  const seasons = [...new Set(records.map((r) => r.episode?.seasonNumber ?? r.seasonNumber).filter(Number.isInteger))].sort((a, b) => a - b);
+  const series = records[0].series?.title;
+  if (!series || !seasons.length || (records.length === 1 && !SEASON_PACK.test(release))) return titleOf(records[0]);
+  return seasons.length > 1 ? `${series} · saisons ${seasons[0]} à ${seasons.at(-1)}` : `${series} · saison ${seasons[0]}`;
+}
+
 /** « Avatar.Fire.and.Ash.2025.MULTi.1080p » → « Avatar Fire and Ash (2025) »; else the name cut at its quality. */
 export function cleanName(name) {
   const spaced = String(name || "").replace(/[._]+/g, " ").trim();
+  // A series: its name and its season or episode, without the year or what follows (« Show 2026 S01E04 », « Show S01 REPACK »).
+  const show = /^(.+?)(?:[\s([]+(?:19|20)\d{2}[)\]]*)?\s+-?\s*(S\d{1,3}(?:E\d{1,4})?)(?:\s?-\s?S(\d{1,3}))?(?=\s|$)/i.exec(spaced);
+  if (show?.[3]) return `${show[1]} · saisons ${Number(show[2].slice(1))} à ${Number(show[3])}`;
+  if (show) return `${show[1]} ${show[2].toUpperCase()}`;
   const year = /^(.+?)[\s([]+((?:19|20)\d{2})\b/.exec(spaced);
   if (year) return `${year[1].trim()} (${year[2]})`;
   return spaced.split(/\s(?:2160p|1080p|720p|480p|MULTi|VOSTFR|FRENCH)\b/i)[0].trim().slice(0, 200) || "Sans nom";
@@ -113,7 +130,10 @@ export function downloadsSummary(items) {
 export function downloadsView(torrents, queues) {
   const byHash = new Map();
   for (const [service, list] of Object.entries(queues || {})) {
-    for (const r of list || []) if (r?.downloadId) byHash.set(String(r.downloadId).toLowerCase(), { service, record: r });
+    for (const r of list || []) if (r?.downloadId) {
+      const id = String(r.downloadId).toLowerCase();
+      byHash.set(id, { service, records: [...(byHash.get(id)?.records || []), r] });
+    }
   }
   const items = (Array.isArray(torrents) ? torrents : [])
     .filter((t) => HASH.test(t?.hash || "") && (KINO_CATEGORIES.has(t.category) || byHash.has(t.hash)))
@@ -123,9 +143,9 @@ export function downloadsView(torrents, queues) {
       const progress = Math.max(0, Math.min(1, Number(t.progress) || 0));
       const eta = Number(t.eta);
       const kind = (q?.service ?? t.category) === "sonarr" ? "tv" : "movie";
-      const title = q ? titleOf(q.record) : cleanName(t.name);
+      const title = q ? titleOfAll(q.records, String(t.name || "")) : cleanName(t.name);
       const state = STATES[t.state] || "other";
-      const problem = problemOf(q?.record);
+      const problem = (q?.records || []).map(problemOf).find(Boolean) || "";
       return {
         id: t.hash, title, group: groupOf(title, kind), release: String(t.name || "").slice(0, 300),
         kind, state, done: progress >= 1, stalled: progress < 1 && (state === "waiting" || state === "error" || Boolean(problem)),
@@ -163,7 +183,7 @@ async function stopWanting(call, service, records) {
  * The routes above, given qBittorrent's caller, Radarr's / Sonarr's callers, the VPN state (link.mjs), and
  * `onRemoved({ service, titleId, othersQueued })`, told when a download under way of a title was removed. readBody(req): what the page sent.
  */
-export function createDownloadsRoute({ qbit, app, vpn, freeGb = async () => null, onRemoved = async () => {}, readBody = async () => ({}) }) {
+export function createDownloadsRoute({ qbit, app, vpn, freeGb = async () => null, fastGb = async () => null, onRemoved = async () => {}, readBody = async () => ({}) }) {
   async function readQueues({ strict = false } = {}) {
     const read = async (service) => {
       try {
@@ -189,15 +209,16 @@ export function createDownloadsRoute({ qbit, app, vpn, freeGb = async () => null
   }
 
   async function current({ strict = false, includeMeta = false } = {}) {
-    const [torrents, queues, link, speedMode, space] = await Promise.all([
+    const [torrents, queues, link, speedMode, space, fast] = await Promise.all([
       qbit("/torrents/info"),
       readQueues({ strict }),
       vpn(),
       includeMeta ? readSpeedMode() : Promise.resolve(null),
       includeMeta ? Promise.resolve(freeGb()).catch(() => null) : Promise.resolve(null),
+      includeMeta ? Promise.resolve(fastGb()).catch(() => null) : Promise.resolve(null),
     ]);
     const items = downloadsView(torrents, queues);
-    return { queues, view: { vpn: link, speedMode, freeGb: space, summary: downloadsSummary(items), items } };
+    return { queues, view: { vpn: link, speedMode, freeGb: space, fastGb: fast, summary: downloadsSummary(items), items } };
   }
 
   async function remove(id, queues, item) {

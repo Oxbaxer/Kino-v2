@@ -47,6 +47,14 @@ The administrator's own requests skip the queue and open the choice of source at
   (French metadata, every metadata and image source on). Removing a category keeps its folders, files
   and libraries; its requests fall back to Films / Séries. Built-in categories cannot change.
 
+## Changing catalogue (title page, administrators)
+
+- `GET /library/:itemId/place` → `{ title, current, shelves: [{ library, path, several, open, freeGb }], move }`; the shelves are the folders of the
+  server's libraries of the same kind. `POST /library/:itemId/place { path }` starts the move, `GET /library/:itemId/move` tells how far it is
+  (waiting, moving, looking, done with the new item id, failed with the reason). One move at a time (services/requests/relocate.mjs).
+- Radarr / Sonarr moves the files. A title they do not know is first given to them unmonitored, so nothing is downloaded.
+- For the server a moved title is a new one: what each account watched, the playlists and the collections are put back on it (carry.mjs).
+
 ## Folders (« Ranger dans »)
 
 - By default a title goes to its category's folder in the main folder (`/media`). The owner's own folders (`/dossiers/…`, added in
@@ -90,7 +98,8 @@ browser ── kino-web (nginx) ──/requests-api/──▶ kino-requests (Nod
   (`GET /api/v3/release`, a series one season at a time) and ranks them (services/requests/sources.mjs:
   wanted quality, MULTI / VF, seeders, size; torrents only). « Valider » monitors the film or the seasons asked
   (« all » also monitors new episodes), grabs the chosen sources (`POST /api/v3/release`) and starts a
-  search for what has none. A refusal removes the title again if Kino added it. Sonarr files episodes
+  search for what has none. A source that is refused does not stop the others (`missed` in the answer); one qBittorrent
+  already has is not a failure. A pending request whose downloads did start is taken up (lib.mjs resumeApproval). A refusal removes the title again if Kino added it. Sonarr files episodes
   in `Saison NN` folders itself.
 - The minimum free space is checked on the library disk against the size of the chosen sources.
 - **qBittorrent** runs inside the **gluetun** container's network (NordVPN, WireGuard): no VPN, no

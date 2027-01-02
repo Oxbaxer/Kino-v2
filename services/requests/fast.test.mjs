@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { inFast, isOwn, keepRoom, tooBig, usedBy } from "./fast.mjs";
+import { fastFreeGb, inFast, isOwn, keepRoom, tooBig, usedBy } from "./fast.mjs";
 
 const GB = 1e9;
 const DIR = "/media/Telechargements/en-cours";
@@ -46,4 +46,10 @@ test("qBittorrent is told only about those that do not fit, and never without a 
   calls.length = 0;
   assert.deepEqual(await keepRoom({ qbit, dir: DIR, mountinfo: async () => MOUNTS.split("\n")[0], freeOf: async () => 0 }), []);
   assert.deepEqual(calls, []);
+});
+
+test("the room left is told only when there is a fast disk", async () => {
+  const freeOf = async () => 335.9 * GB;
+  assert.equal(await fastFreeGb(DIR, { mountinfo: async () => MOUNTS, freeOf }), 335);
+  assert.equal(await fastFreeGb(DIR, { mountinfo: async () => MOUNTS.split("\n")[0], freeOf }), null);
 });

@@ -1,0 +1,112 @@
+/* Administration › Téléchargements: a line per download, like a classic client (gestion/admin/downloads-list.js).
+   The columns follow the width of the list itself, not of the window. */
+.dl-body { position: relative; }
+.dl-body > * + * { margin-top: 14px; }
+.dl-body svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dl-t-dl { color: #9cc8ff; } .dl-t-ok { color: #8be0a8; } .dl-t-warn { color: #ffce90; } .dl-t-bad { color: #ffb1b1; } .dl-t-off { color: var(--ink-3); }
+.dl-wait { color: var(--ink-2); font-size: .88em; }
+
+/* The figures, on one line */
+.dl-status { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; padding: 14px 20px; border-radius: 22px; background: #ffffff0f; border: 1px solid var(--line); }
+.dl-status > div { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.dl-status > div > svg { align-self: center; }
+.dl-status b { font: 650 1.25em/1 var(--font); font-variant-numeric: tabular-nums; }
+.dl-status div:not(.dl-vpn) > span { color: var(--ink-3); font-size: .84em; }
+.dl-status .btn { margin-left: auto; }
+
+/* The filters, or what to do with the lines ticked */
+.dl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 48px; }
+.dl-filters { display: flex; padding: 4px; border-radius: 99px; background: #ffffff12; border: 1px solid var(--line); }
+.studio .dl-filters button { min-height: 38px; padding: 0 14px; border: 0; background: none; color: var(--ink-2); font-size: .9em; white-space: nowrap; }
+.studio .dl-filters button[aria-pressed="true"] { background: #fff; color: #121214; }
+.dl-filters small { margin-left: 3px; opacity: .7; font-weight: 500; }
+.studio .dl-bar .dl-search { flex: 1 1 170px; width: auto; max-width: 300px; border-radius: 99px; }
+.studio .dl-bar .dl-order { display: none; width: auto; border-radius: 99px; }
+.dl-bar-end { display: flex; flex-wrap: wrap; gap: 10px; margin-left: auto; }
+.dl-body .btn { min-height: 44px; padding: 10px 17px; font-size: .9em; }
+.dl-body .btn.dl-bad { color: #ffb1b1; }
+
+/* The list */
+.dl-list { container-type: inline-size; border-radius: 22px; overflow: hidden; background: #0d0b0d99; border: 1px solid var(--line); }
+.dl-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.dl-table :is(th, td) { padding: 0 9px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dl-table th { height: 44px; border-bottom: 1px solid #ffffff2b; }
+.dl-table td { height: 47px; border-bottom: 1px solid #ffffff17; font-size: .88em; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.dl-table tr:last-child td { border-bottom: 0; }
+.dl-table td:is(.dl-t-dl) { color: #9cc8ff; } .dl-table td:is(.dl-t-ok) { color: #8be0a8; }
+.studio .dl-table :is(button, .dl-ic) { min-height: 0; padding: 0; border: 0; background: none; align-self: auto; }
+.studio .dl-table .dl-sortby { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; border-radius: 6px; font-size: .8em; color: var(--ink-3); white-space: nowrap; }
+.studio .dl-table :is(.dl-sortby:hover, [aria-sort] .dl-sortby) { color: var(--ink); }
+.dl-table .dl-num { text-align: right; } .dl-num .dl-sortby { flex-direction: row-reverse; }
+.dl-row { cursor: pointer; }
+.dl-row:hover { background: #ffffff0d; } .dl-row.is-open { background: #ffffff1f; }
+.dl-table :focus-visible { outline-offset: -2px; }
+.dl-table .dl-c-check { width: 46px; padding-left: 15px; }
+.dl-c-state { width: 7.6em; } .dl-c-prog { width: 10.5em; } .dl-c-size { width: 5.8em; } .dl-c-down, .dl-c-up { width: 6.4em; } .dl-c-eta { width: 6em; } .dl-c-ratio { width: 4.6em; } .dl-c-act { width: 104px; }
+.dl-c-short { display: none; }
+.dl-body .dl-table input[type="checkbox"] { display: block; width: 20px; height: 20px; cursor: pointer; }
+.dl-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.dl-name small { color: var(--ink-3); font-size: .92em; }
+.studio .dl-table .dl-open { display: block; min-height: 40px; border-radius: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; font-size: 1.04em; color: var(--ink); }
+.dl-child .dl-name { padding-left: 27px; }
+.studio .dl-table .dl-fold { display: inline-flex; align-items: center; gap: 9px; }
+.dl-fold span { overflow: hidden; text-overflow: ellipsis; }
+.dl-fold svg { transition: rotate var(--d-fast); } .dl-fold[aria-expanded="false"] svg { rotate: -90deg; }
+.dl-state { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; }
+.dl-state::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.dl-prog { display: flex; align-items: center; gap: 9px; }
+.dl-prog b { width: 3em; text-align: right; font-weight: 600; color: var(--ink); }
+.dl-track { flex: 1; height: 5px; border-radius: 9px; background: #ffffff24; overflow: hidden; }
+.dl-track i { display: block; height: 100%; border-radius: 9px; background: #ffffff73; }
+.dl-b-dl i { background: #9cc8ff; } .dl-b-ok i { background: #8be0a8; } .dl-b-warn i { background: #ffce90; } .dl-b-bad i { background: #ffb1b1; }
+.dl-acts { display: flex; justify-content: flex-end; align-items: center; gap: 4px; }
+.studio .dl-body button.dl-ic, .dl-gap { display: grid; place-items: center; flex: none; width: 40px; height: 40px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--ink-2); }
+.studio .dl-body button.dl-ic:hover { background: #ffffff29; color: #fff; }
+.dl-none { padding: 34px 20px; text-align: center; }
+
+@container (max-width: 1040px) { .dl-c-up, .dl-c-ratio { display: none; } }
+@container (max-width: 840px) { .dl-c-size { display: none; } .dl-c-prog { width: 9em; } }
+/* Phone: two lines and a bar per download; a touch opens the rest */
+@container (max-width: 660px) {
+  .dl-table, .dl-table tbody { display: block; }
+  .dl-table thead { display: none; }
+  .dl-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "check name act" "check prog act" "check short act"; align-items: center; column-gap: 12px; padding: 7px 6px 11px 14px; border-bottom: 1px solid #ffffff17; }
+  .dl-child { padding-left: 30px; } .dl-child .dl-name { padding-left: 0; }
+  .dl-table td { display: none; height: auto; padding: 0; border: 0; }
+  .dl-table td.dl-c-check { display: block; grid-area: check; width: auto; padding: 0; overflow: visible; }
+  .dl-table td.dl-c-name { display: block; grid-area: name; }
+  .dl-table td.dl-c-prog { display: block; grid-area: prog; width: auto; }
+  .dl-table td.dl-c-short { display: block; grid-area: short; padding-top: 5px; }
+  .dl-table td.dl-c-act { display: block; grid-area: act; width: auto; overflow: visible; }
+  .studio .dl-table button.dl-ic { width: 44px; height: 44px; }
+  .studio .dl-table button.dl-ic[data-dl="more"], .dl-table .dl-gap { display: none; }
+}
+
+/* The details of the line in hand: they stay in view at the bottom while the list scrolls */
+.dl-part-detail { position: sticky; bottom: 18px; z-index: 4; }
+.dl-part-detail:empty { display: none; }
+.dl-detail { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 24px; padding: 16px 20px; border-radius: 24px; background: color-mix(in oklab, var(--amb) 45%, #1c1a1d); border: 1px solid #ffffff33; box-shadow: 0 18px 50px -12px #000c; }
+.dl-detail h3 { font: 650 1.18em/1.25 var(--font); }
+.dl-detail-who p { margin-top: 3px; color: var(--ink-3); font-size: .82em; overflow-wrap: anywhere; }
+.dl-detail-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.dl-detail > :is(.dl-said, dl) { grid-column: 1 / -1; }
+.dl-said { color: #ffce90; }
+.dl-detail dl { display: flex; flex-wrap: wrap; gap: 6px 26px; }
+.dl-detail dl div { display: flex; gap: 7px; }
+.dl-detail dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 720px) {
+  .dl-status { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 14px; padding: 14px 16px; }
+  .dl-status > div { display: block; white-space: normal; }
+  .dl-status > div > svg { display: none; }
+  .dl-status div:not(.dl-vpn) > span { display: block; margin-top: 3px; }
+  .dl-status .btn { margin: 0; }
+  .dl-filters { width: 100%; }
+  .studio .dl-filters button { flex: 1 1 auto; padding: 0 5px; font-size: .82em; }
+  .studio .dl-bar .dl-search { flex: 1 1 0; min-width: 0; max-width: none; }
+  .studio .dl-bar .dl-order { display: block; flex: none; max-width: 46%; }
+  .dl-bar-end { width: 100%; margin: 0; } .dl-bar-end .btn { flex: 1; }
+  .dl-part-detail { bottom: calc(86px + env(safe-area-inset-bottom)); }
+  .dl-detail { grid-template-columns: minmax(0, 1fr); max-height: 62vh; overflow: auto; padding: 16px; }
+  .dl-detail-acts { justify-content: flex-start; }
+}

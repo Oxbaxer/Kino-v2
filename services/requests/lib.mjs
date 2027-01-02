@@ -262,6 +262,39 @@ export function approveRequest(request, admin, now) {
 }
 
 /**
+ * A request whose « Valider » stopped halfway: downloads had started, yet it stayed pending. Kept as it is unless the title
+ * was added by Kino for this request and is monitored (only « Valider » does that) with something downloading or on disk.
+ */
+export function resumeApproval(request, snap, now) {
+  if (request.status !== "pending" || !request.arr?.added || !snap.monitored || !(snap.ready > 0 || snap.queued.length)) return request;
+  return { ...request, status: "approved", arr: { ...request.arr, added: false }, updatedAt: new Date(now).toISOString() };
+}
+
+/** What qBittorrent answers when it already has this very download. */
+export const ALREADY = 409;
+
+/**
+ * Starts each chosen source, one after the other: one that is refused does not stop the others.
+ * A download already there is not a failure. Throws when nothing at all could start.
+ * @returns {Promise<{ season: number|null, error: string }[]>} the ones that did not start
+ */
+export async function startEach(picks, start) {
+  const missed = [];
+  let failure = null;
+  for (const pick of picks) {
+    try {
+      await start(pick);
+    } catch (err) {
+      if (err.status === ALREADY) continue;
+      failure = err;
+      missed.push({ season: pick.season ?? pick.seasons?.[0] ?? null, error: err.message });
+    }
+  }
+  if (failure && missed.length === picks.length) throw failure;
+  return missed;
+}
+
+/**
  * The request after its download was removed from Administration › Téléchargements: back to pending, so the
  * administrator can choose another source or refuse it. Kept as it is when something is already there (a
  * series' first episodes) or it is not under way.

@@ -1,305 +1,108 @@
 // Kino admin: section "downloads" (Téléchargements).
-// Live dashboard (speeds, free space, VPN & speed-limit mode), global controls (pause/resume all,
-// clear finished shares), filter/search/sort, series grouping, priority & tracker retry, and direct
-// "Changer de source" workflow back to Demandes.
+// One line of figures (speeds, free space, VPN), the filters, then the list itself (downloads-list.js): a line per download,
+// a series gathered as one, several lines ticked at once, and the details of the line in hand at the bottom.
 // Talks to the requests service through window.KinoRequests.downloads (services/requests/downloads.mjs).
 (function () {
   'use strict';
 
   const R = window.KinoRequests;
+  const L = window.KinoDownloadsList;
   const { t, n } = window.KinoI18n;
   const LOCALE = window.KinoI18n.locale;
   const ICON = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10"/><path d="m8 10 4 4 4-4"/><path d="M4 18h16"/><path d="M4 21h10"/></svg>';
   const TITLE = t('Téléchargements');
-  const INTRO = t('Pilote tes téléchargements en cours, mets un titre en priorité, relance un fichier bloqué ou gère tes partages terminés.');
+  const INTRO = t('Suis tes téléchargements et tes partages. Clique sur une ligne pour le détail, coche-en plusieurs pour agir en une fois.');
   const SEEDING = [
     { value: 1, label: t('1 jour') }, { value: 2, label: t('2 jours') }, { value: 7, label: t('1 semaine') },
     { value: 14, label: t('2 semaines') }, { value: 30, label: t('1 mois') }, { value: 0, label: t('Sans limite') },
   ];
   const SEEDING_HINT = t('Le fichier partagé est le même que celui de ta bibliothèque : partager plus longtemps ne prend aucune place en plus, mais occupe l’envoi de ta connexion (celui qui sert aussi à regarder Kino hors de chez toi). Les sites privés demandent souvent de partager un minimum : regarde leur règlement.');
   const REFRESH_MS = 5000;
-  const STATE = {
-    downloading: [t('En cours'), 'good'], starting: [t('Démarrage'), 'neutral'], waiting: [t('En attente'), 'warn'],
-    queued: [t('En file'), 'neutral'], paused: [t('En pause'), 'neutral'], checking: [t('Vérification'), 'neutral'],
-    sharing: [t('Partagé'), 'neutral'], shared: [t('Partage arrêté'), 'neutral'], error: [t('Erreur'), 'bad'], other: [t('Inconnu'), 'neutral'],
-  };
-  const VPN_SHORT = {
-    connected: [t('Connecté'), 'good'],
-    firewalled: [t('Limité (sans port)'), 'warn'],
-    disconnected: [t('Coupé'), 'bad'],
-  };
+  const VPN = { connected: [t('VPN connecté'), 'ok'], firewalled: [t('VPN limité (sans port)'), 'warn'], disconnected: [t('VPN coupé'), 'bad'] };
+  const LOW_GB = 30;
   const FILTERS = [
-    { id: 'all', label: t('Tout') },
-    { id: 'active', label: t('En cours') },
-    { id: 'stalled', label: t('Bloqués') },
-    { id: 'shared', label: t('Partagés') },
+    { id: 'all', label: t('Tout'), keep: () => true },
+    { id: 'active', label: t('En cours'), keep: (d) => !d.done },
+    { id: 'stalled', label: t('Bloqués'), keep: (d) => L.isStalled(d) },
+    { id: 'shared', label: t('Partagés'), keep: (d) => d.done },
   ];
-  const SORTS = [
-    { value: 'default', label: t('Par défaut') },
-    { value: 'progress', label: t('Progression') },
-    { value: 'speed', label: t('Vitesse') },
-    { value: 'size', label: t('Taille') },
-    { value: 'ratio', label: t('Ratio') },
-  ];
-
-  const sizeFR = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 });
-  const ratioFR = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 2 });
   const intFR = new Intl.NumberFormat(LOCALE);
 
-  // { items, vpn, speedMode, freeGb, summary, busy: Set, globalBusy, seedingDays, filter, sort, query, closedGroups: Set }
+  // { items, vpn, speedMode, freeGb, fastGb, busy: Set, globalBusy, seedingDays, limits, fast,
+  //   filter, query, sort, dir, open: id | null, chosen: Set of ids, closed: Set of series folded }
   let state = null;
 
   const ui = () => window.KinoAdmin.ui;
-  const size = (bytes) => (bytes >= 1e9 ? t('{size} Go', { size: sizeFR.format(bytes / 1e9) })
-    : bytes >= 1e6 ? t('{size} Mo', { size: sizeFR.format(bytes / 1e6) })
-      : t('{size} Ko', { size: Math.max(0, Math.round(bytes / 1e3)) }));
-  const speed = (bps) => (bps > 0 ? `${size(bps)}/s` : t('0 Ko/s'));
-
-  /** « 12 min », « 2 h 05 », « 1 j 4 h ». */
-  function duration(seconds) {
-    const m = Math.max(1, Math.round(seconds / 60));
-    if (m < 60) return t('{m} min', { m });
-    const h = Math.floor(m / 60);
-    if (h < 24) return t('{h} h {m}', { h, m: String(m % 60).padStart(2, '0') });
-    return t('{d} j {h} h', { d: Math.floor(h / 24), h: h % 24 });
-  }
-
   function norm(text) {
     return String(text || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
   }
 
-  function computeSummary(items) {
-    if (state?.summary) return state.summary;
-    const out = {
-      dlSpeed: 0, upSpeed: 0, activeCount: 0, downloadingCount: 0, waitingCount: 0, pausedCount: 0, errorCount: 0,
-      sharedCount: 0, totalLeftBytes: 0, totalSharedBytes: 0,
-    };
-    for (const d of items || []) {
-      out.dlSpeed += Number(d.speed) || 0;
-      out.upSpeed += Number(d.upSpeed) || 0;
-      if (d.done) { out.sharedCount += 1; out.totalSharedBytes += Number(d.size) || 0; }
-      else {
-        out.activeCount += 1;
-        out.totalLeftBytes += Number(d.left) || 0;
-        if (d.state === 'waiting') out.waitingCount += 1;
-        if (d.state === 'paused') out.pausedCount += 1;
-        if (d.state === 'error') out.errorCount += 1;
-      }
-    }
-    return out;
-  }
-
-  function isStalled(d) {
-    return Boolean(d.stalled || (!d.done && (d.state === 'waiting' || d.state === 'error' || d.problem)));
-  }
-
-  function filterAndSort(items) {
+  const shown = () => {
     const q = norm(state.query.trim());
-    let list = items.filter((d) => {
-      if (state.filter === 'active' && d.done) return false;
-      if (state.filter === 'shared' && !d.done) return false;
-      if (state.filter === 'stalled' && !isStalled(d)) return false;
-      if (q && !norm(`${d.title} ${d.release}`).includes(q)) return false;
-      return true;
-    });
-    if (state.sort === 'progress') list = [...list].sort((a, b) => b.progress - a.progress || a.title.localeCompare(b.title, LOCALE));
-    else if (state.sort === 'speed') list = [...list].sort((a, b) => (b.speed + b.upSpeed) - (a.speed + a.upSpeed) || a.title.localeCompare(b.title, LOCALE));
-    else if (state.sort === 'size') list = [...list].sort((a, b) => b.size - a.size || a.title.localeCompare(b.title, LOCALE));
-    else if (state.sort === 'ratio') list = [...list].sort((a, b) => (b.ratio || 0) - (a.ratio || 0) || a.title.localeCompare(b.title, LOCALE));
-    return list;
-  }
-
-  /** Groups consecutive/shared-series items when 2+ episodes of the same series appear together. */
-  function groupItems(items) {
-    const counts = new Map();
-    for (const d of items) {
-      if (d.group) counts.set(d.group, (counts.get(d.group) || 0) + 1);
-    }
-    const entries = [];
-    const bySeries = new Map();
-    for (const d of items) {
-      if (d.group && counts.get(d.group) > 1) {
-        let g = bySeries.get(d.group);
-        if (!g) {
-          g = { kind: 'group', name: d.group, items: [] };
-          bySeries.set(d.group, g);
-          entries.push(g);
-        }
-        g.items.push(d);
-      } else {
-        entries.push({ kind: 'single', item: d });
-      }
-    }
-    return entries;
-  }
+    const { keep } = FILTERS.find((f) => f.id === state.filter);
+    return state.items.filter((d) => keep(d) && (!q || norm(`${d.title} ${d.release}`).includes(q)));
+  };
+  const inGroup = (key) => L.entries(shown()).find((e) => e.key === key)?.items || [];
+  const chosen = () => state.items.filter((d) => state.chosen.has(d.id));
+  const canStop = (d) => !(d.done && d.inQueue);   // being filed in the library: left alone
 
   // ---------- Rendering ----------
 
-  function kpiHTML() {
-    const u = ui();
-    const s = computeSummary(state.items);
-    const [vpnLabel, vpnTone] = VPN_SHORT[state.vpn] || [t('Inconnu'), 'neutral'];
-    const limited = state.speedMode === 'limited';
-    const speedBtn = state.speedMode
-      ? u.button({ label: limited ? t('Débit réduit (soirée)') : t('Débit normal'), action: 'speed-mode', variant: limited ? 'primary' : 'default' })
-      : '';
-    const spaceText = state.freeGb != null ? t('{size} Go', { size: intFR.format(state.freeGb) }) : '—';
-    const spaceTone = state.freeGb != null && state.freeGb < 30 ? 'bad' : state.freeGb != null && state.freeGb < 80 ? 'warn' : 'good';
-    return `<div class="dl-kpis">
-      <div class="dl-kpi">
-        <span class="small muted">${t('Réception')}</span>
-        <strong class="dl-kpi-val">${u.esc(speed(s.dlSpeed))}</strong>
-        <span class="small muted">${s.activeCount ? t('Reste {size} · {count} en cours', { size: u.esc(size(s.totalLeftBytes)), count: s.activeCount }) : t('Aucun téléchargement actif')}</span>
-      </div>
-      <div class="dl-kpi">
-        <span class="small muted">${t('Envoi')}</span>
-        <strong class="dl-kpi-val">${u.esc(speed(s.upSpeed))}</strong>
-        <span class="small muted">${n(s.sharedCount, '{n} fichier partagé', '{n} fichiers partagés')}</span>
-      </div>
-      <div class="dl-kpi">
-        <span class="small muted">${t('Espace disque')}</span>
-        <strong class="dl-kpi-val">${u.esc(spaceText)}</strong>
-        <span class="small muted">${state.freeGb != null ? u.badge(spaceTone === 'good' ? t('Confortable') : spaceTone === 'warn' ? t('Surveille') : t('Presque plein'), spaceTone) : t('Non mesuré')}</span>
-      </div>
-      <div class="dl-kpi">
-        <span class="small muted">${u.esc(t('VPN & débit'))}</span>
-        <div class="dl-kpi-row">${u.badge(t('VPN : {state}', { state: vpnLabel }), vpnTone)}</div>
-        ${speedBtn ? `<div class="dl-kpi-act">${speedBtn}</div>` : '<span class="small muted">qBittorrent</span>'}
-      </div>
-    </div>`;
-  }
-
-  function toolbarHTML() {
-    const u = ui();
-    const total = state.items.length;
+  function statusHTML() {
+    const sum = (field) => state.items.reduce((total, d) => total + (Number(d[field]) || 0), 0);
     const active = state.items.filter((d) => !d.done).length;
-    const stalled = state.items.filter(isStalled).length;
-    const shared = state.items.filter((d) => d.done).length;
-    const paused = state.items.filter((d) => !d.done && d.state === 'paused').length;
-    const running = state.items.filter((d) => !d.done && d.state !== 'paused').length;
-    const clearable = state.items.filter((d) => d.done && !d.inQueue).length;
-    const counts = { all: total, active, stalled, shared };
-
-    const chips = FILTERS.map((f) => {
-      const count = counts[f.id];
-      const warn = f.id === 'stalled' && count > 0 ? ' dl-chip--warn' : '';
-      return `<button class="dl-chip${warn}" type="button" data-dl-filter="${f.id}" aria-pressed="${state.filter === f.id}">${u.esc(f.label)} <span class="dl-chip-n">${count}</span></button>`;
-    }).join('');
-
-    const sortOpts = SORTS.map((o) => `<option value="${o.value}"${state.sort === o.value ? ' selected' : ''}>${u.esc(o.label)}</option>`).join('');
-
-    const bulk = [
-      running > 0 ? u.button({ label: t('Tout en pause'), action: 'pause-all' }) : '',
-      paused > 0 ? u.button({ label: t('Tout reprendre'), action: 'resume-all' }) : '',
-      clearable > 0 ? u.button({ label: t('Arrêter les partages ({count})', { count: clearable }), action: 'clear-shared' }) : '',
-      u.button({ label: t('Actualiser'), action: 'refresh' }),
-    ].filter(Boolean).join('');
-
-    return `<div class="dl-toolbar">
-      <div class="dl-filters" role="group" aria-label="${u.esc(t('Filtrer les téléchargements'))}">${chips}</div>
-      <div class="dl-controls">
-        <input class="dl-search" type="search" placeholder="${u.esc(t('Filtrer par titre…'))}" value="${u.esc(state.query)}" data-dl-search aria-label="${u.esc(t('Filtrer par titre'))}">
-        <select class="dl-sort" data-dl-sort aria-label="${u.esc(t('Trier par'))}">${sortOpts}</select>
-      </div>
-      <div class="dl-bulk">${state.globalBusy ? `<span class="small muted">${t('Action en cours…')}</span>` : bulk}</div>
+    const figure = (value, label, cls = '', icon = '') => `<div class="${cls}">${icon && L.icon(icon)}<b>${ui().esc(value)}</b><span>${ui().esc(label)}</span></div>`;
+    const space = (gb, label) => (gb == null ? '' : figure(t('{size} Go', { size: intFR.format(gb) }), label, gb < LOW_GB ? 'dl-t-bad' : ''));
+    const [vpn, tone] = VPN[state.vpn] || [t('VPN inconnu'), 'off'];
+    const limited = state.speedMode === 'limited';
+    return `<div class="dl-status">
+      ${figure(L.speed(sum('speed')), n(active, '{n} à terminer', '{n} à terminer'), 'dl-t-dl', 'down')}
+      ${figure(L.speed(sum('upSpeed')), n(state.items.length - active, '{n} partagé', '{n} partagés'), 'dl-t-ok', 'up')}
+      ${space(state.freeGb, state.fastGb == null ? t('libres') : t('libres · bibliothèque'))}
+      ${space(state.fastGb, t('libres · disque rapide'))}
+      <div class="dl-vpn"><span class="dl-state dl-t-${tone}">${vpn}</span></div>
+      ${state.speedMode ? `<button type="button" class="btn glass${limited ? ' glass--prime' : ''}" data-dl="speed-mode" data-ref="" aria-pressed="${limited}">${limited ? t('Débit réduit') : t('Réduire le débit')}</button>` : ''}
     </div>`;
   }
 
-  function statsLines(d) {
-    const lines = [];
-    if (d.done) {
-      const parts = [size(d.size), t('partagé depuis {time}', { time: duration(d.sharedFor) })];
-      if (d.eta && state.seedingDays !== 0) parts.push(t('fin dans {time}', { time: duration(d.eta) }));
-      lines.push(parts.join(' · '));
-    } else {
-      const now = [`${sizeFR.format(d.progress)} %`, `${size(d.size - d.left)} / ${size(d.size)}`];
-      if (d.speed > 0) now.push(speed(d.speed));
-      if (d.eta) now.push(t('reste {time}', { time: duration(d.eta) }));
-      lines.push(now.join(' · '));
-    }
-    const c = d.connected || { seeds: 0, peers: 0 };
-    const net = [];
-    if (d.uploaded > 0 || d.ratio > 0) net.push(t('Envoyé {size} (ratio {ratio})', { size: size(d.uploaded), ratio: ratioFR.format(d.ratio || 0) }));
-    else net.push(t('Ratio {ratio}', { ratio: ratioFR.format(d.ratio || 0) }));
-    if (d.upSpeed > 0) net.push(`↑ ${speed(d.upSpeed)}`);
-    net.push(c.seeds + c.peers > 0 ? `${n(c.seeds, '{n} partageur', '{n} partageurs')}, ${n(c.peers, '{n} pair', '{n} pairs')}` : t('Aucun pair connecté'));
-    lines.push(net.join(' · '));
-    return lines;
+  const barButton = (act, label, icon = '', cls = '') => `<button type="button" class="btn glass ${cls}" data-dl="${act}" data-ref="">${icon && L.icon(icon)}${ui().esc(label)}</button>`;
+
+  function chosenBarHTML() {
+    const list = chosen();
+    const acts = [
+      list.some((d) => !d.done && d.state === 'paused') ? barButton('resume-chosen', t('Reprendre'), 'resume') : '',
+      list.some((d) => !d.done && d.state !== 'paused') ? barButton('pause-chosen', t('Pause'), 'pause') : '',
+      list.some(canStop) ? barButton('remove-chosen', list.every((d) => d.done) ? t('Arrêter le partage') : t('Retirer'), 'close', 'dl-bad') : '',
+      barButton('check-none', t('Annuler')),
+    ];
+    return `<strong role="status">${ui().esc(n(list.length, '{n} choisi', '{n} choisis'))} · ${ui().esc(L.size(list.reduce((total, d) => total + d.size, 0)))}</strong><div class="dl-bar-end">${acts.join('')}</div>`;
   }
 
-  function actionsHTML(d) {
-    const u = ui();
-    if (state.busy.has(d.id)) return `<span class="small muted">${t('Un instant…')}</span>`;
-    if (d.done && d.inQueue) return `<span class="small muted">${t('Rangement dans la bibliothèque…')}</span>`;
-    if (d.done) return u.button({ label: t('Arrêter le partage'), action: 'remove' });
-    const btns = [];
-    if (d.priority > 1 || d.state === 'queued' || d.state === 'waiting') {
-      btns.push(u.button({ label: t('Prioritaire'), action: 'top' }));
-    }
-    if (isStalled(d)) {
-      btns.push(u.button({ label: t('Relancer'), action: 'reannounce' }));
-      btns.push(u.button({ label: t('Changer de source'), action: 'change-source', variant: 'primary' }));
-    }
-    btns.push(d.state === 'paused' ? u.button({ label: t('Reprendre'), action: 'resume' }) : u.button({ label: t('Pause'), action: 'pause' }));
-    btns.push(u.button({ label: t('Retirer'), action: 'remove', variant: 'danger' }));
-    return btns.join('');
+  function barHTML() {
+    if (state.globalBusy) return `<span class="dl-wait">${t('Action en cours…')}</span>`;
+    if (chosen().length) return chosenBarHTML();
+    const e = ui().esc;
+    const filters = FILTERS.map((f) => `<button type="button" data-dl="filter" data-ref="${f.id}" aria-pressed="${state.filter === f.id}">${e(f.label)} <small>${state.items.filter(f.keep).length}</small></button>`).join('');
+    const sorts = L.SORTS.map((o) => `<option value="${o.key}"${state.sort === o.key ? ' selected' : ''}>${e(o.label)}</option>`).join('');
+    const acts = state.filter === 'shared'
+      ? [state.items.some((d) => d.done && !d.inQueue) ? barButton('clear-shared', t('Arrêter tous les partages')) : '']
+      : [state.items.some((d) => !d.done && d.state !== 'paused') ? barButton('pause-all', t('Tout en pause'), 'pause') : '',
+        state.items.some((d) => !d.done && d.state === 'paused') ? barButton('resume-all', t('Tout reprendre'), 'resume') : ''];
+    return `<div class="dl-filters" role="group" aria-label="${e(t('Filtrer les téléchargements'))}">${filters}</div>
+      <input class="dl-search" type="search" placeholder="${e(t('Filtrer par titre…'))}" value="${e(state.query)}" aria-label="${e(t('Filtrer par titre'))}">
+      <select class="dl-order" aria-label="${e(t('Trier par'))}">${sorts}</select>
+      <div class="dl-bar-end">${acts.join('')}</div>`;
   }
 
-  function itemHTML(d) {
-    const u = ui();
-    const [label, tone] = STATE[d.state] || STATE.other;
-    const bar = d.done ? '' : `<progress class="dl-progress" max="100" value="${u.esc(d.progress)}" aria-label="${t('Progression de {title}', { title: u.esc(d.title) })}">${u.esc(d.progress)} %</progress>`;
-    const warn = d.problem
-      ? `<p class="small dl-problem">${u.esc(d.problem)}</p>`
-      : (isStalled(d) && !d.done ? `<p class="small dl-problem">${t('Bloqué : aucun partageur actif. Essaie « Relancer » ou « Changer de source ».')}</p>` : '');
-    return `<li class="req-adm-item${isStalled(d) ? ' dl-item--stalled' : ''}" data-id="${u.esc(d.id)}">
-      <div class="cat-head">
-        <div class="dl-main">
-          <h3 class="req-adm-title">${u.esc(d.title)} ${u.badge(label, tone)}</h3>
-          ${bar}
-          <ul class="dl-stats small">${statsLines(d).map((l) => `<li>${u.esc(l)}</li>`).join('')}</ul>
-          ${warn}
-          <p class="small muted dl-release">${u.esc(d.release)}</p>
-        </div>
-        <div class="req-adm-actions">${actionsHTML(d)}</div>
-      </div>
-    </li>`;
+  function listHTML() {
+    const list = shown();
+    if (list.length) return `<div class="dl-list">${L.tableHTML(list, state)}</div>`;
+    return `<p class="adm-hint dl-none">${state.items.length ? t('Aucun téléchargement ne correspond à ce filtre.') : t('Rien ne se télécharge ni ne se partage en ce moment.')}</p>`;
   }
 
-  function groupHTML(g) {
-    const u = ui();
-    const totalSize = g.items.reduce((s, x) => s + x.size, 0);
-    const totalLeft = g.items.reduce((s, x) => s + x.left, 0);
-    const pct = totalSize > 0 ? Math.round(((totalSize - totalLeft) / totalSize) * 100) : 100;
-    const dl = g.items.reduce((s, x) => s + (x.speed || 0), 0);
-    const stalledCount = g.items.filter(isStalled).length;
-    const open = !state.closedGroups.has(g.name) ? ' open' : '';
-    const meta = [
-      n(g.items.length, '{n} épisode', '{n} épisodes'),
-      `${pct} %`,
-      dl > 0 ? speed(dl) : '',
-      stalledCount ? n(stalledCount, '{n} bloqué', '{n} bloqués') : '',
-    ].filter(Boolean).join(' · ');
-    return `<li class="dl-group-wrap">
-      <details class="dl-group" data-dl-group="${u.esc(g.name)}"${open}>
-        <summary class="dl-group-head">
-          <strong>${u.esc(g.name)}</strong>
-          <span class="small muted">${u.esc(meta)}</span>
-        </summary>
-        <ul class="req-adm-list dl-group-list">${g.items.map(itemHTML).join('')}</ul>
-      </details>
-    </li>`;
-  }
-
-  function listHTML(items) {
-    if (!items.length) {
-      const empty = state.items.length
-        ? t('Aucun téléchargement ne correspond à ce filtre.')
-        : t('Rien ne se télécharge ni ne se partage en ce moment.');
-      return `<p class="adm-hint">${ui().esc(empty)}</p>`;
-    }
-    const entries = groupItems(items);
-    return `<ul class="req-adm-list">${entries.map((e) => (e.kind === 'group' ? groupHTML(e) : itemHTML(e.item))).join('')}</ul>`;
+  function detailHTML() {
+    const d = state.items.find((x) => x.id === state.open);
+    return d ? L.detailHTML(d, { busy: state.busy.has(d.id), endless: state.seedingDays === 0 }) : '';
   }
 
   function seedingCard() {
@@ -330,25 +133,26 @@
     });
   }
 
-  function bodyHTML() {
-    const filtered = filterAndSort(state.items);
-    return kpiHTML() + ui().card({
-      title: t('File et partages ({count})', { count: filtered.length }),
-      body: toolbarHTML() + listHTML(filtered),
-    });
-  }
+  const PARTS = { status: statusHTML, bar: barHTML, list: listHTML, detail: detailHTML };
+  const keyOf = (el) => `${el.dataset.dl}|${el.dataset.ref}`;
 
-  function draw(view) {
-    const body = view.querySelector('[data-dl-body]');
-    if (body) {
-      body.innerHTML = bodyHTML();
-    } else {
-      view.innerHTML = `${ui().header({ title: TITLE, intro: INTRO })}<div data-dl-body aria-live="off">${bodyHTML()}</div><div data-dl-limits>${limitsCard()}</div><div data-dl-fast>${window.KinoAdminFast.cardHTML(ui(), state.fast)}</div><div data-dl-seeding>${seedingCard()}</div>`;
+  /** Draws the page, or the parts named. The control in hand keeps the keyboard and the remote; a field being filled is left alone. */
+  function draw(view, parts = Object.keys(PARTS)) {
+    if (!view.querySelector('[data-dl-part]')) {
+      view.innerHTML = `${ui().header({ title: TITLE, intro: INTRO })}<div class="dl-body">${Object.keys(PARTS).map((p) => `<div class="dl-${p === 'bar' ? 'bar' : `part-${p}`}" data-dl-part="${p}"></div>`).join('')}</div><div data-dl-limits>${limitsCard()}</div><div data-dl-fast>${window.KinoAdminFast.cardHTML(ui(), state.fast)}</div><div data-dl-seeding>${seedingCard()}</div>`;
+    }
+    for (const name of parts) {
+      const part = view.querySelector(`[data-dl-part="${name}"]`);
+      const held = part.contains(document.activeElement) ? document.activeElement : null;
+      if (held?.matches('.dl-search, .dl-order')) continue;
+      part.innerHTML = PARTS[name]();
+      if (held?.dataset.dl) control(view, held.dataset.dl, held.dataset.ref)?.focus({ preventScroll: true });
     }
   }
+  const control = (view, act, ref) => [...view.querySelectorAll('[data-dl]')].find((el) => keyOf(el) === `${act}|${ref}`);
 
   /** The service ends a whole season's title with « · saison 1 »: only that part is put in the interface's language. */
-  const withSeason = (items) => (items || []).map((d) => ({ ...d, title: String(d.title).replace(/saison \d+$/, (part) => window.KinoI18n.heard(part)) }));
+  const withSeason = (items) => (items || []).map((d) => ({ ...d, title: String(d.title).replace(/saisons? \d+(?: à \d+)?$/, (part) => window.KinoI18n.heard(part)) }));
 
   // ---------- Actions ----------
 
@@ -359,19 +163,22 @@
     state.vpn = out.vpn;
     state.speedMode = out.speedMode ?? state.speedMode;
     state.freeGb = out.freeGb ?? state.freeGb;
-    state.summary = out.summary || null;
+    state.fastGb = out.fastGb ?? null;
+    const still = new Set(state.items.map((d) => d.id));
+    state.chosen = new Set([...state.chosen].filter((id) => still.has(id)));
+    if (!still.has(state.open)) state.open = null;
     draw(view);
   }
 
   async function confirmRemove(d, changeSource) {
     if (d.done) {
       return ui().confirm({
-        title: t('Arrêter le partage de {title} ?', { title: d.title }), confirmLabel: t('Arrêter le partage'),
+        title: t('Arrêter le partage de {title} ?', { title: L.nameOf(d) }), confirmLabel: t('Arrêter le partage'),
         text: t('Le fichier reste dans ta bibliothèque : seule la copie partagée du dossier Téléchargements est enlevée.'),
       });
     }
     return ui().confirm({
-      title: changeSource ? t('Changer de source pour {title} ?', { title: d.title }) : t('Retirer {title} ?', { title: d.title }),
+      title: changeSource ? t('Changer de source pour {title} ?', { title: L.nameOf(d) }) : t('Retirer {title} ?', { title: L.nameOf(d) }),
       danger: !changeSource,
       confirmLabel: changeSource ? t('Retirer et choisir une source') : t('Retirer'),
       text: changeSource
@@ -390,7 +197,7 @@
     draw(view);
     try {
       await R.downloads[apiAction](id);
-      const named = { title: d.title };
+      const named = { title: L.nameOf(d) };
       const done = {
         pause: t('{title} est en pause.', named),
         resume: t('{title} reprend.', named),
@@ -411,16 +218,43 @@
     await refresh(view).catch(() => draw(view));
   }
 
+  /** The same thing on several lines, one after the other; those already that way, or being filed, are skipped. */
+  async function actMany(view, list, action) {
+    const fits = { pause: (d) => !d.done && d.state !== 'paused', resume: (d) => !d.done && d.state === 'paused', remove: canStop }[action];
+    const todo = list.filter((d) => fits(d) && !state.busy.has(d.id));
+    if (!todo.length) return;
+    if (action === 'remove') {
+      const shares = todo.every((d) => d.done);
+      const ok = await ui().confirm({
+        title: shares ? n(todo.length, 'Arrêter {n} partage ?', 'Arrêter {n} partages ?') : n(todo.length, 'Retirer {n} téléchargement ?', 'Retirer {n} téléchargements ?'),
+        confirmLabel: shares ? t('Arrêter le partage') : t('Retirer'), danger: !shares,
+        text: shares ? t('Tes films et séries restent dans ta bibliothèque : seules les copies partagées sont enlevées.')
+          : t('Ce qui n’est pas terminé est effacé, et les demandes reviennent « à valider ». Ce qui est déjà dans ta bibliothèque y reste.'),
+      });
+      if (!ok) return;
+    }
+    todo.forEach((d) => state.busy.add(d.id));
+    state.chosen = new Set();
+    draw(view);
+    let done = 0;
+    let failure = null;
+    for (const d of todo) {
+      try { await R.downloads[action](d.id); done += 1; } catch (err) { failure = err; }
+      state.busy.delete(d.id);
+    }
+    if (failure) ui().toast(t('{done} sur {total} : {error}', { done, total: todo.length, error: failure.message }), 'bad');
+    else {
+      ui().toast({
+        pause: () => n(done, '{n} téléchargement mis en pause.', '{n} téléchargements mis en pause.'),
+        resume: () => n(done, '{n} téléchargement repris.', '{n} téléchargements repris.'),
+        remove: () => n(done, '{n} élément enlevé de la liste.', '{n} éléments enlevés de la liste.'),
+      }[action](), 'good');
+    }
+    await refresh(view).catch(() => draw(view));
+  }
+
   async function actGlobal(view, action) {
     if (state.globalBusy) return;
-    if (action === 'refresh') {
-      state.globalBusy = true;
-      draw(view);
-      try { await refresh(view); } catch (err) { ui().toast(err.message, 'bad'); }
-      state.globalBusy = false;
-      draw(view);
-      return;
-    }
     if (action === 'clear-shared') {
       const ok = await ui().confirm({
         title: t('Arrêter tous les partages terminés ?'),
@@ -496,29 +330,62 @@
     }
   }
 
+  const toggle = (set, id) => { const next = new Set(set); if (!next.delete(id)) next.add(id); return next; };
+  /** Ticks these lines, or unticks them when they all were. */
+  function tickAll(list) {
+    const all = list.every((d) => state.chosen.has(d.id));
+    const ids = new Set(list.map((d) => d.id));
+    state.chosen = all ? new Set([...state.chosen].filter((id) => !ids.has(id))) : new Set([...state.chosen, ...ids]);
+  }
+  function sortBy(key) {
+    const figures = ['progress', 'size', 'speed', 'upSpeed', 'ratio'];
+    state.dir = state.sort === key ? -state.dir : figures.includes(key) ? -1 : 1;   // figures: the biggest first
+    state.sort = key;
+  }
+  /** Opens the details, or closes them. Opened from a keyboard or a remote, they take it; closed, the line gets it back. */
+  function openLine(view, id, byKey) {
+    const was = state.open;
+    state.open = was === id ? null : id;
+    draw(view, ['list', 'detail']);
+    if (state.open && byKey) view.querySelector('.dl-detail button')?.focus({ preventScroll: true });
+    if (!state.open) control(view, 'open', was)?.focus({ preventScroll: true });
+  }
+
+  const LINE = ['pause', 'resume', 'top', 'reannounce', 'change-source', 'remove'];
+  const GLOBAL = ['pause-all', 'resume-all', 'clear-shared', 'speed-mode'];
+
+  function onList(view, el, byKey) {
+    const { dl: what, ref } = el.dataset;
+    if (LINE.includes(what)) return act(view, ref, what);
+    if (GLOBAL.includes(what)) return actGlobal(view, what);
+    if (what === 'open' || what === 'more' || what === 'close') return openLine(view, ref, byKey);
+    if (what === 'pause-group' || what === 'resume-group') return actMany(view, inGroup(ref), what.replace('-group', ''));
+    if (what.endsWith('-chosen')) return actMany(view, chosen(), what.replace('-chosen', ''));
+    if (what === 'filter') state.filter = ref;
+    if (what === 'sort') sortBy(ref);
+    if (what === 'fold') state.closed = toggle(state.closed, ref);
+    if (what === 'check') state.chosen = toggle(state.chosen, ref);
+    if (what === 'check-group') tickAll(inGroup(ref));
+    if (what === 'check-all') tickAll(shown());
+    if (what === 'check-none') state.chosen = new Set();
+    draw(view, ['bar', 'list']);
+  }
+
   function onClick(view, ctx, e) {
-    const filterBtn = e.target.closest('[data-dl-filter]');
-    if (filterBtn) {
-      state.filter = filterBtn.dataset.dlFilter;
-      draw(view);
-      return;
-    }
-    const btn = e.target.closest('[data-adm-action]');
-    if (!btn) return;
-    const action = btn.dataset.admAction;
+    const el = e.target.closest('[data-dl]');
+    if (el) return onList(view, el, e.detail === 0);
+    const row = e.target.closest('[data-row]');
+    if (row) return onList(view, row.querySelector('[data-col="name"]'), false);
+    const action = e.target.closest('[data-adm-action]')?.dataset.admAction;
     if (action === 'save-seeding') return saveSeeding(view);
     if (action === 'save-limits') return saveLimits(view);
-    if (action.startsWith('fast-')) return changeFast(view, ctx, action);
-    if (['pause-all', 'resume-all', 'clear-shared', 'speed-mode', 'refresh'].includes(action)) return actGlobal(view, action);
-    const id = btn.closest('.req-adm-item')?.dataset.id;
-    if (id && ['pause', 'resume', 'top', 'reannounce', 'change-source', 'remove'].includes(action)) act(view, id, action);
+    if (action?.startsWith('fast-')) return changeFast(view, ctx, action);
   }
 
   function keepFresh(view, ctx) {
     const timer = setInterval(() => {
       if (!ctx.isCurrent()) { clearInterval(timer); return; }
-      const focused = view.querySelector('[data-dl-body]')?.contains(document.activeElement);
-      if (document.hidden || state.busy.size || state.globalBusy || focused || document.querySelector('.adm-dialog[open], dialog[open]')) return;
+      if (document.hidden || state.busy.size || state.globalBusy || document.querySelector('.adm-dialog[open], dialog[open]')) return;
       refresh(view).catch(() => {});
     }, REFRESH_MS);
   }
@@ -538,16 +405,14 @@
         vpn: out.vpn,
         speedMode: out.speedMode ?? null,
         freeGb: out.freeGb ?? settings?.freeGb ?? null,
-        summary: out.summary || null,
+        fastGb: out.fastGb ?? null,
         busy: new Set(),
         globalBusy: false,
         seedingDays: Number.isInteger(settings?.seedingDays) ? settings.seedingDays : null,
         limits,
         fast,
-        filter: 'all',
-        sort: 'default',
-        query: '',
-        closedGroups: new Set(),
+        filter: 'all', query: '', sort: 'state', dir: 1, open: null, chosen: new Set(),
+        closed: new Set(L.entries(out.items).filter((e) => e.items && e.done).map((e) => e.key)),   // all finished: folded at first
       };
     } catch (err) {
       if (ctx.isCurrent()) view.innerHTML = u.error({ message: err.message, kind: 'requests' });
@@ -557,27 +422,23 @@
     draw(view);
     view.addEventListener('click', (e) => onClick(view, ctx, e));
     view.addEventListener('input', (e) => {
-      const input = e.target.closest('[data-dl-search]');
-      if (!input) return;
-      state.query = input.value;
-      const list = view.querySelector('[data-dl-body] .adm-card .req-adm-list, [data-dl-body] .adm-card .adm-hint');
-      const filtered = filterAndSort(state.items);
-      if (list) list.outerHTML = listHTML(filtered);
+      if (!e.target.matches('.dl-search')) return;
+      state.query = e.target.value;
+      draw(view, ['list']);
     });
     view.addEventListener('change', (e) => {
       const limited = view.querySelector(`[data-dl-limit="${e.target.id}"]`);
       if (limited) { limited.hidden = !e.target.checked; return; }
-      const sel = e.target.closest('[data-dl-sort]');
-      if (!sel) return;
-      state.sort = sel.value;
-      draw(view);
+      if (!e.target.matches('.dl-order')) return;
+      sortBy(e.target.value);
+      draw(view, ['list']);
     });
-    view.addEventListener('toggle', (e) => {
-      const g = e.target.closest('[data-dl-group]');
-      if (!g) return;
-      if (g.open) state.closedGroups.delete(g.dataset.dlGroup);
-      else state.closedGroups.add(g.dataset.dlGroup);
-    }, true);
+    view.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !state.open) return;
+      e.preventDefault();
+      e.stopPropagation();
+      openLine(view, state.open, true);
+    });
     keepFresh(view, ctx);
   }
 

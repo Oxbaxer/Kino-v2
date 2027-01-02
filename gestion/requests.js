@@ -184,6 +184,12 @@
   const folders = (id) => call('GET', path(id, 'folders'));
   const setFolder = (id, to, move = false) => call('PUT', path(id, 'folder'), { path: to, move });
 
+  // « Changer de catalogue » on a title's page: where it is and can go, the move, and how far it is (null: none).
+  const libraryPath = (itemId, what) => `/library/${encodeURIComponent(itemId)}/${what}`;
+  const placeOfTitle = (itemId) => call('GET', libraryPath(itemId, 'place'));
+  const moveTitle = (itemId, to) => call('POST', libraryPath(itemId, 'place'), { path: to });
+  const moveOfTitle = (itemId) => call('GET', libraryPath(itemId, 'move'));
+
   // Categories (Administration › Catégories): { categories: [{ id, name, builtIn, kinds, rules, roots }], genres }
   const categories = () => call('GET', '/categories');
   const createCategory = (body) => call('POST', '/categories', body);
@@ -299,6 +305,6 @@
   window.KinoRequests = {
     available, running, search, title, discover, genres, platforms, list, ask, cancel, importWishes, migrateWishes, statusOf, inLibrary, mineFor, forget,
     sources, packs, approve, refuse, close, settings, saveSettings, pendingCount, paintAdminBadge, news, markNewsSeen, paintNewsBadge, paintBadges,
-    setCategory, folders, setFolder, categories, createCategory, updateCategory, deleteCategory, orderCategories, indexers, downloads,
+    setCategory, folders, setFolder, placeOfTitle, moveTitle, moveOfTitle, categories, createCategory, updateCategory, deleteCategory, orderCategories, indexers, downloads,
   };
 })();

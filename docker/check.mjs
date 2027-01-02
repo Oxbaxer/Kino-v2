@@ -34,7 +34,7 @@ if(process.argv.includes('--live')){
   }
   assert.ok(home.includes('js/live.js') && home.includes('js/live-media.js') && !demo.includes('js/live.js'));
   assert.doesNotMatch(home,/\/gestion\/player(?!-cast\.js")|connected-player|\/gestion\/styles/);
-  for(const file of ['js/live-sharing.js','js/live-screens.js','js/live-copies.js','/gestion/player-cast.js','/gestion/cast-plus.js','/gestion/together.js','/gestion/downloads.js','js/live-account.js','css/live-account.css','/gestion/features.js','/gestion/invitation.js','/gestion/ratings.js','/gestion/requests.js','/gestion/versions.js','js/episodes.js','js/player-input.js','js/live-library.js','js/live-list.js','js/live-journal.js','js/live-wishes.js','js/live-avatar.js','js/links.js','js/person.js','css/person.css','js/install.js','js/live-health.js','js/live-setup.js','js/live-native.js','css/live-native.css','manifest.webmanifest','icons/icon-192.png','icons/icon-180.png']){
+  for(const file of ['js/live-sharing.js','js/live-screens.js','js/live-copies.js','js/live-move.js','/gestion/player-cast.js','/gestion/cast-plus.js','/gestion/together.js','/gestion/downloads.js','js/live-account.js','css/live-account.css','/gestion/features.js','/gestion/invitation.js','/gestion/ratings.js','/gestion/requests.js','/gestion/versions.js','js/episodes.js','js/player-input.js','js/live-library.js','js/live-list.js','js/live-journal.js','js/live-wishes.js','js/live-avatar.js','js/links.js','js/person.js','css/person.css','js/install.js','js/live-health.js','js/live-setup.js','js/live-native.js','css/live-native.css','manifest.webmanifest','icons/icon-192.png','icons/icon-180.png']){
     assert.ok(home.includes(file));
     assert.equal((await get('/'+file.replace(/^\//,''))).status,200);
   }

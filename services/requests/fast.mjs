@@ -9,8 +9,18 @@ const KINO = new Set(["radarr", "sonarr"]);
 const PAUSED = new Set(["stoppedDL", "pausedDL"]);
 const BUSY = new Set(["metaDL", "forcedMetaDL", "moving"]);   // size not known yet, or already on its way
 
+async function bytesLeft(dir) {
+  const s = await statfs(dir);
+  return s.bavail * s.bsize;
+}
+
 /** Whether this folder is a disk of its own (the owner chose a fast one): another mount than the folder around it. */
 export const isOwn = (dir, mountinfo) => mountinfo.split("\n").some((line) => line.split(" ")[4] === dir);
+
+/** Whole GB left on the fast disk, or null when there is none. */
+export async function fastFreeGb(dir, { mountinfo = () => readFile("/proc/self/mountinfo", "utf8"), freeOf = bytesLeft } = {}) {
+  return isOwn(dir, await mountinfo()) ? Math.floor((await freeOf(dir)) / 1e9) : null;
+}
 
 /** Kino's downloads under way that are written in `dir`. */
 export const inFast = (torrents, dir) => torrents.filter((t) => KINO.has(t.category) && t.progress < 1 && !BUSY.has(t.state) && t.download_path === dir);
@@ -39,7 +49,7 @@ export async function usedBy(path) {
 }
 
 /** Looks once: sends away what does not fit. Returns the names sent. */
-export async function keepRoom({ qbit, dir, mountinfo = () => readFile("/proc/self/mountinfo", "utf8"), freeOf = async (d) => { const s = await statfs(d); return s.bavail * s.bsize; } }) {
+export async function keepRoom({ qbit, dir, mountinfo = () => readFile("/proc/self/mountinfo", "utf8"), freeOf = bytesLeft }) {
   if (!isOwn(dir, await mountinfo())) return [];
   const here = inFast(await qbit("/torrents/info"), dir);
   if (!here.length) return [];

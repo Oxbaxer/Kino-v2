@@ -6,7 +6,7 @@ import { constants } from "node:fs";
 import { access, chmod, mkdir, readFile, readdir, statfs } from "node:fs/promises";
 import path from "node:path";
 import { APPS, appClient, prowlarrClient, qbitCall, qbitUploadTorrent } from "./link.mjs";
-import { HttpError, notAiredYet, refusalMessage, seasonCounts, seasonsWanted } from "./lib.mjs";
+import { HttpError, ALREADY, notAiredYet, refusalMessage, seasonCounts, seasonsWanted, startEach } from "./lib.mjs";
 import { profilePlan } from "./sources.mjs";
 import { isAdded, trimSlash } from "./places.mjs";
 
@@ -46,6 +46,7 @@ async function ask(service, method, route, body, timeoutMs) {
   } catch (err) {
     console.error(`arr: ${service} ${method} ${route.split("?")[0]}: ${err.message}`);
     if (err.name === "TimeoutError") throw new HttpError(504, `${NAMES[service]} met trop de temps à répondre : réessaie dans un instant.`);
+    if (/\b409[:.]\s*Conflict/i.test(`${err.message} ${JSON.stringify(err.body ?? "")}`)) throw new HttpError(ALREADY, "Ce téléchargement est déjà dans la liste.");
     if (err.status >= 400 && err.status < 500) throw new HttpError(502, refusalMessage(service, err.body));
     throw new HttpError(502, `${NAMES[service]} ne répond pas : réessaie dans un instant.`);
   }
@@ -59,15 +60,15 @@ async function profileId(service, resolution) {
   return (await ask(service, "POST", "/qualityprofile", plan.create)).id;
 }
 
-async function ensureMovie(request, { root }, resolution) {
+async function ensureMovie(request, { root, folder }, resolution) {
   const found = await ask("radarr", "GET", `/movie?tmdbId=${request.tmdbId}`);
   if (found?.length) return { service: "radarr", id: found[0].id, added: false };
-  await openRoot("radarr", root);
+  if (root) await openRoot("radarr", root);
   const lookup = await ask("radarr", "GET", `/movie/lookup/tmdb?tmdbId=${request.tmdbId}`);
   const made = await ask("radarr", "POST", "/movie", {
     ...lookup,
     qualityProfileId: await profileId("radarr", resolution),
-    rootFolderPath: root,
+    ...(folder ? { path: folder } : { rootFolderPath: root }),
     monitored: false,
     minimumAvailability: "released",
     addOptions: { searchForMovie: false, monitor: "none" },
@@ -113,6 +114,65 @@ export async function placeOf(arr) {
   const item = await ask(arr.service, "GET", itemRoute(arr));
   const files = arr.service === "radarr" ? Number(Boolean(item.hasFile)) : Number(item.statistics?.episodeFileCount) || 0;
   return { path: trimSlash(item.path), root: trimSlash(item.rootFolderPath) || path.posix.dirname(trimSlash(item.path)), files };
+}
+
+const serviceOf = (kind) => (kind === "movie" ? "radarr" : "sonarr");
+const sizeOfItem = (item) => Number(item.sizeOnDisk ?? item.statistics?.sizeOnDisk) || 0;
+
+/** The title whose folder passes `same`: { service, id, size }, or null when Radarr / Sonarr does not have it. */
+export async function findAt(kind, same) {
+  const service = serviceOf(kind);
+  const item = (await ask(service, "GET", kind === "movie" ? "/movie" : "/series")).find((x) => same(trimSlash(x.path)));
+  return item ? { service, id: item.id, size: sizeOfItem(item) } : null;
+}
+
+/**
+ * Gives Radarr / Sonarr a title already in the library, in the folder it has: unmonitored, so nothing is downloaded.
+ * One they know without any file (asked, never arrived) takes that folder; with files elsewhere, it is in two copies.
+ */
+export async function adopt(kind, { tmdbId, tvdbId }, folder) {
+  const service = serviceOf(kind);
+  const id = kind === "movie" ? tmdbId : tvdbId;
+  if (!id) throw new HttpError(409, "Kino n’a pas reconnu ce titre : corrige d’abord son identification, puis réessaie.");
+  const [known] = await ask(service, "GET", kind === "movie" ? `/movie?tmdbId=${id}` : `/series?tvdbId=${id}`) || [];
+  let arr;
+  if (known) {
+    arr = { service, id: known.id };
+    if ((await placeOf(arr)).files) throw new HttpError(409, "Ce titre est en deux exemplaires dans ta bibliothèque : Kino ne sait pas lequel déplacer.");
+    await pathTo(arr, folder, false);
+  } else {
+    await openRoot(service, path.posix.dirname(folder));
+    arr = await (kind === "movie" ? ensureMovie({ tmdbId }, { folder }) : ensureSeries({ tvdbId }, { root: path.posix.dirname(folder), folder }));
+  }
+  await rescan(arr, { wait: true });
+  return { service, id: arr.id, size: sizeOfItem(await ask(service, "GET", itemRoute(arr))) };
+}
+
+async function pathTo(arr, folder, moveFiles) {
+  const item = await ask(arr.service, "GET", itemRoute(arr));
+  await ask(arr.service, "PUT", `${itemRoute(arr)}?moveFiles=${moveFiles}`, { ...item, rootFolderPath: path.posix.dirname(folder), path: folder });
+}
+
+/** Whether a file of `from` has its name taken in `to`. */
+export async function clash(from, to) {
+  const there = new Set(await filesUnder(to));
+  return there.size > 0 && (await filesUnder(from)).some((f) => there.has(f));
+}
+
+/** Moves a title with everything in its folder, and waits for the end, even hours (another disk). */
+export async function moveTitle(arr, from, to) {
+  await notMoving(arr.service);
+  const root = path.posix.dirname(to);
+  await openRoot(arr.service, root);
+  await knowRoot(arr.service, root);
+  if ((await placeOf(arr)).path !== from) await pathTo(arr, from, false);   // the same folder under its other name
+  await pathTo(arr, to, true);
+  await movesOver(arr.service);
+  // On a failure Radarr / Sonarr puts the former path back, and says it only in its own log.
+  if ((await placeOf(arr)).path !== to || !(await filesUnder(to)).length) {
+    throw new HttpError(502, `${NAMES[arr.service]} n’a pas pu déplacer ces fichiers : ils sont restés à leur place.`);
+  }
+  await rescan(arr);
 }
 
 /** Names of every file under a folder, relative to it; none when it is not there. */
@@ -175,6 +235,11 @@ async function openRoot(service, root) {
     await chmod(BIN, 0o777);
     await ask(service, "PUT", `/config/mediamanagement/${care.id}`, { ...care, recycleBin: BIN });
   }
+  await knowRoot(service, root);
+}
+
+/** Radarr / Sonarr knows this library folder, and may write in it. */
+async function knowRoot(service, root) {
   const known = await ask(service, "GET", "/rootfolder");
   if (known.some((r) => trimSlash(r.path) === root)) return;
   await ask(service, "POST", "/rootfolder", { path: root }).catch((err) => {
@@ -280,6 +345,7 @@ async function grabMultiSeasonPack(pack) {
       await qbitUploadTorrent(bytes, category);
       return;
     } catch (err) {
+      if (err.status === ALREADY) throw new HttpError(ALREADY, "Ce téléchargement est déjà dans la liste.");
       if (!pack.magnetUrl) {
         console.error(`arr: grab pack failed: ${err.message}`);
         throw new HttpError(502, "Impossible d’envoyer le pack multi-saisons à qBittorrent.");
@@ -361,31 +427,33 @@ export async function rescan(arr, { wait = false } = {}) {
  * « Valider »: looks at what is really on disk, monitors the title, grabs each chosen pack and source,
  * and asks Radarr / Sonarr to search only what has no chosen pack or source.
  */
+const grab = (service, pick) => ask(service, "POST", "/release", { guid: pick.guid, indexerId: pick.indexerId }, GRAB_TIMEOUT_MS);
+
 export async function startDownload(request, arr, picks, chosenSeasons = null, packs = []) {
   await notMoving(arr.service);
   await rescan(arr, { wait: true });
   if (arr.service === "radarr") {
     await monitorMovie(arr);
-    for (const pick of picks) await ask("radarr", "POST", "/release", { guid: pick.guid, indexerId: pick.indexerId }, GRAB_TIMEOUT_MS);
+    const missed = await startEach(picks, (pick) => grab("radarr", pick));
     if (!picks.length) await ask("radarr", "POST", "/command", { name: "MoviesSearch", movieIds: [arr.id] });
-    return;
+    return missed;
   }
   const allSeasons = await seasonsOf(request, arr);
   const seasons = Array.isArray(chosenSeasons) && chosenSeasons.length
     ? allSeasons.filter((n) => chosenSeasons.includes(n))
     : allSeasons;
-  if (!seasons.length) return;
+  if (!seasons.length) return [];
   const activeSet = new Set(seasons);
   const activePacks = (Array.isArray(packs) ? packs : []).filter((p) => p.seasons.some((n) => activeSet.has(n)));
   const packedSeasons = new Set(activePacks.flatMap((p) => p.seasons));
   const activePicks = picks.filter((p) => (p.season === null || activeSet.has(p.season)) && !packedSeasons.has(p.season));
   await monitorSeries(request, arr, seasons);
-  for (const pack of activePacks) await grabMultiSeasonPack(pack);
-  for (const pick of activePicks) await ask("sonarr", "POST", "/release", { guid: pick.guid, indexerId: pick.indexerId }, GRAB_TIMEOUT_MS);
+  const missed = await startEach([...activePacks, ...activePicks], (x) => (x.seasons ? grabMultiSeasonPack(x) : grab("sonarr", x)));
   const handled = new Set([...packedSeasons, ...activePicks.map((p) => p.season)]);
   for (const season of seasons.filter((n) => !handled.has(n))) {
     await ask("sonarr", "POST", "/command", { name: "SeasonSearch", seriesId: arr.id, seasonNumber: season });
   }
+  return missed;
 }
 
 /** Takes back out of Radarr / Sonarr a title Kino added only to look at its sources (a refusal). */
@@ -419,7 +487,7 @@ export async function snapshotOf(request, all) {
   if (arr.service === "radarr") {
     const movie = await ask("radarr", "GET", `/movie/${arr.id}`);
     const queued = all.radarr.filter((q) => q.movieId === arr.id).map(toQueued);
-    return { ready: movie.hasFile ? 1 : 0, total: 1, queued };
+    return { ready: movie.hasFile ? 1 : 0, total: 1, queued, monitored: Boolean(movie.monitored) };
   }
   const series = await ask("sonarr", "GET", `/series/${arr.id}`);
   const wanted = new Set(seasonsWanted(request, (series.seasons || []).map((s) => s.seasonNumber)));
@@ -429,6 +497,7 @@ export async function snapshotOf(request, all) {
     ready: counted.reduce((n, s) => n + (s.statistics?.episodeFileCount || 0), 0),
     total: counted.reduce((n, s) => n + (s.statistics?.episodeCount || 0), 0),
     queued,
+    monitored: Boolean(series.monitored),
   };
 }
 

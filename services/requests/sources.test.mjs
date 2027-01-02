@@ -156,3 +156,13 @@ test("rankMultiSeasonPacks keeps matching multi-season torrents with seeders and
   assert.equal(packs[0].rangeLabel, "S1–S5");
   assert.match(packs[0].why, /Pack S1–S5/);
 });
+
+test("the sources of a season leave out the neighbouring ones, and a name that says another season comes last", () => {
+  const s22 = release({ title: "Show.S22.MULTi.1080p", seeders: 20, fullSeason: true, seasonNumber: 22, mappedSeasonNumber: 22, mappedEpisodeNumbers: [1, 2] });
+  const s21 = release({ title: "Show.S21.MULTi.1080p", seeders: 900, fullSeason: true, seasonNumber: 21, mappedSeasonNumber: 21, mappedEpisodeNumbers: [1, 2] });
+  const named21 = release({ title: "Show.S21.MULTi.1080p-B", seeders: 900, fullSeason: true, seasonNumber: 21, mappedSeasonNumber: 22, mappedEpisodeNumbers: [1, 2] });
+  assert.deepEqual(rankSources([s21, named21, s22], "tv", undefined, 22).map((x) => x.title), [s22.title, named21.title]);
+  // Anime numbered differently: the only ones there are stay offered.
+  const unknown = release({ title: "Anime.S02.MULTi.1080p", fullSeason: true, seasonNumber: 2, mappedSeasonNumber: 2, mappedEpisodeNumbers: [] });
+  assert.equal(rankSources([unknown], "tv", undefined, 1).length, 1);
+});

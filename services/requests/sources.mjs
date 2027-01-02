@@ -24,6 +24,7 @@ const SCORE = {
   tooSmall: -20,
   tooBig: -15,
   seasonPack: 10,
+  otherSeason: -30,
 };
 const MOVIE_MIN = 0.7 * GB;
 
@@ -117,11 +118,19 @@ export function toSource(release, kind, prefs = DEFAULT_PREFS) {
   };
 }
 
-/** Torrent releases only (Kino has no Usenet client), best first. */
-export function rankSources(releases, kind, prefs = DEFAULT_PREFS) {
+/** Sonarr recognised the episodes, and they are another season's: indexers also answer with the neighbouring seasons. */
+const ofOtherSeason = (r, season) => Number.isInteger(r.mappedSeasonNumber) && r.mappedSeasonNumber !== season && r.mappedEpisodeNumbers?.length > 0;
+
+/**
+ * Torrent releases only (Kino has no Usenet client), best first. `season`: the one searched (null: a film). A release named
+ * after another season can still be the right one (anime are numbered differently), but comes after those that name it.
+ */
+export function rankSources(releases, kind, prefs = DEFAULT_PREFS, season = null) {
   return (Array.isArray(releases) ? releases : [])
     .filter((r) => r && r.guid && (r.protocol === undefined || r.protocol === "torrent"))
+    .filter((r) => season === null || !ofOtherSeason(r, season))
     .map((r) => toSource(r, kind, prefs))
+    .map((x) => (season === null || x.season === null || x.season === season ? x : { ...x, score: x.score + SCORE.otherSeason }))
     .sort((a, b) => b.score - a.score || b.seeders - a.seeders);
 }
 

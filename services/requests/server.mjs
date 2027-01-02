@@ -31,28 +31,31 @@
 //   POST /categories                  { name, kinds, rules } → folders, Radarr / Sonarr library folders
 //   PUT  /categories/order            { ids } (first matching rule wins)
 //   PUT  /categories/:id, DELETE /categories/:id
+//   GET  /library/:itemId/place        where a title of the library is, and the catalogues it can go to (relocate.mjs)
+//   POST /library/:itemId/place        { path } → moves it there; GET /library/:itemId/move: how far it is
 //   /indexers…                       the download sources (Prowlarr), see indexers.mjs
 //   /downloads…                      the downloads under way and shared (qBittorrent), see downloads.mjs
 import { createServer } from "node:http";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
 import {
   InputError, HttpError, LIMITS, DEFAULT_SETTINGS, loadConfig, tmdbAuth, toResult, toDetails, discoverQuery, discoverResults, discoverPage, discoverHasMore, PLATFORMS, platformCards, KINDS, parseRequestInput,
   newRequest, activeFor, joinRequest, cancelRequest, visibleTo, parseWishes, bestMatch, parseApproval,
-  approveRequest, refuseRequest, allOnDisk, closeAsAvailable, reopenRequest, reaskRequest, canReask, parseSettings, isFollowed, followRequest, newsFor, seasonsToOffer,
+  approveRequest, refuseRequest, allOnDisk, closeAsAvailable, reopenRequest, reaskRequest, canReask, parseSettings, isFollowed, followRequest, resumeApproval, newsFor, seasonsToOffer,
 } from "./lib.mjs";
 import { appClient, ensureSeedingLimit, linkStack, nextLinkMs, prowlarrClient, qbitCall, vpnState } from "./link.mjs";
 import { createIndexersRoute } from "./indexers.mjs";
 import { createDownloadsRoute } from "./downloads.mjs";
-import { keepRoom } from "./fast.mjs";
+import { fastFreeGb, keepRoom } from "./fast.mjs";
 import { addedRoots, defaultPlace, folderIn, homeOf, isAdded, roomFor, usualKey } from "./places.mjs";
+import { createRelocation } from "./relocate.mjs";
 import { rankSources, enoughSpace, indexerWarningOf, rankMultiSeasonPacks } from "./sources.mjs";
 import {
   allCategories, rootFor, proposeCategory, categoryOf, parseNewCategory, parseCategoryChange, reorder,
 } from "./categories.mjs";
 import {
-  ensureTitle, seasonsKnown, seasonsOf, seasonDetailsOf, notAiredOf, releasesFor, indexerStatuses, retestIndexers, searchProwlarrSeries, startDownload, removeTitle, freeBytes, diskOf, downloadsDisk, TEMP_DIR, ownDownloads, canFile, placeOf, placeTitle, healthOf, queues, snapshotOf, prepareRoots, rescan,
+  ensureTitle, seasonsKnown, seasonsOf, seasonDetailsOf, notAiredOf, releasesFor, indexerStatuses, retestIndexers, searchProwlarrSeries, startDownload, removeTitle, freeBytes, diskOf, downloadsDisk, TEMP_DIR, ownDownloads, canFile, placeOf, placeTitle, findAt, adopt, clash, moveTitle, healthOf, queues, snapshotOf, prepareRoots, rescan,
 } from "./arr.mjs";
 import { createReader } from "../keys/stored.mjs";
 import { ownedKeys, recentlyAvailable, scansDue, CHECK_MS } from "./library.mjs";
@@ -442,7 +445,7 @@ async function sourcesOf(request, seasonParam, { refresh = false, force = false 
     if (indexerWarningOf(before.statuses, before.health)) await retestIndexers(arr.service);
   }
   const prefs = { resolution: settings.quality[request.kind], maxGb: settings.maxMovieGb };
-  const sources = rankSources(await releasesFor(arr, season), request.kind, prefs)
+  const sources = rankSources(await releasesFor(arr, season), request.kind, prefs, season)
     .map((s) => (season === null ? s : { ...s, season }));
   let indexerWarning = null;
   if (sources.length) {
@@ -490,11 +493,12 @@ async function approve(request, input, admin) {
     if (short) {
       throw new HttpError(409, `Pas assez de place : il resterait moins de ${settings.minFreeGb} Go libres sur le disque (${Math.floor(short.free / GB)} Go libres aujourd’hui).`);
     }
-    await startDownload(current, arr, input.picks, input.seasons, resolvedPacks);
+    const missed = await startDownload(current, arr, input.picks, input.seasons, resolvedPacks);
     found.forEach((_, key) => { if (key.startsWith(`${current.id}:`)) found.delete(key); });
     foundPacks.delete(current.id);
     setTimeout(watch, WATCH_SOON_MS);
-    return update(current.id, (r) => ({ ...approveRequest(r, admin, Date.now()), arr: { ...arr, added: false }, root }));
+    const approved = await update(current.id, (r) => ({ ...approveRequest(r, admin, Date.now()), arr: { ...arr, added: false }, root }));
+    return { ...approved, missed };   // told once to the administrator, not kept
   });
 }
 
@@ -694,6 +698,31 @@ async function refile(request, body) {
   });
 }
 
+/** « Déplacer » on a title's page (relocate.mjs). */
+const relocation = createRelocation({
+  server: serverCall,
+  mounts: () => readFile("/proc/self/mountinfo", "utf8"),
+  isDir: (p) => stat(p).then((x) => x.isDirectory(), () => false),
+  canFile, diskOf,
+  arr: { find: findAt, adopt, clash, move: moveTitle },
+  minFreeGb: () => settings.minFreeGb,
+  wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  // The requests of that title say where it is now, and take the category of that folder when it has one.
+  async onMoved({ kind, tmdbId, arr, root, real }) {
+    const category = allCategories(categories).find((c) => c.kinds.includes(kind) && real(rootFor(c, kind)) === real(root));
+    const own = requests.filter((r) => r.kind === kind && (r.tmdbId === tmdbId || (r.arr?.service === arr.service && r.arr?.id === arr.id)));
+    for (const r of own) await update(r.id, (x) => ({ ...x, root, category: category?.id || x.category }));
+  },
+});
+
+async function relocateRoute(req, parts) {
+  if (!serverKey()) throw new HttpError(503, "Il manque la clé du serveur : ajoute-la dans Administration › Clés et services.");
+  if (req.method === "GET" && parts[2] === "place") return relocation.view(parts[1]);
+  if (req.method === "POST" && parts[2] === "place") return relocation.start(parts[1], (await readJson(req))?.path);
+  if (req.method === "GET" && parts[2] === "move") return relocation.state(parts[1]);
+  throw new HttpError(404, "Adresse inconnue.");
+}
+
 // ---------- Follow-up and news ----------
 
 let watching = false;
@@ -714,11 +743,21 @@ function rescanMissing(followed) {
   }
 }
 
+/** Requests left pending although their downloads started (« Valider » cut short): taken up where they are. */
+async function resumeCut() {
+  for (const r of requests.filter((x) => x.status === "pending" && x.arr?.added && !inFlightRequests.has(x.id))) {
+    const snap = await snapshotOf(r, await queues()).catch(() => null);
+    if (!snap || resumeApproval(r, snap, Date.now()) === r || inFlightRequests.has(r.id)) continue;
+    await withRequestLock(r.id, () => update(r.id, (x) => resumeApproval(x, snap, Date.now())));
+  }
+}
+
 /** Asks Radarr / Sonarr where each approved request stands: progress, availability, new episodes. */
 async function watch() {
   if (watching) return;
   watching = true;
   try {
+    await resumeCut();
     const followed = requests.filter(isFollowed);
     if (!followed.length) { await checkLibrary(); return; }
     rescanMissing(followed);
@@ -744,10 +783,11 @@ const scannedAt = new Map();   // server library ItemId → last scan asked (ms)
 let libraryCheckedAt = 0;
 
 /** The server, with its own key (never a user's): read its library, ask a scan. */
-async function serverCall(route, method = "GET") {
+async function serverCall(route, method = "GET", body) {
   const res = await fetch(`${cfg.kinoUrl}${route}`, {
     method,
-    headers: { Authorization: `MediaBrowser Token="${serverKey()}"` },
+    headers: { Authorization: `MediaBrowser Token="${serverKey()}"`, ...(body && { "Content-Type": "application/json" }) },
+    body: body && JSON.stringify(body),
     signal: AbortSignal.timeout(HTTP_TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`server ${method} ${route.split("?")[0]}: ${res.status}`);
@@ -847,6 +887,10 @@ async function route(req, url) {
   if (parts[0] === "news" && parts.length === 1 && req.method === "GET") return newsFor(requests, user.id, seen[user.id] || "");
   if (parts[0] === "news" && parts[1] === "seen" && parts.length === 2 && req.method === "POST") return markSeen(user);
   if (parts[0] === "categories") return categoriesRoute(req, parts, user);
+  if (parts[0] === "library" && parts.length === 3) {
+    needAdmin(user);
+    return relocateRoute(req, parts);
+  }
   if (parts[0] === "indexers") {
     needAdmin(user);
     return indexersRoute(req, parts);
@@ -909,6 +953,7 @@ const downloadsRoute = createDownloadsRoute({
   app: appClient,
   vpn: vpnState,
   freeGb: async () => { const b = await freeBytes().catch(() => null); return b === null ? null : Math.floor(b / GB); },
+  fastGb: () => fastFreeGb(TEMP_DIR),
   onRemoved: reopenAfterRemoval,
   readBody: readJson,
 });

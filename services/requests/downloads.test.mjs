@@ -16,6 +16,10 @@ test("a title is named after Radarr's or Sonarr's queue, else after its release 
   assert.equal(cleanName("Avatar.Fire.and.Ash.2025.MULTi.VF2.1080p.WEB"), "Avatar Fire and Ash (2025)");
   assert.equal(cleanName("La Nuit Des Morts-Vivants [REMASTERED] (1968) MULTi"), "La Nuit Des Morts-Vivants [REMASTERED] (1968)");
   assert.equal(cleanName("Some.Show.S01.1080p.WEB"), "Some Show S01");
+  assert.equal(cleanName("Some.Show.S01.REPACK.MULTi.1080p"), "Some Show S01");
+  assert.equal(cleanName("Some.Show.2026.S01E04.Multi.VFF.1080p"), "Some Show S01E04");
+  assert.equal(cleanName("1923.S02.MULTi.1080p"), "1923 S02");
+  assert.equal(cleanName("Some.Show.S01-S03.MULTi"), "Some Show · saisons 1 à 3");
 });
 
 test("only Kino's downloads are shown, those under way first, with their state", () => {
@@ -166,11 +170,12 @@ test("priority, reannounce, bulk pause/resume, clear-shared and speed-mode only 
   const app = async (service) => async () => ({
     records: service === "radarr" ? [{ id: 9, downloadId: H3, movie: { title: "Still Importing" } }] : [],
   });
-  const route = createDownloadsRoute({ qbit, app, vpn: async () => "connected", freeGb: async () => 250 });
+  const route = createDownloadsRoute({ qbit, app, vpn: async () => "connected", freeGb: async () => 250, fastGb: async () => 90 });
 
   const view = await route({ method: "GET" }, ["downloads"]);
   assert.equal(view.speedMode, "normal");
   assert.equal(view.freeGb, 250);
+  assert.equal(view.fastGb, 90, "the disk the files are written on first");
   assert.equal(view.summary.activeCount, 2);
 
   assert.deepEqual(await route({ method: "POST" }, ["downloads", H1, "top"]), { prioritized: true });
@@ -207,4 +212,13 @@ test("how many at once: a number, or no limit, read back as qBittorrent keeps it
   assert.deepEqual([prefs.max_active_downloads, prefs.max_active_torrents, prefs.queueing_enabled], [-1, -1, true]);
   assert.deepEqual(await route({ method: "GET" }, ["downloads", "limits"]), { downloads: 0, shares: 4, skipStalled: true });
   for (const bad of [null, {}, { downloads: 101, shares: 1, skipStalled: true }, { downloads: -1, shares: 1, skipStalled: true }, { downloads: 1.5, shares: 1, skipStalled: true }, { downloads: 1, shares: 1, skipStalled: "x" }]) assert.throws(() => limitPrefs(bad), { status: 400 });
+});
+
+test("a season pack is named after its season, not after one of its episodes", () => {
+  const ep = (seasonNumber, episodeNumber) => ({ downloadId: H1, series: { title: "Family Guy" }, seasonNumber, episode: { seasonNumber, episodeNumber } });
+  const title = (name, records) => downloadsView([torrent({ name, category: "sonarr" })], { sonarr: records })[0].title;
+  assert.equal(title("Family.Guy.S15.MULTi.1080p", [ep(15, 1), ep(15, 20)]), "Family Guy · saison 15");
+  assert.equal(title("Family.Guy.S15.MULTi.1080p", [ep(15, 20)]), "Family Guy · saison 15", "the last one left to file");
+  assert.equal(title("Family.Guy.S15E20.MULTi.1080p", [ep(15, 20)]), "Family Guy · S15E20");
+  assert.equal(title("Family.Guy.S01-S03.MULTi", [ep(1, 1), ep(3, 2)]), "Family Guy · saisons 1 à 3");
 });
