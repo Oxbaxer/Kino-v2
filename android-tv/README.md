@@ -1,5 +1,7 @@
 # Kino for Android and Android TV / Google TV
 
+🇫🇷 [En français](README.fr.md)
+
 One unified native app (`app/src/main/java/app/kino/tv/`) for **Android TV / Google TV** and **Android phones & tablets**:
 
 - **Same Kino interface, always up to date:** hosts the web interface served by your Kino server inside a WebView locked to your server's origin. Adapts automatically to TV (landscape, D-pad remote, `KinoTV/1.0`) or phone/tablet (portrait/landscape, touch UI, `KinoAndroid/1.0`).
@@ -7,7 +9,7 @@ One unified native app (`app/src/main/java/app/kino/tv/`) for **Android TV / Goo
 - **Corner window and small window (phones and tablets, never on TV):** « Réduire » puts the player in a corner of the app (`CornerWindow.java`, placed by `MainActivity.applyPlayerLayout`) while the WebView underneath is browsed; a tap brings it back full size. Leaving the app while a film plays (`PictureInPicture.java`, Android 8+) keeps the film in a small window over other apps, with a play / pause button (private broadcast). The player's controls hide while it is small; closing the window pauses the film. Never on TV.
 - **Unified Cast (`CastManager.java` + `cast-plus.js`):** supports both **Cast+** (direct original-quality 4K/HDR/MKV playback on Kino TV with remote control) and **classic Google Cast** (Chromecast on the local Wi-Fi network).
 - **Films kept offline (`NativeDownloads.java` + `gestion/downloads-app.js`, phones and tablets):** « Télécharger » hands the film to Android's `DownloadManager` (goes on with the screen off or the app closed, progress in a notification; the session token travels in a header, not in the address). Files live in the app's own folder (`getExternalFilesDir("kino-downloads")/<id>/`, no permission, removed with the app); the page fetches subtitles and the poster and hands them over. Kept films play in ExoPlayer from `file://` (`DefaultDataSource`). The served transcode has no length, so a download cut by the network cannot resume: it fails and « Réessayer » starts it again.
-- **One-click self-update (`UpdateManager.java`):** on startup (or from Réglages › Application Android & TV › « Vérifier la mise à jour »), checks `<server>/tv/version.json`. When a newer APK is published on the server (automatically fetched by `kino-updater` on « Mettre à jour maintenant », or built locally with `build.sh`), prompts « Mettre à jour », downloads it and launches Android's installer directly.
+- **One-click self-update (`UpdateManager.java`):** on startup (or from « Mes préférences », « Application Kino » card), checks `<server>/tv/version.json`. When a newer APK is published on the server (automatically fetched by `kino-updater` on « Mettre à jour maintenant », or built locally with `build.sh`), prompts « Mettre à jour », downloads it and launches Android's installer directly.
 
 ## Build (Docker, signed release APK)
 

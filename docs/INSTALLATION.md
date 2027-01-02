@@ -1,6 +1,8 @@
 # Installer Kino v2 à côté de Kino v1
 
-État : **préparé, pas encore installé** (22 décembre 2026).
+🇬🇧 [In English](INSTALLATION.en.md)
+
+Pour essayer la v2 avec vos films et vos comptes, sans arrêter la v1. Si vous n'avez pas Kino v1, suivez plutôt le [guide complet](../README.md).
 
 ## Ce qui change sur le serveur
 
@@ -19,7 +21,7 @@
 
 ## Installer
 
-1. Dans Kino v1, faites une sauvegarde : Administration › Sauvegardes.
+1. Dans Kino v1, faites une sauvegarde : Administration › Sauvegarde.
 2. Téléchargez Kino v2 si ce n'est pas fait : sur [sa page GitHub](https://github.com/Oxbaxer/Kino-v2), bouton vert **`<> Code`** › **Download ZIP**, puis extrayez-le dans `C:\` et renommez le dossier `Kino-v2`.
 3. Dans l'Explorateur, ouvrez `Kino-v2\docker\serveur`, cliquez dans la barre d'adresse, tapez `powershell` et appuyez sur **Entrée**. Kino v1 doit être en marche. Puis :
 
@@ -41,4 +43,4 @@ Le conteneur disparaît et la v1 n'a pas bougé. Le journal, la liste et les rep
 
 ## Plus tard : à la place de la v1
 
-Une fois la v2 adoptée, la v1 pourra lui céder son adresse habituelle et l'accès depuis Internet. Cette étape touchera à Kino v1 : elle sera préparée et validée à part.
+Une fois la v2 adoptée, arrêtez la v1 (`docker compose down` dans son dossier `docker`, sans l'option `-v` : ses données restent), puis suivez le [guide complet](../README.md). La v2 repart alors d'une installation neuve : vos films restent où ils sont, et vous recréez les comptes.

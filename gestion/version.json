@@ -1,6 +1,13 @@
 {
-  "version": "2027.01.02",
+  "version": "2027.01.02.1",
   "history": [
+    {
+      "version": "2027.01.02.1",
+      "items": [
+        "Téléchargements : « Réduire le débit » fonctionne de nouveau, et te laisse choisir la vitesse de réception et d'envoi, en Mo ou en Ko par seconde.",
+        "Les guides sont complets en français et en anglais, pour les débutants comme pour les habitués de Docker."
+      ]
+    },
     {
       "version": "2027.01.02",
       "items": [

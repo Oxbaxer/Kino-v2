@@ -2,7 +2,7 @@
 
 # Kino v2 — votre cinéma à la maison
 
-🇬🇧 [In English](README.en.md)
+🇬🇧 [In English](README.en.md) · 🔧 [Guide technique](docs/TECHNIQUE.md), pour les habitués de Docker · 📚 [Toutes les documentations](docs/README.md)
 
 **Kino transforme votre ordinateur en « Netflix personnel » pour vos propres films et séries.**
 Vous rangez vos films dans un dossier ; Kino les reconnaît, ajoute les affiches, les résumés, les acteurs, et vous
@@ -524,8 +524,9 @@ envoyé.
 version, la met à la place de l'ancienne et redémarre (il est indisponible quelques minutes). Vos comptes,
 réglages, clés et votre fichier `.env` sont conservés. La page suit chaque étape et se recharge à la fin.
 
-> Pour que Kino puisse se relancer lui-même, le petit service `kino-updater` a accès à Docker. Il ne fait
-> qu'une seule chose, la mise à jour, et seul un administrateur peut la lancer.
+> Pour que Kino puisse se relancer lui-même, le petit service `kino-updater` a accès à Docker. Il ne sert qu'à ce que
+> vous demandez dans l'administration (mises à jour, options, dossiers, changement de disque), et seul un administrateur
+> peut s'en servir.
 
 **Versions** : chaque version de Kino porte un numéro daté (par exemple `2026.12.22.1`). La page montre celle
 installée sur votre serveur et la dernière publiée ; toutes sont listées dans les
@@ -724,9 +725,14 @@ sur l'ordinateur de Kino, ouvrez **`http://localhost:9696`**, puis **Indexers** 
   premier**, avec la langue (VF, VOSTFR…) et la qualité expliquées en français. Choisissez-en une et validez,
   ou refusez avec un petit mot pour la personne.
 - **Téléchargements :** **Administration** › **Téléchargements** montre ce qui se télécharge (progression, vitesse,
-  temps restant), avec **Pause**, **Reprendre** et **Retirer**, et les films terminés encore partagés.
+  temps restant) et les films terminés encore partagés, une ligne chacun. Cochez une ou plusieurs lignes pour **Pause**,
+  **Reprendre** ou **Retirer**, et cliquez sur une ligne pour voir son détail.
   **Retirer** arrête le téléchargement pour de bon et efface ce qui était déjà téléchargé ; rien n'est relancé à
   sa place, et la demande revient « à valider » pour choisir une autre source ou la refuser.
+- **Aller moins vite :** sur la même page, **Réduire le débit** demande les vitesses de réception et d'envoi à ne pas dépasser,
+  en Mo ou en Ko par seconde. Pratique quand quelqu'un regarde un film. Le même bouton revient ensuite à la vitesse normale.
+- **Mal rangé ?** Sur la fiche d'un film ou d'une série, un administrateur peut cliquer sur **Changer de catalogue** : Kino déplace
+  les fichiers au bon endroit.
 - **Ranger dans vos propres dossiers :** ouvrez **Administration** › **Médiathèques** › **Ajouter un dossier de cet ordinateur**,
   puis cliquez sur **Autoriser** sous « Ranger les téléchargements dans tes dossiers ». Au moment de valider une demande, **Ranger dans**
   propose alors vos dossiers, et Kino garde votre choix pour les suivantes. Tant qu'un téléchargement est partagé, il occupe
@@ -955,7 +961,7 @@ son compte.
 | Impossible de garder un film sur l'appareil | Ouvrez Kino avec son adresse `https://…` (pas `http://192.168…`) : les navigateurs ne gardent des films qu'avec elle. Vérifiez aussi que la fonction n'est pas coupée (**Administration** › **Fonctionnalités**) et que la personne a le droit **Télécharger** (**Administration** › **Utilisateurs**). |
 | Un téléchargement s'est arrêté (« interrompu ») | Kino a été fermé ou l'appareil s'est mis en veille. Dans **Ma liste** › **Téléchargés**, relancez-le et gardez Kino ouvert jusqu'à la fin. |
 | `docker compose up -d` s'arrête sur **dependency failed to start: container kino-vpn is unhealthy** | Le VPN met parfois une minute à se connecter, et Docker n'a pas attendu. Patientez une minute, puis relancez `docker compose up -d` : les services restés éteints démarrent. |
-| Rien ne se télécharge (option demandes) | Le VPN ne se connecte sans doute pas. Dans PowerShell : `docker logs kino-vpn`. Si le texte parle de clé (*key*) ou d'authentification, refaites l'étape « b) Obtenir la clé du VPN » avec un **nouveau** jeton. |
+| Rien ne se télécharge (option demandes) | Le VPN ne se connecte sans doute pas. Dans PowerShell : `docker logs kino-vpn`. Si le texte parle de clé (*key*) ou d'authentification, refaites l'étape « b) Obtenir le jeton de votre VPN » avec un **nouveau** jeton, puis entrez-le dans **Administration** › **Options** › **Changer le VPN ou les dossiers**. |
 
 **Toujours bloqué ?** Sur cette page GitHub, cliquez sur l'onglet **Issues** en haut, puis **New issue**
 (il faut un compte GitHub gratuit). Décrivez l'étape où vous êtes, ce que vous avez fait et ce que vous voyez
@@ -980,9 +986,10 @@ n'est ajoutée si elle complique la vie d'un utilisateur non technicien.
 - **Partout** : d'abord le navigateur, puis Android / Google TV, puis d'autres appareils.
 - **Compatible** : les applications Jellyfin existantes fonctionnent avec un serveur Kino.
 
-**Pour les curieux et les développeurs :** [la maquette et le laboratoire de test](docker/README.md) ·
-[ce qui reste à faire](docs/PLAN.md) · [choix de l'interface](docs/DESIGN.md) et [architecture](docs/ARCHITECTURE.md) (en anglais) ·
-[application Android](android-tv/README.md) (en anglais). Pour voir l'interface sans rien installer, ouvrez
-`web/index.html` dans un navigateur : c'est une démonstration avec des films fictifs.
+**Et ensuite ?** [La feuille de route](docs/PLAN.md), dont le grand projet : [relier plusieurs Kino entre eux](docs/FEDERATION.md).
+
+**Pour les curieux et les développeurs :** le [guide technique](docs/TECHNIQUE.md), et [toutes les documentations](docs/README.md).
+Pour voir l'interface sans rien installer, ouvrez `web/index.html` dans un navigateur : c'est une démonstration avec des
+films fictifs.
 
 **Licence :** [GNU GPL v2](LICENSE), comme Jellyfin. Kino n'est pas affilié au projet Jellyfin.

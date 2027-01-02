@@ -144,8 +144,9 @@ services:
       - ../services/keys:/keys:ro
 
   # « Mettre à jour » in Administration › Mise à jour: fetches the new Kino from GitHub and starts it again, in a
-  # short-lived container (kino-update-run). It needs Docker's socket for that, so it only ever starts that one
-  # fixed job, for administrators, and publishes no port (the interface reaches it at /update-api/).
+  # short-lived container (kino-update-run). It also applies Administration › Options, the folders and a change of disk.
+  # It needs Docker's socket for that, so it only ever starts fixed jobs, for administrators, and publishes no port
+  # (the interface reaches it at /update-api/).
   kino-updater:
     image: node:${KINO_UPDATER_NODE_VERSION:-24-alpine}
     container_name: kino-updater

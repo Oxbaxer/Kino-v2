@@ -366,6 +366,6 @@ pages show it through `KinoI18n.heard` (one sentence) or `heardIn` (an answer), 
 `gestion/i18n/en-services.js`; `gestion/tests/services-lang.test.mjs` fails when one is missing. Never compare or store a
 translated text: use its key. The demo's own films, and what comes from the server, are not translated.
 
-## What is not there yet
+## What comes next
 
-The audit against Kino v1 and the order of the work: [PLAN.md](PLAN.md).
+See the [roadmap](PLAN.en.md).
