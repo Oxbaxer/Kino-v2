@@ -948,8 +948,7 @@ son compte.
 Une personne que vous connaissez a aussi un Kino ? Reliez-les. Chacun garde son serveur, ses comptes et ses règles, et choisit
 ce qu'il montre. Un groupe de Kino reliés s'appelle une **fédération**.
 
-> **Pour l'instant**, les Kino se relient et chacun choisit ce qu'il partagera. **Voir et lire les titres des autres viendra dans
-> une prochaine version.**
+> **Pour l'instant**, vous voyez les titres des autres parmi les vôtres. **Les lire viendra dans une prochaine version.**
 
 **Ce qu'il faut :** la clé « Kino » enregistrée dans **Administration** › **Clés et services**. Pour **créer** une fédération, et plus tard
 pour prêter vos films, il faut aussi [l'accès depuis l'extérieur](#accès-depuis-lextérieur-famille-et-amis). Pour **rejoindre**, non.
@@ -969,6 +968,19 @@ pour prêter vos films, il faut aussi [l'accès depuis l'extérieur](#accès-dep
 1. **Créer une fédération** : donnez-lui un nom et cochez ce que vous partagez.
 2. Dans **Inviter**, choisissez **Lien pour un seul Kino**, puis **Copier le lien** et envoyez-le à la personne. Elle entre tout de suite.
    Avec **Lien pour plusieurs**, vous acceptez chaque Kino un par un. Un lien marche 7 jours.
+
+**Voir les titres des autres**
+
+Ils arrivent tout seuls, une à deux minutes après l'entrée dans la fédération. Sous l'affiche, Kino écrit chez qui ils sont : « Chez Camille ».
+
+- **Accueil** : une ligne **Chez les autres** montre les derniers arrivés.
+- **Films** et **Séries** : ils sont mêlés aux vôtres. Pour ne voir que votre collection, choisissez **Chez moi seulement**.
+- **Recherche** : ils viennent après vos titres.
+
+Un film que vous avez déjà n'est pas montré une deuxième fois. Quand un Kino est éteint, ses titres restent visibles, en plus sombre.
+
+Au début, seuls les **administrateurs** voient ces titres. Pour les ouvrir à quelqu'un d'autre : **Administration** › **Fédération** ›
+**Qui voit les titres des autres ?** Les limites d'âge de chaque compte s'appliquent, et un titre dont l'âge est inconnu reste caché aux comptes limités.
 
 **Garder la main**
 
@@ -1006,6 +1018,7 @@ leurs ayants droit. [En savoir plus sur la fédération](docs/FEDERATION.md).
 | Kino ne s'ouvre pas depuis l'extérieur | Testez bien en 4G/5G, Wi-Fi coupé. Vérifiez les deux redirections (80 et 443) dans la box, et que l'adresse IPv4 de l'ordinateur n'a pas changé (`ipconfig`). Abonnés Free : voir l'encadré « adresse IP fixe V4 full-stack ». Dans PowerShell, `docker logs kino-caddy` et `docker logs kino-duckdns` donnent des indices (`KO` côté DuckDNS = jeton ou nom mal recopié). |
 | Le navigateur parle d'un certificat ou d'une connexion « non sécurisée » | Attendez quelques minutes après le démarrage. Si ça dure, c'est que la box n'envoie pas encore les ports 80 et 443 à l'ordinateur de Kino. |
 | Fédération : « Ce Kino ne répond pas » | L'autre Kino est éteint, ou son accès depuis l'extérieur ne marche pas. Demandez à cette personne d'ouvrir sa propre adresse `https://…` en 4G/5G. Vérifiez aussi que le lien a été copié en entier. |
+| Fédération : les titres d'un Kino n'apparaissent pas | Attendez deux minutes, puis **Administration** › **Fédération** › ouvrez la fédération › **Vérifier**. À côté de son nom, Kino écrit combien de titres il prête. S'il n'y a rien, demandez à cette personne si elle a coché une médiathèque. Si seul un compte ne les voit pas, ouvrez-les-lui dans **Qui voit les titres des autres ?** |
 | Impossible de garder un film sur l'appareil | Ouvrez Kino avec son adresse `https://…` (pas `http://192.168…`) : les navigateurs ne gardent des films qu'avec elle. Vérifiez aussi que la fonction n'est pas coupée (**Administration** › **Fonctionnalités**) et que la personne a le droit **Télécharger** (**Administration** › **Utilisateurs**). |
 | Un téléchargement s'est arrêté (« interrompu ») | Kino a été fermé ou l'appareil s'est mis en veille. Dans **Ma liste** › **Téléchargés**, relancez-le et gardez Kino ouvert jusqu'à la fin. |
 | `docker compose up -d` s'arrête sur **dependency failed to start: container kino-vpn is unhealthy** | Le VPN met parfois une minute à se connecter, et Docker n'a pas attendu. Patientez une minute, puis relancez `docker compose up -d` : les services restés éteints démarrent. |

@@ -20,7 +20,7 @@ What changes in each version is in the [published versions](https://github.com/O
 ## Under way
 
 - **Trials on real devices**: various TVs, remotes, phones and Chromecasts, Safari and Firefox.
-- **Federation**, to link several Kinos: [the project and its plan](FEDERATION.en.md). Kinos can link up; seeing and playing other people's titles comes next.
+- **Federation**, to link several Kinos: [the project and its plan](FEDERATION.en.md). Kinos can link up and see each other's titles; playing them comes next.
 
 ## Next
 

@@ -2,8 +2,8 @@
 
 🇫🇷 [En français](FEDERATION.md)
 
-**As of 2 January 2027:** Kinos can **link up** (stage 1): Administration › Federation. Everyone chooses what they share, and can stop, block or leave. Seeing and playing other people's titles is **not possible yet**:
-those are stages 2 and 3. Step by step: [the guide](../README.en.md#link-your-kino-to-others-federation). The language, for developers: [how Kinos talk to each other](FEDERATION-PROTOCOL.en.md).
+**As of 2 January 2027:** Kinos can **link up** (stage 1) and **see each other's titles** (stage 2). Everyone chooses what they share, and can stop, block or leave. Playing them is **not possible yet**:
+that is stage 3. Step by step: [the guide](../README.en.md#link-your-kino-to-others-federation). The language, for developers: [how Kinos talk to each other](FEDERATION-PROTOCOL.en.md).
 
 ## The idea
 
@@ -35,7 +35,8 @@ accept and exclude. Anyone can also block a Kino, or leave the federation, witho
 the title is in a library shared with their federation. Everything else is refused. The trial showed that this door is essential: see below.
 
 **A catalogue kept at home.** Each Kino receives the list of shared titles and keeps it in a small local database. After that it only asks for what changed. Pages read
-that database: the home page stays fast, even if members are slow or off.
+that database: the home page stays fast, even if members are slow or off. What travels: title, summary, genres, year, age rating, director, actors, quality, languages, list of episodes. Never
+where the files are, nor who watches what. Posters come when a page shows them, and are then kept (300 MB at most).
 
 **The video.** It leaves the Kino that has the file, goes through yours, then reaches your screen. Keys stay out of the browser, and the phone, the TV and the Chromecast
 need to know nothing about the federation. Away from home, this detour also uses your own connection: direct playback, with a ticket valid for a few minutes, will come later.
@@ -108,7 +109,16 @@ What we take from it:
 
 Since version 2027.01.02.2, Kino already makes this check for its own users ([security](TECHNICAL.md#7-security)).
 
-Not tried yet: a real connection between two homes, a phone, a TV, a graphics card, and a hundred real Kinos (the measure covers their catalogue only).
+**Stage 2, measured** with Kino's real catalogue ([catalogue.mjs](../docker/federation/catalogue.mjs), on a PC): 100 Kinos, 200,000 copies, 22,700 different films offered.
+
+| Question | Measure |
+|---|---|
+| Preparing the home page? | 38 ms the first time, 9 ms after that. |
+| Opening Films, or changing the order? | 30 to 50 ms. |
+| Searching? | 180 to 240 ms the first time. |
+| Disk space, memory? | 330 MB and 180 MB. With three Kinos, the service fits in 25 MB of memory. |
+
+Not tried yet: a real connection between two homes, a phone, a TV, a graphics card, a NAS, and a hundred real Kinos (the measure covers their catalogue only; three real Kinos were linked).
 
 ## The real difficulties
 
@@ -125,13 +135,14 @@ Not tried yet: a real connection between two homes, a phone, a TV, a graphics ca
 |---|---|---|---|
 | **0. The trial** | Two Kinos, a door, a relay, measures | We know whether the idea holds | **Done** |
 | **1. Link** | Each Kino's signature, a link to join, the list of members, an Administration › Federation page, the door, cutting and blocking. Public description of the language | An unshared title is refused, cutting works at once, security review done | **Done** |
-| **2. See** | Local database, partial updates, “At Sam's”, “Only mine” filter, age limits | 100 simulated Kinos, without slowing the home page | |
+| **2. See** | Local database, partial updates, “At Sam's”, “Only mine” filter, age limits | 100 simulated Kinos, without slowing the home page | **Done** |
 | **3. Watch** | Playback through nginx, resume and watched marks kept at home, limits on films and speed, web, Android and TV | A film started on the phone resumes on the TV | |
 | **4. Merge** | One entry per film, series episode by episode, choice of source, different season layouts | The table above works | |
 | **5. No router to configure** | Link opened by the Kino that cannot be reached | A non-technical person joins with a link and sets nothing else | |
 | **6. At scale** | Several stewards, log, direct playback, resuming on another source, “Already available” in Wishes | 100 Kinos in a federation, a member excluded in one click | |
 
-## Still to decide
+## What was chosen
 
-1. **Are other people's titles mixed with yours?** Proposed: yes, with a discreet mark and a filter.
-2. **Who sees the federation in your home?** Proposed: the administrator opens it account by account.
+1. **Other people's titles are mixed with yours**, with a mention under the poster and a filter, “Only mine”, which Kino remembers for each person.
+2. **Administrators see the federation; they open it to the others account by account.** An account that follows blocked or allowed words (Jellyfin's “tags”) does not see it: other Kinos do not have the
+   same words, so nothing could be promised.

@@ -948,8 +948,7 @@ their account.
 Does someone you know have a Kino too? Link them. Everyone keeps their own server, accounts and rules, and chooses
 what to show. A group of linked Kinos is called a **federation**.
 
-> **For now**, Kinos link up and everyone chooses what they will share. **Seeing and playing other people's titles will come in
-> a later version.**
+> **For now**, you see other people's titles among yours. **Playing them will come in a later version.**
 
 **What you need:** the “Kino” key saved in **Administration** › **Keys and services**. To **create** a federation, and later
 to lend your films, you also need [access from outside](#access-from-outside-family-and-friends). To **join**, you don't.
@@ -969,6 +968,19 @@ to lend your films, you also need [access from outside](#access-from-outside-fam
 1. **Create a federation**: give it a name and tick what you share.
 2. Under **Invite**, choose **Link for one Kino**, then **Copy the link** and send it to the person. They join right away.
    With **Link for several**, you accept each Kino one by one. A link works for 7 days.
+
+**Seeing other people's titles**
+
+They arrive by themselves, a minute or two after joining the federation. Under the poster, Kino writes whose they are: “At Camille”.
+
+- **Home**: a **From other Kinos** row shows the latest arrivals.
+- **Films** and **Series**: they are mixed with yours. To see only your collection, choose **Only mine**.
+- **Search**: they come after your own titles.
+
+A film you already have is not shown a second time. When a Kino is off, its titles stay visible, but darker.
+
+At first, only **administrators** see these titles. To open them to someone else: **Administration** › **Federation** ›
+**Who sees other people's titles?** Each account's age limits apply, and a title with no known age rating stays hidden from limited accounts.
 
 **Staying in control**
 
@@ -1006,6 +1018,7 @@ their rights holders. [More about federation](docs/FEDERATION.en.md).
 | Kino does not open from outside | Do test in 4G/5G, with Wi-Fi off. Check the two forwardings (80 and 443) in the box, and that the computer's IPv4 address has not changed (`ipconfig`). Shared address: see the “CGNAT” box. In PowerShell, `docker logs kino-caddy` and `docker logs kino-duckdns` give clues (`KO` on the DuckDNS side = token or name badly copied). |
 | The browser talks about a certificate or an “insecure” connection | Wait a few minutes after starting. If it lasts, the box is not yet sending ports 80 and 443 to Kino's computer. |
 | Federation: “This Kino isn't responding” | The other Kino is off, or its access from outside does not work. Ask that person to open their own `https://…` address in 4G/5G. Check too that the whole link was copied. |
+| Federation: a Kino's titles do not appear | Wait two minutes, then **Administration** › **Federation** › open the federation › **Check**. Next to its name, Kino writes how many titles it lends. If there is nothing, ask that person whether they ticked a library. If only one account does not see them, open them to it in **Who sees other people's titles?** |
 | A film cannot be kept on the device | Open Kino with its `https://…` address (not `http://192.168…`): browsers keep films only with it. Check too that the feature is not turned off (**Administration** › **Features**) and that the person has the **Download** right (**Administration** › **Users**). |
 | A download stopped (“interrupted”) | Kino was closed or the device went to sleep. In **My list** › **Downloaded**, start it again and keep Kino open until the end. |
 | `docker compose up -d` stops on **dependency failed to start: container kino-vpn is unhealthy** | The VPN sometimes takes a minute to connect, and Docker did not wait. Wait a minute, then run `docker compose up -d` again: the services that stayed off start. |

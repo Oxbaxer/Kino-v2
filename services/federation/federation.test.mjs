@@ -16,7 +16,7 @@ function world() {
   function add(name, { reachable = true } = {}) {
     const address = reachable ? `https://${name}.example.org` : "";
     const held = { [FILMS]: [FILM], [SECRET]: [HIDDEN] };
-    const shared = { libraries: async () => [{ id: FILMS, name: "Films" }], holds: async (t, libs) => libs.some((l) => held[l]?.includes(t)) };
+    const shared = { people: async () => [], picture: async () => Buffer.from("x"), libraries: async () => [{ id: FILMS, name: "Films" }], holds: async (t, libs) => libs.some((l) => held[l]?.includes(t)) };
     const box = { state: newState(), off: false, address, shared };
     const send = async (who, to, kind, data) => {
       const there = kinos.get(to.address);

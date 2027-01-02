@@ -19,3 +19,7 @@ test('a member is only called reachable when it answered lately', () => {
   assert.deepEqual([m({ me: true }), m({ blocked: true, seen: 9_999_999 }), m({ host: '' }), m({ silent: true, seen: 1 }), m({ seen: 9_999_999 }), m({ seen: 1 }), m()],
     ['Ton Kino', 'Bloqué', 'Peut regarder, pas prêter', 'Ne répond pas', 'Joignable', 'Pas encore vérifié', 'Pas encore vérifié']);
 });
+
+test('what a member lends is counted in words', () => {
+  assert.deepEqual([F.received({ titles: 1 }), F.received({ titles: 40 }), F.received({ titles: 0 }), F.received({ me: true, titles: 3 })], ['1 titre prêté', '40 titres prêtés', '', '']);
+});

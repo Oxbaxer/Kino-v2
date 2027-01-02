@@ -41,6 +41,7 @@
         return {tab:null,...window.KinoAccount.profile()};
     }
     if (page === 'titre') return { tab: null, titleId: id, ...V.detail(id) };
+    if (page === 'ailleurs' && window.KinoOthers.on) return { tab: null, ...window.KinoOthers.page(id, sub || '') };
     if (page === 'liens') return { tab: 'films', ...window.KinoLinks.page(id, safeDecode(sub || '')) };
     if (page === 'explorer') return { tab: 'films', ...window.KinoExplore.page(id, safeDecode(sub || '')) };
     if (page === 'films') return { tab: 'films', ...V.grid('film') };
@@ -277,6 +278,7 @@
     window.KinoLive.load({identityOnly:target!=='app'}).then(()=>{
       if(requested!==location.hash)return location.reload();
       if(target!=='app')return account.show(view,target);
+      window.KinoOthers.start();
       render();
     }).catch(err=>{
       if((err.kind==='network'||(err.kind==='server'&&/50[234]/.test(err.message)))&&target==='app'&&window.KinoCopies.restore()){render();return;}

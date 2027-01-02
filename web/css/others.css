@@ -1,0 +1,23 @@
+/* Titles of the other Kinos: a word under the poster says where they are; dimmed when that Kino is off. */
+.card-place { margin: 2px 2px 0; font-size: 12px; font-weight: 600; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card--other.is-away .card-art img { filter: saturate(.35) brightness(.7); }
+.library-others-note { padding: 0 var(--pad); color: var(--ink-2); }
+.library-end { height: 1px; }
+.search-others { padding: 12px 10px 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.other-cast { max-width: 58ch; margin: 16px 0 0; color: var(--ink-2); }
+.other-places { display: grid; gap: 10px; max-width: 640px; margin: 22px 0 0; padding: 0; list-style: none; }
+.other-place { display: grid; gap: 2px; padding: 12px 16px; border-radius: 16px; background: rgb(255 255 255 / .08); }
+.other-place span { color: var(--ink-2); font-size: 14px; }
+.other-place.is-away { opacity: .7; }
+.other-soon { max-width: 58ch; margin: 18px 0 0; color: var(--ink-2); }
+.other-seasons { display: grid; gap: 12px; padding: 32px var(--pad) 0; }
+.other-season { border-radius: 20px; padding: 4px 18px; }
+.other-season summary { padding: 14px 0; font-weight: 600; cursor: pointer; border-radius: 12px; }
+.other-season summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.other-season summary small { margin-left: 8px; font-weight: 400; color: var(--ink-3); }
+.other-season ol { margin: 0 0 14px; padding: 0; list-style: none; }
+.other-season li { display: grid; grid-template-columns: 2.4em 1fr auto; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.other-season li b { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+.other-season li span, .other-season li small { color: var(--ink-3); }
+html[data-text="large"] .card-place { font-size: 15px; }
+html[data-screen="tv"] .card-place { font-size: 15px; }

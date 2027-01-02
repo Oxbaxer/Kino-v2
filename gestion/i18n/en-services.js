@@ -251,6 +251,8 @@ KinoI18n.add({
   'Il y a déjà 20 liens en cours : annules-en un d’abord.': 'There are already 20 links open: cancel one first.',
   'Ce Kino n’est plus dans la fédération.': 'This Kino is no longer in the federation.', 'Ce Kino n’attend plus de réponse.': 'This Kino is no longer waiting for an answer.',
   'La liste des Kino bloqués est pleine.': 'The list of blocked Kinos is full.',
+  'L’administrateur n’a pas ouvert les titres des autres Kino à ce compte.': 'The administrator hasn’t opened other Kinos’ titles to this account.',
+  'Ce titre n’est plus partagé.': 'This title is no longer shared.',
   // A folder going to another disk
   'Il y a déjà des fichiers à cet endroit : vide ce dossier, ou choisis-en un autre.': 'There are already files there: empty this folder, or choose another one.',
   'Ce dossier n’est plus relié à Kino.': 'This folder is no longer linked to Kino.',

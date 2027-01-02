@@ -12,12 +12,12 @@
     return index < 0 ? null : { index, y: Math.max(0, mark.y + top - mark.top) };
   }
   function canReturn(route, origin, overlay) {
-    return !overlay && /^#\/(?:titre\/|explorer(?:\/|$))/.test(route) && route === origin;
+    return !overlay && /^#\/(?:titre\/|ailleurs\/|explorer(?:\/|$))/.test(route) && route === origin;
   }
   if (typeof window === 'undefined') { module.exports = {remember, recall, canReturn}; return; }
 
   const root = document.getElementById('view');
-  const selector = 'a[href^="#/titre/"], a[href^="#/explorer"]';
+  const selector = 'a[href^="#/titre/"], a[href^="#/ailleurs/"], a[href^="#/explorer"]';
   const links = () => [...root.querySelectorAll(selector)];
   const route = () => location.hash || '#/';
   const profile = () => window.KinoProfiles.current().id;

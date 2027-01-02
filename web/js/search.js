@@ -21,7 +21,9 @@
       : `<li class="search-empty">${tr('Rien pour « {value} ».',{value:esc(input.value)})}</li>`;
     // A real server: the same words in the catalogue of what can be asked for.
     const q = input.value.trim();
+    list.dataset.q = q;
     if (q && window.KinoLive?.access.ask) list.insertAdjacentHTML('beforeend', `<li class="search-more"><a href="#/souhaits/recherche/${encodeURIComponent(q)}" data-focus>${tr('Chercher « {q} » hors de ta bibliothèque',{q:esc(q)})}</a></li>`);
+    window.KinoOthers.search(q, list);
   }
 
   function open() {

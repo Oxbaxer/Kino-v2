@@ -64,6 +64,7 @@
       { id: 'programme', title: tr('Rétrospectives et cycles'), html: '<section class="programme" aria-label="'+tr('Rétrospectives et cycles')+'"></section>' },
       window.KinoRights.feature('tonight') && { id: 'tonight', title: tr('Pas d’idée pour ce soir ?'), html: window.KinoTonight.banner() },
       cycles && { id: 'cycles', title: tr('Doubles séances'), html: cycles },
+      window.KinoOthers?.row(),
       ...others.map((r) => ({ id: 'row-' + r.id, title: r.title, html: V.shelf(r) })),
     ].filter(Boolean);
     return { featured, selection, dialog, list };
@@ -92,6 +93,7 @@
   function mount(view, setAmbient, signal, featured, selection) {
     window.KinoSharing?.home(view,signal);
     window.KinoPicks.mount(view,signal);
+    window.KinoOthers?.home(view, signal);
     if (view.querySelector('.programme')) window.KinoProgramme.mount(view, window.KinoData.titles.filter(window.KinoRights.allowed));
     const hero = view.querySelector('.hero');
     const copy = hero.querySelector('[data-hero]');

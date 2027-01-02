@@ -100,7 +100,7 @@
     if(move.state==='failed'){live.say(tr('« {title} » n’a pas changé de catalogue : {reason}',{title:move.title,reason:move.error}));return;}
     await live.load().catch(()=>{});
     if(move.itemId&&location.hash==='#/titre/'+id)location.replace('#/titre/'+move.itemId);
-    else if(!(scrollY>0)&&!document.querySelector('dialog[open],.player'))dispatchEvent(new Event('kino:refreshed'));
+    else if(!(scrollY>0)&&!document.querySelector('dialog[open],#player:not([hidden])'))dispatchEvent(new Event('kino:refreshed'));
     const named={title:move.title,name:move.library};
     live.say(!move.itemId?tr('« {title} » est dans « {name} ». Sa fiche apparaîtra après la prochaine analyse.',named)
       :move.partly?tr('« {title} » est dans « {name} », mais tout n’a pas pu suivre : vérifie tes listes.',named)

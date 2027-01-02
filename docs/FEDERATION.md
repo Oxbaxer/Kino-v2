@@ -2,8 +2,8 @@
 
 🇬🇧 [In English](FEDERATION.en.md)
 
-**État au 2 janvier 2027 :** les Kino peuvent **se relier** (lot 1) : Administration › Fédération. Chacun choisit ce qu'il partage, peut couper, bloquer ou partir. Voir et lire les titres des autres n'est **pas encore possible** :
-ce sont les lots 2 et 3. Pas à pas : [le guide](../README.md#relier-votre-kino-à-dautres-la-fédération). Le langage, pour les développeurs : [comment les Kino se parlent](FEDERATION-PROTOCOL.md).
+**État au 2 janvier 2027 :** les Kino peuvent **se relier** (lot 1) et **voir les titres des autres** (lot 2). Chacun choisit ce qu'il partage, peut couper, bloquer ou partir. Les lire n'est **pas encore possible** :
+c'est le lot 3. Pas à pas : [le guide](../README.md#relier-votre-kino-à-dautres-la-fédération). Le langage, pour les développeurs : [comment les Kino se parlent](FEDERATION-PROTOCOL.md).
 
 ## L'idée
 
@@ -35,7 +35,8 @@ acceptent et excluent. Chacun peut aussi bloquer un Kino, ou quitter la fédéra
 le titre est dans une médiathèque partagée avec leur fédération. Tout le reste est refusé. L'essai a montré que cette porte est indispensable : voir plus bas.
 
 **Un catalogue rangé chez soi.** Chaque Kino reçoit la liste des titres partagés et la garde dans une petite base de données locale. Il ne redemande ensuite que ce qui a changé. Les pages lisent
-cette base : l'accueil reste rapide, même si des membres sont lents ou éteints.
+cette base : l'accueil reste rapide, même si des membres sont lents ou éteints. Ce qui voyage : titre, résumé, genres, année, âge, réalisateur, acteurs, qualité, langues, liste des épisodes. Jamais
+l'emplacement des fichiers, ni qui regarde quoi. Les affiches viennent quand une page les montre, et sont gardées ensuite (300 Mo au plus).
 
 **La vidéo.** Elle part du Kino qui a le fichier, passe par le tien, puis arrive sur ton écran. Les clés restent ainsi hors du navigateur, et le téléphone, la télé et le Chromecast
 n'ont rien à savoir de la fédération. Hors de chez toi, ce détour utilise aussi ta connexion : une lecture directe, avec un billet valable quelques minutes, viendra ensuite.
@@ -108,7 +109,16 @@ Ce que l'on en retient :
 
 Depuis la version 2027.01.02.2, Kino fait déjà cette vérification pour ses propres utilisateurs ([sécurité](TECHNIQUE.md#7-sécurité)).
 
-Pas encore essayé : une vraie connexion entre deux maisons, un téléphone, une télé, une carte graphique, et cent vrais Kino (la mesure porte sur leur catalogue seul).
+**Le lot 2, mesuré** avec le vrai catalogue de Kino ([catalogue.mjs](../docker/federation/catalogue.mjs), sur un PC) : 100 Kino, 200 000 exemplaires, 22 700 films différents proposés.
+
+| Question | Mesure |
+|---|---|
+| Préparer l'accueil ? | 38 ms la première fois, 9 ms ensuite. |
+| Ouvrir Films, ou changer de tri ? | 30 à 50 ms. |
+| Chercher ? | 180 à 240 ms la première fois. |
+| Place sur le disque, mémoire ? | 330 Mo et 180 Mo. Avec trois Kino, le service tient dans 25 Mo de mémoire. |
+
+Pas encore essayé : une vraie connexion entre deux maisons, un téléphone, une télé, une carte graphique, un NAS, et cent vrais Kino (la mesure porte sur leur catalogue seul ; trois vrais Kino ont été reliés).
 
 ## Les vraies difficultés
 
@@ -125,13 +135,14 @@ Pas encore essayé : une vraie connexion entre deux maisons, un téléphone, une
 |---|---|---|---|
 | **0. L'essai** | Deux Kino, une porte, un relais, des mesures | On sait si l'idée tient | **Fait** |
 | **1. Se relier** | Signature de chaque Kino, lien pour rejoindre, liste des membres, page Administration › Fédération, porte d'entrée, couper et bloquer. Description publique du langage | Un titre non partagé est refusé, couper agit aussitôt, relecture de sécurité faite | **Fait** |
-| **2. Voir** | Base locale, mises à jour partielles, « Chez Sam », filtre « Chez moi seulement », limites d'âge | 100 Kino simulés, sans ralentir l'accueil | |
+| **2. Voir** | Base locale, mises à jour partielles, « Chez Sam », filtre « Chez moi seulement », limites d'âge | 100 Kino simulés, sans ralentir l'accueil | **Fait** |
 | **3. Regarder** | Lecture par nginx, reprise et « vus » chez soi, limites de lectures et de débit, web, Android et télé | Un film commencé sur le téléphone se reprend sur la télé | |
 | **4. Réunir** | Un seul exemplaire par film, séries épisode par épisode, choix de la source, découpages différents | Le tableau ci-dessus marche | |
 | **5. Sans régler sa box** | Liaison ouverte par le Kino non joignable | Une personne non technicienne rejoint avec un lien, sans autre réglage | |
 | **6. En grand** | Plusieurs responsables, journal, lecture directe, reprise sur une autre source, « Déjà disponible » dans Souhaits | 100 Kino dans une fédération, un membre exclu en un clic | |
 
-## Ce qui reste à décider
+## Ce qui a été choisi
 
-1. **Les titres des autres sont-ils mêlés aux tiens ?** Proposé : oui, avec une mention discrète et un filtre.
-2. **Qui voit la fédération chez toi ?** Proposé : l'administrateur l'ouvre compte par compte.
+1. **Les titres des autres sont mêlés aux tiens**, avec une mention sous l'affiche et un filtre, « Chez moi seulement », que Kino retient pour chaque personne.
+2. **Les administrateurs voient la fédération ; ils l'ouvrent aux autres compte par compte.** Un compte qui suit des mots interdits ou permis (les « étiquettes » de Jellyfin) ne la voit pas : les autres Kino n'ont pas les
+   mêmes mots, et rien ne pourrait être promis.

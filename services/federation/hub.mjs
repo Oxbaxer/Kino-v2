@@ -8,21 +8,23 @@ import {
 import { PROTOCOL, answerTo, createOnce, readMessage } from "./wire.mjs";
 
 const LIB = /^[0-9a-f]{32}$/;
-const PER_MINUTE = 120;    // for each Kino we know
+const PER_MINUTE = 240;    // for each Kino we know
 const STRANGERS = 300;     // for all the others together: their keys cost nothing to make
 const AT_ONCE = 8;
 const ASK_OTHERS = 3;
+const PICTURES = 6;          // in one message
+const PICTURES_MAX = 340_000;
 const SILENT = "Ce Kino ne répond pas. Vérifie le lien, et que l’autre Kino est allumé et joignable, puis réessaie.";
 const DEAD_LINK = "Ce lien ne marche plus : il a expiré, ou il a déjà servi. Demande-en un nouveau.";
 
-export const newState = () => ({ identity: newIdentity(), name: "", card: null, groups: [], blocked: [] });
+export const newState = () => ({ identity: newIdentity(), name: "", card: null, groups: [], blocked: [], people: [] });
 
 async function inTurn(list, work) {
   const todo = [...list];
   await Promise.all(Array.from({ length: Math.min(AT_ONCE, todo.length) }, async () => { while (todo.length) await work(todo.shift()); }));
 }
 
-export function createHub({ state: first, save, send, shared, address = "", local = false, now = Date.now }) {
+export function createHub({ state: first, save, send, shared, catalog = null, onFresh = () => {}, address = "", local = false, now = Date.now }) {
   let state = first;
   const me = () => state.identity;
   const once = createOnce();
@@ -127,6 +129,21 @@ export function createHub({ state: first, save, send, shared, address = "", loca
     if (next !== group) await setGroup(next);
   }
 
+  // ---------- The titles ----------
+
+  /** Who may lend us something: { kino, fed, name, silent }, once for each federation we share. */
+  const links = () => state.groups.filter((g) => g.state === "in").flatMap((g) => others(g).map((m) => ({ kino: m.id, fed: g.id, name: m.name, silent: failed.has(m.id) })));
+
+  /** A question to one of them, at its address of today. */
+  async function askMember({ kino, fed }, kind, data) {
+    const to = groupOf(fed) && others(groupOf(fed)).find((m) => m.id === kino);
+    return to ? tell(to, kind, { fed, ...data }) : null;
+  }
+
+  /** Says to the members that there is something new here: they come and ask when it suits them. */
+  const freshFor = (group) => inTurn(others(group), (m) => tell(m, "fresh", { fed: group.id }));
+  const tellFresh = () => inTurn(state.groups.filter(lends), freshFor);
+
   // ---------- The door: what another Kino may ask. Everything else is refused ----------
 
   function tooMany(from, known) {
@@ -174,6 +191,28 @@ export function createHub({ state: first, save, send, shared, address = "", loca
     return group.state === "closed" && members(group).some((c) => c.id === from) ? [200, { state: "closed", roster: group.roster }] : [410, null];
   }
 
+  /** What this group may take from us: nothing when the sharing is cut, empty, or when we are out. */
+  const lends = (group) => group.state === "in" && !group.paused && group.libraries.length > 0;
+  /** Looked up again after waiting for the server: the sharing may have been cut meanwhile. */
+  function stillLends(group, from) {
+    const current = groupOf(group.id);
+    return Boolean(current) && lends(current) && isMember(current, from, local) && !isBlocked(from) && current.libraries.join() === group.libraries.join();
+  }
+
+  async function pictureDoor(from, group, data) {
+    const titles = Array.isArray(data.titles) ? [...new Set(data.titles)].slice(0, PICTURES).filter((t) => typeof t === "string") : [];
+    const found = await Promise.all(titles.map(async (t) => (await shared.holds(t, group.libraries) ? [t, await shared.picture(t, String(data.what))] : [t, null])));
+    if (!stillLends(group, from)) return REFUSED;
+    const pictures = {};
+    let size = 0;
+    for (const [t, bytes] of found) {
+      if (!bytes || size + bytes.length > PICTURES_MAX) continue;
+      size += bytes.length;
+      pictures[t] = bytes.toString("base64");
+    }
+    return [200, { pictures }];
+  }
+
   async function door(m) {
     const data = m.data && typeof m.data === "object" ? m.data : {};
     if (isBlocked(m.from) || !isFed(data.fed)) return REFUSED;
@@ -193,13 +232,11 @@ export function createHub({ state: first, save, send, shared, address = "", loca
       return [200, null];
     }
     if (m.kind === "leave" && mine(group)) { spread(await relist(group, without(group.cards, m.from))); return [200, null]; }
-    if (m.kind === "title") {
-      if (group.paused || !group.libraries.length) return REFUSED;
-      const held = await shared.holds(String(data.title), group.libraries);
-      // Looked up again: the sharing may have been cut while the server was answering.
-      const still = groupOf(data.fed);
-      return held && still && !still.paused && isMember(still, m.from, local) && !isBlocked(m.from) && still.libraries.join() === group.libraries.join() ? [200, { shared: true }] : REFUSED;
-    }
+    if (m.kind === "fresh") { if (group.state === "in") onFresh(m.from, group.id); return [200, null]; }
+    if (!lends(group)) return REFUSED;
+    if (m.kind === "catalog" && catalog) return !catalog.ready() ? [503, null] : [200, catalog.page(group.libraries, data.token, data.since)];
+    if (m.kind === "picture") return pictureDoor(m.from, group, data);
+    if (m.kind === "title") return await shared.holds(String(data.title), group.libraries) && stillLends(group, m.from) ? [200, { shared: true }] : REFUSED;
     return REFUSED;
   }
 
@@ -222,21 +259,30 @@ export function createHub({ state: first, save, send, shared, address = "", loca
   // ---------- What the administrator does ----------
 
   async function view() {
-    const libraries = await shared.libraries();
+    const [libraries, people] = await Promise.all([shared.libraries(), shared.people()]);
+    const lent = new Map((catalog?.counts() || []).map((c) => [`${c.kino} ${c.fed}`, c.titles]));
     const person = (c) => ({ id: c.id, name: c.name, host: c.address.replace(/^https?:\/\//, ""), short: shortOf(c.id) });
     return {
       name: state.name, address, short: shortOf(me().id), libraries,
+      people: people && people.map((p) => ({ ...p, on: p.admin || opened(p.id) })),
       blocked: state.blocked.map((b) => ({ ...b, short: shortOf(b.id) })),
       groups: state.groups.map((g) => ({
         id: g.id, name: g.name, state: g.state, mine: mine(g), paused: g.paused, libraries: g.libraries,
         members: members(g).map((m) => ({
           ...person(m), me: m.id === me().id, steward: m.id === g.steward, blocked: isBlocked(m.id),
-          seen: answered.get(m.id) || null, silent: failed.has(m.id),
+          seen: answered.get(m.id) || null, silent: failed.has(m.id), titles: lent.get(`${m.id} ${g.id}`) || 0,
         })),
         waiting: mine(g) ? g.waiting.map((w) => readCard(w, local)).filter(Boolean).map(person) : [],
         invites: mine(g) ? g.invites.filter((i) => i.until > now()).map((i) => ({ id: i.id, one: i.one, until: i.until, uses: i.uses, link: address ? linkOf(address, g, i) : "" })) : [],
       })),
     };
+  }
+
+  const opened = (user) => (state.people || []).includes(user);
+  /** The accounts that see the titles of the others. Administrators always do. */
+  async function openTo(list) {
+    if (!Array.isArray(list) || list.length > 1_000 || list.some((u) => typeof u !== "string" || !LIB.test(u))) throw new HttpError(400, "Demande illisible.");
+    await change({ people: [...new Set(list)] });
   }
 
   async function rename(value) {
@@ -296,7 +342,9 @@ export function createHub({ state: first, save, send, shared, address = "", loca
 
   async function settle(id, { libraries, paused }) {
     const group = need(id);
-    await setGroup({ ...group, ...(libraries === undefined ? {} : { libraries: libs(libraries) }), ...(typeof paused === "boolean" ? { paused } : {}) });
+    const next = { ...group, ...(libraries === undefined ? {} : { libraries: libs(libraries) }), ...(typeof paused === "boolean" ? { paused } : {}) };
+    await setGroup(next);
+    if (next.state === "in" && (next.paused !== group.paused || next.libraries.join() !== group.libraries.join())) freshFor(next);
   }
 
   /** Leaves at once, whatever the others answer. The steward's departure closes the federation for everyone. */
@@ -359,7 +407,7 @@ export function createHub({ state: first, save, send, shared, address = "", loca
   const waitsFor = () => state.groups.some((g) => g.state === "waiting");
 
   return {
-    receive, view, rename, create, look, join, settle, leave, invite, cancelInvite, decide, block, check, waitsFor,
+    receive, view, rename, create, look, join, settle, leave, invite, cancelInvite, decide, block, check, waitsFor, links, ask: askMember, tellFresh, openTo, opened,
     start: async () => { if (state.name) await publishCard(); },
     refreshAll: () => inTurn(state.groups.map((g) => g.id), refresh),
   };

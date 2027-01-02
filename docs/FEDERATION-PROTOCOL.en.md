@@ -50,8 +50,11 @@ of no use to anyone else. A link works for 7 days, for one Kino which joins righ
 | `leave` | A member, to the steward | `fed` | nothing |
 | `hello` | A member | `fed` | `protocol` |
 | `title` | A member | `fed`, `title` (internal number) | `shared` when that title is shared with that federation |
+| `catalog` | A member | `fed`, `token`, `since` | What changed: see [the catalogue](#6-the-catalogue) |
+| `picture` | A member | `fed`, `what` (`poster` or `back`), `titles` (6 at most) | `pictures`: number → picture in base64. One that is missing, too heavy or not shared is simply left out |
+| `fresh` | A member | `fed` | nothing. “There is something new here, come and ask when it suits you” |
 
-`status` is 200, 400 (unreadable), 403 (refused), 409 (federation full), 410 (link over, or no longer a member) or 426 (unknown version). **403 never says why**: unknown, blocked, stopped, title not shared or title missing
+`status` is 200, 400 (unreadable), 403 (refused), 409 (federation full), 410 (link over, or no longer a member), 426 (unknown version) or 503 (not ready yet, ask again). **403 never says why**: unknown, blocked, stopped, title not shared or title missing
 give the same answer. A message that is not whole, signed and for us gets an HTTP 400 error with no signed answer; too many messages, 429; a `nonce` already seen, 409.
 
 ## 5. The list of members
@@ -62,21 +65,42 @@ give the same answer. A message that is not whole, signed and for us gets an HTT
 - No longer being in it means being out. Only a new link brings a Kino back.
 - `closed` closes the federation for everyone.
 
-## 6. What each Kino does
+## 6. The catalogue
+
+One asks for what changed since last time, page by page:
+
+| Field of the answer | Meaning |
+|---|---|
+| `token` | To give back as it is next time. It changes when the shared libraries change, or when the lender made its database again. |
+| `from`, `to` | From which number to which number this page goes. Ask again with `since` = `to`. |
+| `titles` | New or changed titles: 200 at most, about 300 KB. |
+| `gone` | The numbers of titles taken away. A title that was never shared is not in it. |
+| `more` | There is another page. |
+
+When `from` is 0, the lender starts again from the beginning: at the end, what was not told again disappears. A 403 erases everything that Kino lent to that federation. Without an answer, we keep what we have.
+
+A title: `id` (32 hexadecimal digits), `kind` (`film` or `serie`), `title`, `original`, `year`, `line` (summary), `genres`, `by`, `cast`, `cert` (age rating, such as `FR-12`), `mins`, `added` (milliseconds), `tmdb`, `imdb`, `width`, `range` (`dv`,
+`hdr` or empty), `audio` and `subs` (language codes), `colour`, `poster` and `back` (a mark that changes with the picture), `seasons`: `[[season, [[episode, name, minutes], …]], …]`.
+
+The receiver trusts nothing: every field is checked and shortened, a malformed title is ignored, and a picture is only kept if it is one. It keeps at most 20,000 titles and 80 MB per Kino and per federation.
+
+## 7. What each Kino does
 
 - **Refuse by default.** A title is only granted to a member present in the list, not blocked, while sharing is not stopped, and when its file is in a ticked library. This is checked at every request.
 - **Reach only the public Internet.** An address must be HTTPS with a name. The name is looked up, private addresses are set aside, and no redirect is followed. A member therefore cannot make
   your Kino knock on a door of your network.
-- **Limit.** 120 messages a minute for each known Kino, 300 for all strangers together, and 10 a second per address in nginx.
+- **Limit.** 240 messages a minute for each known Kino, 300 for all strangers together, and 10 a second per address in nginx.
 
-## 7. What this does not protect
+## 8. What this does not protect
 
-- Members see each other's **name**, **address** and identifier. An excluded Kino keeps what it has already seen.
+- Members see each other's **name**, **address** and identifier. An excluded Kino keeps what it has already seen; an honest one erases it at once.
+- A Kino without an address cannot be told: it asks every two minutes. A title taken away may therefore stay on its pages for that long.
+- The address of a picture, once given to a person of this Kino, works as long as the title is lent.
 - A member that cannot be reached learns of an exclusion at its next check. Until then, it may still grant **its own** titles to the excluded Kino.
 - With Caddy, all visitors from the Internet share the same limit in nginx: someone flooding the door can delay messages. They get nothing.
 - There is only one steward. If it disappears, the federation goes on as it is, unable to change members. Several stewards will come later.
 - Whoever steals a Kino's key speaks in its name until it is excluded. The key is in the `kino-federation` volume.
 
-## 8. Versions
+## 9. Versions
 
 `v` is the language's number. An unknown field is ignored and an unknown `kind` gets 403: additions are therefore possible without changing the number. An incompatible change takes the next number.

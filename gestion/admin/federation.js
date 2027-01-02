@@ -31,13 +31,16 @@
     return { text: t('Pas encore vérifié'), tone: 'neutral' };
   }
 
+  /** How many titles a member lends us, in words. */
+  const received = (m) => (m.me || !m.titles ? '' : n(m.titles, '{n} titre prêté', '{n} titres prêtés'));
+
   /** What is lent, in words. */
   function lent(g, libraries) {
     const names = (libraries || []).filter((l) => g.libraries.includes(l.id)).map((l) => l.name);
     return names.length ? names.join(', ') : t('rien pour l’instant');
   }
 
-  const pure = { stateOf, memberState, lent };
+  const pure = { stateOf, memberState, lent, received };
   root.KinoAdminFederation = pure;
   if (typeof document === 'undefined') return;
 
@@ -65,7 +68,7 @@
   /* ---------- What the page shows ---------- */
 
   const INTRO = () => t('Relie ton Kino à ceux de personnes que tu connais. Chacun garde son serveur et choisit ce qu’il montre.');
-  const SOON = () => t('Pour l’instant, les Kino se relient et choisissent ce qu’ils partageront. Voir et lire les titres des autres arrivera dans une prochaine version.');
+  const SOON = () => t('Les titres des autres apparaissent parmi les tiens, avec le nom de leur Kino. Les lire arrivera dans une prochaine version.');
 
   function offCard(ui) {
     return ui.card({
@@ -110,6 +113,7 @@
     return ui.header({ title: t('Fédération'), intro: INTRO(), actions: data.groups.length ? ui.button({ label: t('Vérifier'), action: 'check' }) : '' })
       + `<p class="adm-hint">${SOON()}</p>`
       + data.groups.map((g) => groupCard(ui, data, g)).join('')
+      + peopleCard(ui, data)
       + ui.card({
         title: data.groups.length ? t('Une autre fédération') : t('Commencer'),
         body: `<p>${t('Tu as reçu un lien ? Rejoins la fédération. Sinon, crée la tienne et envoie un lien.')}</p>`,
@@ -124,6 +128,17 @@
         body: `<p>${t('Le programme s’arrête et plus aucun autre Kino ne peut joindre le tien. Tes fédérations sont gardées pour la prochaine fois.')}</p>`,
         footer: ui.button({ label: t('Désactiver'), action: 'off', variant: 'danger' }),
       });
+  }
+
+  /** Who sees the titles of the others: administrators always, the other accounts one by one. */
+  function peopleCard(ui, data) {
+    if (!data.people || !data.groups.some((g) => g.state === 'in')) return '';
+    const others = data.people.filter((p) => !p.admin);
+    return `<form data-form="people">${ui.card({
+      title: t('Qui voit les titres des autres ?'), intro: t('Les administrateurs les voient toujours. Ouvre-les aux autres comptes un par un ; leur limite d’âge s’applique.'),
+      body: others.length ? others.map((p) => ui.toggle({ id: `user-${p.id}`, label: p.name, checked: p.on })).join('') + `<p class="adm-hint">${t('Pour un compte avec une limite d’âge, un titre dont l’âge est inconnu reste caché.')}</p>` : `<p>${t('Il n’y a pas d’autre compte pour l’instant.')}</p>`,
+      footer: others.length ? `<button class="btn adm-btn adm-btn--primary" type="submit">${t('Enregistrer')}</button>` : '',
+    })}</form>`;
   }
 
   const createPage = (ui, data) => `${ui.header({ title: t('Créer une fédération'), intro: t('Ton Kino en sera responsable : lui seul invite, accepte et exclut.') })}<form data-form="create">${ui.card({
@@ -150,7 +165,7 @@
       const state = memberState(m);
       const acts = m.me ? '' : both(g.mine ? ui.button({ label: t('Exclure'), action: `exclude:${m.id}`, variant: 'danger' }) : '',
         m.blocked ? ui.button({ label: t('Débloquer'), action: `unblock:${m.id}` }) : ui.button({ label: t('Bloquer'), action: `block:${m.id}` }));
-      return [`<div><strong>${ui.esc(m.name)}</strong>${m.steward ? ` ${ui.badge(t('Responsable'))}` : ''}<br><span class="adm-hint">${ui.esc(m.host || t('sans adresse'))} · <span class="adm-mono">${ui.esc(m.short)}</span></span></div>`, ui.badge(state.text, state.tone), acts];
+      return [`<div><strong>${ui.esc(m.name)}</strong>${m.steward ? ` ${ui.badge(t('Responsable'))}` : ''}<br><span class="adm-hint">${ui.esc(m.host || t('sans adresse'))} · <span class="adm-mono">${ui.esc(m.short)}</span></span></div>`, `${ui.badge(state.text, state.tone)}${received(m) ? `<br><span class="adm-hint">${received(m)}</span>` : ''}`, acts];
     });
     return ui.card({
       title: t('Membres'), body: ui.table({ columns: [{ label: t('Kino') }, { label: t('État') }, { label: t('Actions') }], rows }),
@@ -197,7 +212,7 @@
     const paint = (html) => { if (ctx.isCurrent()) view.innerHTML = html; };
     const working = (text) => paint(ui.card({ title: t('Un instant…'), body: `<p role="status">${ui.esc(text)}</p>` }));
     const group = () => data?.groups.find((g) => g.id === ctx.arg);
-    const chosen = (values) => Object.keys(values).filter((k) => k.startsWith('lib-') && values[k]).map((k) => k.slice(4));
+    const chosen = (values, mark = 'lib-') => Object.keys(values).filter((k) => k.startsWith(mark) && values[k]).map((k) => k.slice(mark.length));
     const at = (path = '') => `/groups/${ctx.arg}${path}`;
 
     function show() {
@@ -281,6 +296,7 @@
       create: async (values) => { const made = await api('/groups', 'POST', { name: values.name, libraries: chosen(values) }); ctx.go(`${HOME}/${made.made}`); },
       look: async (values) => { link = values.link; found = await api('/look', 'POST', { link }); show(); },
       join: async (values) => { const made = await api('/join', 'POST', { link, libraries: chosen(values) }); ui.toast(found.one ? t('Ton Kino fait partie de la fédération.') : t('Ta demande est envoyée.'), 'good'); ctx.go(`${HOME}/${made.made}`); },
+      people: (values) => does(() => api('/people', 'PUT', { people: chosen(values, 'user-') }), t('C’est enregistré.')),
       share: (values) => does(() => api(at(), 'PUT', { libraries: chosen(values) }), t('C’est enregistré.')),
     };
 

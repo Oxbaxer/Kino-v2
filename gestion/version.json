@@ -1,6 +1,15 @@
 {
-  "version": "2027.01.02.4",
+  "version": "2027.01.02.5",
   "history": [
+    {
+      "version": "2027.01.02.5",
+      "items": [
+        "Fédération : les titres des autres Kino apparaissent maintenant parmi les tiens, avec « Chez Sam » sous l'affiche : sur l'accueil, dans Films, Séries et la recherche. « Chez moi seulement » les cache. Les lire viendra dans une prochaine version.",
+        "Un film que tu as déjà n'est pas montré une deuxième fois, et un film prêté par plusieurs Kino n'apparaît qu'une fois.",
+        "Seuls les administrateurs voient ces titres au début. Ouvre-les aux autres comptes dans Administration › Fédération : leur limite d'âge s'applique, et un titre dont l'âge est inconnu leur reste caché.",
+        "Après un changement de catalogue, la page se met de nouveau à jour toute seule."
+      ]
+    },
     {
       "version": "2027.01.02.4",
       "items": [

@@ -19,5 +19,6 @@ node scale.mjs                # cent Kino · a hundred Kinos (Linux, or the node
 | `clips.sh`, `setup.mjs` | Films de test, comptes et médiathèques · Test films, accounts and libraries |
 | `serve.mjs`, `measure.mjs` | Ce qui tourne, ce qui est mesuré · What runs, what is measured |
 | `scale.mjs` | Le catalogue de 100 Kino dans un fichier · The catalogue of 100 Kinos in one file |
+| `catalogue.mjs` | Le vrai catalogue de Kino avec 100 Kino, une minute, sans Docker · Kino's real catalogue with 100 Kinos, one minute, without Docker |
 
 Le prototype n'a ni signature des Kino, ni limite de débit : il sert à mesurer, pas à être ouvert sur Internet. · The prototype has neither Kino signatures nor speed limits: it is for measuring, not for exposing to the Internet.
