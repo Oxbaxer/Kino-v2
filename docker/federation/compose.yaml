@@ -1,0 +1,44 @@
+# Two Kino servers that know nothing of each other, for the federation trial (README.md here). No port is published and no network
+# reaches the Internet. Everything goes away with: docker compose -p kino-fed-essai down -v
+name: kino-fed-essai
+x-server: &server
+  image: jellyfin/jellyfin:12.4
+  cpus: 4
+  mem_limit: 2g
+services:
+  home:      # the viewer's Kino
+    <<: *server
+    networks: [house-a]
+  friend:    # the Kino that shares
+    <<: *server
+    networks: [house-b]
+    volumes: ["media:/media:ro"]
+  line:      # the Internet between them: a delay, and the friend's upload
+    image: node:24-alpine
+    command: ["node", "/app/line.mjs"]
+    networks: [outside, house-b]
+    volumes: [".:/app:ro"]
+  door:      # the friend's own gate
+    image: node:24-alpine
+    command: ["sh", "-c", "until [ -f /tmp/essai.json ]; do sleep 1; done; exec node /app/serve.mjs door"]
+    networks: [house-b]
+    mem_limit: 256m
+    volumes: [".:/app:ro", "keys:/tmp"]
+  relay:     # lives beside the viewer's Kino
+    image: node:24-alpine
+    command: ["sleep", "infinity"]
+    networks: [house-a, outside]
+    mem_limit: 1g
+    volumes: [".:/app:ro", "keys:/tmp"]
+  clips:     # makes the test films, then leaves
+    image: jellyfin/jellyfin:12.4
+    profiles: [clips]
+    cpus: 6
+    entrypoint: ["/bin/sh", "/app/clips.sh"]
+    network_mode: none
+    volumes: [".:/app:ro", "media:/media"]
+volumes: { media: {}, keys: {} }
+networks:
+  house-a: { internal: true }
+  house-b: { internal: true }
+  outside: { internal: true }
