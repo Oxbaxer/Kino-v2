@@ -1,6 +1,12 @@
 {
-  "version": "2027.01.02.1",
+  "version": "2027.01.02.2",
   "history": [
+    {
+      "version": "2027.01.02.2",
+      "items": [
+        "Sécurité : une vidéo, son son et ses sous-titres ne sont plus donnés qu'aux comptes connectés qui ont droit à ce titre."
+      ]
+    },
     {
       "version": "2027.01.02.1",
       "items": [
